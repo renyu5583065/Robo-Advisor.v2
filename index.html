@@ -182,44 +182,96 @@
 
     <section id="portfolioPage" class="card results hidden" aria-live="polite">
 
-      <p class="card__stage">建議投資組合・MPT 最適配置</p>
+      <p class="card__stage">建議投資組合・MPT vs Black–Litterman</p>
 
       <div id="portfolioBlock" class="results__block">
-        <h2 class="results__title">建議投資組合（MPT 最適配置）</h2>
+        <h2 class="results__title">兩種模型的建議配置</h2>
 
         <p id="portfolioStatus" class="portfolio-status hidden" role="status"></p>
 
         <div id="portfolioContent">
 
         <p class="results__description">依你的風險分數 <strong id="portfolioScore"></strong>，
-          在單一標的不超過 40%、不放空的限制下，求出風險對應的最大預期報酬組合。</p>
+          兩種模型都把年化波動控制在 <strong id="portfolioTarget"></strong> 以內（單一標的不超過 40%、不放空），
+          只差在<strong>怎麼估計未來報酬</strong>：MPT 直接用過去的平均報酬，Black–Litterman 從市場均衡出發，再加入投資觀點。</p>
 
-        <div class="portfolio-stats">
-          <div class="portfolio-stat">
-            <p id="portfolioReturn" class="portfolio-stat__value"></p>
-            <p class="portfolio-stat__label">預期年化報酬</p>
+        <!-- 兩欄並排：MPT / BL 各自的圓環圖與三項指標 -->
+        <div class="compare-grid">
+          <div class="compare-col compare-col--mpt">
+            <h3 class="compare-col__title">MPT</h3>
+            <p class="compare-col__sub">預期報酬＝歷史平均</p>
+            <div class="compare-col__chart">
+              <canvas id="mptCanvas" width="240" height="240" role="img" aria-label="MPT 配置的權重圓環圖"></canvas>
+            </div>
+            <dl class="compare-stats">
+              <div><dt>預期年化報酬</dt><dd id="mptReturn"></dd></div>
+              <div><dt>年化波動</dt><dd id="mptRisk"></dd></div>
+              <div><dt>夏普值</dt><dd id="mptSharpe"></dd></div>
+            </dl>
           </div>
-          <div class="portfolio-stat">
-            <p id="portfolioRisk" class="portfolio-stat__value"></p>
-            <p class="portfolio-stat__label">年化波動（風險）</p>
-          </div>
-          <div class="portfolio-stat">
-            <p id="portfolioSharpe" class="portfolio-stat__value"></p>
-            <p class="portfolio-stat__label">夏普值</p>
+          <div class="compare-col compare-col--bl">
+            <h3 class="compare-col__title">Black–Litterman</h3>
+            <p class="compare-col__sub">預期報酬＝市場均衡＋投資觀點</p>
+            <div class="compare-col__chart">
+              <canvas id="blCanvas" width="240" height="240" role="img" aria-label="Black–Litterman 配置的權重圓環圖"></canvas>
+            </div>
+            <dl class="compare-stats">
+              <div><dt>預期年化報酬</dt><dd id="blReturn"></dd></div>
+              <div><dt>年化波動</dt><dd id="blRisk"></dd></div>
+              <div><dt>夏普值</dt><dd id="blSharpe"></dd></div>
+            </dl>
           </div>
         </div>
+        <p class="results__note compare-note">兩邊的預期報酬是各自模型「自己估的」，不能直接比大小：
+          MPT 的數字來自過去幾年的實際漲幅，通常偏樂觀；真正的比較請看下方的樣本外回測。</p>
 
-        <div class="results__chart results__chart--small">
-          <canvas id="portfolioCanvas" width="320" height="320" role="img" aria-label="建議投資組合的權重圓環圖"></canvas>
-        </div>
-
+        <!-- 每檔標的的權重與預期報酬對照 -->
         <div class="results__breakdown">
-          <h3>目前選股與權重</h3>
-          <ul id="portfolioList" class="holding-list"></ul>
+          <h3>各標的權重與預期報酬</h3>
+          <div class="table-scroll">
+            <table class="compare-table">
+              <thead>
+                <tr>
+                  <th scope="col">標的</th>
+                  <th scope="col" class="num">MPT 權重</th>
+                  <th scope="col" class="num">BL 權重</th>
+                  <th scope="col" class="num">差異</th>
+                  <th scope="col" class="num">歷史平均報酬</th>
+                  <th scope="col" class="num">BL 預期報酬</th>
+                </tr>
+              </thead>
+              <tbody id="compareTableBody"></tbody>
+            </table>
+          </div>
         </div>
 
-        <p class="results__description">統計期間 <span id="portfolioPeriod"></span>。預期報酬採歷史平均，不代表未來表現；
-          此為教學用模型結果，不是個人化投資建議。</p>
+        <!-- 投資觀點 -->
+        <div class="results__breakdown">
+          <h3>BL 採用的投資觀點</h3>
+          <p class="results__description">觀點站在 <span id="viewsAsOf"></span> 的時間點。信心越高，後驗報酬越靠近觀點；
+            信心低時，模型主要仍相信市場均衡。</p>
+          <ul id="viewList" class="view-list"></ul>
+        </div>
+
+        <!-- 樣本外回測 -->
+        <div class="results__breakdown">
+          <h3>如果當時照著買：樣本外回測</h3>
+          <p class="results__description">用 <span id="estPeriod"></span> 的資料建模，
+            再從 <span id="btPeriod"></span> 照兩組權重實際持有，每季再平衡一次。</p>
+          <div class="nav-chart">
+            <canvas id="navCanvas" role="img" aria-label="MPT 與 BL 配置的回測淨值走勢"></canvas>
+          </div>
+          <div class="table-scroll">
+            <table class="compare-table compare-table--metrics">
+              <thead>
+                <tr><th scope="col">回測績效</th><th scope="col" class="num">MPT</th><th scope="col" class="num">BL</th></tr>
+              </thead>
+              <tbody id="backtestBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <p class="results__description">此為教學用模型結果，不代表未來表現，也不是個人化投資建議。</p>
 
         </div>
       </div>

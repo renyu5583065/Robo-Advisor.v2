@@ -1,41 +1,33 @@
 /**
  * app-portfolio.js
- * 
+ *
  * 【功能說明】
- * 建議投資組合視圖模組：
- * 依據使用者的「第一階段基準風險分數」，呼叫後端的 Python 最佳化程式（MPT 現代投資組合理論）
- * 計算出客製化的資產配置比例，並將結果繪製於畫面（圓餅圖與持股清單）。
- * 同時將計算結果存入 localStorage，便於使用者匯出下載完整評估報告。
+ * 建議投資組合視圖模組：MPT vs Black–Litterman（BL）比較
+ * 依使用者的「有效風險分數」呼叫後端 /api/compare，Python 會在同一個目標波動度下
+ * 分別以「歷史平均報酬」（MPT）與「BL 後驗報酬」求出最適配置，並附上 2025 年起的樣本外回測。
+ * 本模組把結果畫成：兩個並排圓環圖＋指標、各標的對照表、投資觀點卡片、回測淨值圖與績效表，
+ * 並將結果（不含每日淨值）存入 localStorage，便於匯出評估報告。
  */
 
 // 確保全域命名空間物件 RoboAdvisor 存在（若尚未建立則初始化為空物件）
 window.RoboAdvisor = window.RoboAdvisor || {};
 
-// 使用 IIFE（立即執行函式）模組化封裝，最後將需要對外公開的方法回傳給 RoboAdvisor.portfolioView
 RoboAdvisor.portfolioView = (function () {
-  // 1. 常數與色盤設定 (Constants & Palette)
-  const STORAGE_KEY = "roboAdvisorProfile"; // 儲存使用者問卷與投資組合資料的 localStorage 鍵名
-  // 各資產類別在圖表與清單中使用的代表顏色色盤
+  // 1. 常數與色盤設定
+  const STORAGE_KEY = "roboAdvisorProfile";
+  // 每檔標的固定一個顏色（依後端回傳的資產順序），兩張圓環圖的同一檔顏色才會一致
   const PALETTE = ["#1d2e5c", "#14b8a6", "#c97c13", "#6d5bd0", "#d1495b", "#3b8ea5", "#8a9a5b", "#9aa3b5"];
+  const MODEL_COLOR = { mpt: "#91203e", bl: "#1f7f8a" };
 
-  // 2. 輔助函式 (Helper Functions)
-  /**
-   * 將數值小數轉換為百分比字串格式
-   * 例如：pct(0.1234, 1) 會轉換為 "12.3%"
-   * @param {number} x - 欲轉換的小數數值
-   * @param {number} digits - 保留的小數位數（預設為 1 位）
-   */
+  // 2. 輔助函式
   const pct = (x, digits = 1) => `${(x * 100).toFixed(digits)}%`;
+  const signedPct = (x, digits = 1) => `${x > 0 ? "+" : ""}${(x * 100).toFixed(digits)}%`;
+  const el = (id) => document.getElementById(id);
 
-  /**
-   * 從本機 localStorage 中讀取第一階段的「有效風險分數」（類型被上限調降時已夾在該類型區間內）
-   * 舊版資料沒有 effectiveScore 時，退回基準風險分數
-   * @returns {number|null} 風險分數（若讀取失敗或無資料則回傳 null）
-   */
+  /** 從 localStorage 讀取第一階段的有效風險分數；舊資料沒有 effectiveScore 時退回基準分數 */
   function readEffectiveScore() {
     try {
       const profile = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
-      // 確認是否有第一階段資料，若有則將分數轉為數值型態回傳
       if (!profile.phase1) return null;
       const p = profile.phase1;
       return Number(p.effectiveScore ?? p.baselineScore);
@@ -44,11 +36,7 @@ RoboAdvisor.portfolioView = (function () {
     }
   }
 
-  /**
-   * 將計算出的投資組合結果儲存到 localStorage
-   * @param {number} score - 配置採用的有效風險分數
-   * @param {Object} result - 最佳化演算法計算出的投資組合成果物件
-   */
+  /** 把兩個模型的配置摘要存入 profile.portfolio（不存每日淨值，避免報告檔過大） */
   function save(score, result) {
     let profile = {};
     try {
@@ -56,89 +44,202 @@ RoboAdvisor.portfolioView = (function () {
     } catch (e) {
       profile = {};
     }
-    // 將建議投資組合資訊寫入 profile.portfolio 欄位中
+    const summary = (m) => ({
+      holdings: m.holdings.map((h) => ({ code: h.code, name: h.name, weight: Number(h.weight.toFixed(4)) })),
+      expectedReturn: m.expectedReturn,
+      volatility: m.volatility,
+      sharpe: m.sharpe,
+      backtest: {
+        cumulativeReturn: m.backtest.cumulativeReturn,
+        annualizedReturn: m.backtest.annualizedReturn,
+        annualizedVolatility: m.backtest.annualizedVolatility,
+        sharpe: m.backtest.sharpe,
+        maxDrawdown: m.backtest.maxDrawdown,
+      },
+    });
     profile.portfolio = {
       effectiveScore: score,
-      holdings: result.holdings.map((h) => ({ code: h.code, name: h.name, weight: Number(h.weight.toFixed(4)) })),
-      expectedReturn: result.expectedReturn,
-      volatility: result.volatility,
-      sharpe: result.sharpe,
-      computedAt: new Date().toISOString(), // 記錄計算完成的時間戳記
+      targetVolatility: result.targetVolatility,
+      estimationPeriod: result.estimationPeriod,
+      backtestPeriod: result.backtestPeriod,
+      mpt: summary(result.mpt),
+      bl: summary(result.bl),
+      computedAt: new Date().toISOString(),
     };
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
     } catch (e) {
-      /* 若瀏覽器限制寫入 localStorage，不中斷畫面的正常顯示 */
+      /* 瀏覽器限制寫入時，不影響畫面顯示 */
     }
   }
 
-  // 3. 圖表繪製 (Chart.js Doughnut Chart)
-  /**
-   * 使用 Chart.js 繪製資產配置的甜甜圈圓餅圖 (Doughnut Chart)
-   * @param {Array} holdings - 各資產持股比重陣列
-   */
-  function drawDoughnut(holdings) {
-    const canvas = document.getElementById("portfolioCanvas");
+  // 3. 圖表（Chart.js）
+  /** 建立圖表前先銷毀同一個 canvas 上的舊圖，避免重疊與記憶體洩漏；Chart.js 沒載入時隱藏 canvas */
+  function makeChart(canvasId, config) {
+    const canvas = el(canvasId);
     if (!canvas) return;
-
-    // 檢查全域環境是否已載入 Chart.js 函式庫，若未載入則隱藏畫布避免報錯
     if (typeof Chart === "undefined") {
       canvas.classList.add("hidden");
       return;
     }
     canvas.classList.remove("hidden");
-
-    // 避免重複建立圖表：若先前已存在圖表實例，必須先呼叫 destroy() 銷毀，防止記憶體洩漏與畫面重疊閃爍
-    const inst = RoboAdvisor.chartInstances && RoboAdvisor.chartInstances.portfolioCanvas;
-    if (inst) inst.destroy();
     RoboAdvisor.chartInstances = RoboAdvisor.chartInstances || {};
-
+    const inst = RoboAdvisor.chartInstances[canvasId];
+    if (inst) inst.destroy();
     try {
-      // 建立新的甜甜圈圓餅圖實例
-      RoboAdvisor.chartInstances.portfolioCanvas = new Chart(canvas.getContext("2d"), {
-        type: "doughnut",
-        data: {
-          // 圓餅圖各區塊標籤（顯示：資產名稱與股票代號）
-          labels: holdings.map((h) => `${h.name}（${h.code}）`),
-          datasets: [
-            {
-              // 權重數值轉換為百分比數字
-              data: holdings.map((h) => Number((h.weight * 100).toFixed(2))),
-              // 依序套用色盤色彩
-              backgroundColor: holdings.map((_, i) => PALETTE[i % PALETTE.length]),
-              borderColor: "#fff", // 區塊間的白色間隔線
-              borderWidth: 2,
-            },
-          ],
-        },
-        options: {
-          cutout: "58%", // 設定中心挖空比例，形成甜甜圈造型
-          plugins: {
-            legend: { display: false }, // 隱藏圖例（下方清單已有詳細標示）
-            tooltip: {
-              // 自訂滑鼠懸停時顯示的提示文字格式
-              callbacks: { label: (c) => `${c.label}：${c.parsed.toFixed(1)}%` },
-            },
-          },
-        },
-      });
+      RoboAdvisor.chartInstances[canvasId] = new Chart(canvas.getContext("2d"), config);
     } catch (e) {
-      console.error("建議投資組合圖表繪製失敗", e);
+      console.error(`圖表繪製失敗：${canvasId}`, e);
       canvas.classList.add("hidden");
     }
   }
 
-  // 4. 向後端取得最適配置 (Call Python via API)
-  // 暫存最近一次的計算結果，使用者來回切換頁面時不必重複呼叫 Python
+  /** 圓環圖：只畫權重 > 0 的標的，顏色依 colorOf 對應 */
+  function drawDoughnut(canvasId, holdings, colorOf) {
+    makeChart(canvasId, {
+      type: "doughnut",
+      data: {
+        labels: holdings.map((h) => `${h.name}（${h.code}）`),
+        datasets: [{
+          data: holdings.map((h) => Number((h.weight * 100).toFixed(2))),
+          backgroundColor: holdings.map((h) => colorOf(h.code)),
+          borderColor: "#fff",
+          borderWidth: 2,
+        }],
+      },
+      options: {
+        cutout: "58%",
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: (c) => `${c.label}：${c.parsed.toFixed(1)}%` } },
+        },
+      },
+    });
+  }
+
+  /** 回測淨值走勢：以累積報酬（%）呈現兩條線 */
+  function drawNav(result) {
+    const line = (key, label) => ({
+      label,
+      data: result[key].backtest.nav.map((v) => Number(((v - 1) * 100).toFixed(2))),
+      borderColor: MODEL_COLOR[key],
+      backgroundColor: MODEL_COLOR[key],
+      borderWidth: 2,
+      pointRadius: 0,
+      tension: 0.1,
+    });
+    makeChart("navCanvas", {
+      type: "line",
+      data: { labels: result.backtestDates, datasets: [line("mpt", "MPT"), line("bl", "Black–Litterman")] },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        scales: {
+          x: { ticks: { maxTicksLimit: 6, maxRotation: 0 }, grid: { display: false } },
+          y: { ticks: { callback: (v) => `${v}%` } },
+        },
+        plugins: {
+          legend: { position: "bottom", labels: { boxWidth: 12 } },
+          tooltip: { callbacks: { label: (c) => `${c.dataset.label}：${c.parsed.y > 0 ? "+" : ""}${c.parsed.y.toFixed(1)}%` } },
+        },
+      },
+    });
+  }
+
+  // 4. 表格與卡片
+  /** 各標的對照表：權重差異大的排前面，讓使用者先看到兩個模型分歧最大的地方 */
+  function renderAssetTable(result, colorOf) {
+    const body = el("compareTableBody");
+    body.innerHTML = "";
+    const rows = result.assets
+      .map((a) => ({ ...a, mpt: result.mpt.weights[a.code] || 0, bl: result.bl.weights[a.code] || 0 }))
+      .sort((x, y) => Math.abs(y.bl - y.mpt) - Math.abs(x.bl - x.mpt));
+
+    rows.forEach((a) => {
+      const diff = a.bl - a.mpt;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><span class="asset-cell"><span class="holding__dot" style="background:${colorOf(a.code)}"></span><span class="asset-cell__name"></span></span></td>
+        <td class="num col-mpt">${a.mpt > 0 ? pct(a.mpt) : "—"}</td>
+        <td class="num col-bl">${a.bl > 0 ? pct(a.bl) : "—"}</td>
+        <td class="num">${Math.abs(diff) < 0.0005 ? "—" : signedPct(diff)}</td>
+        <td class="num muted">${pct(a.historicalReturn)}</td>
+        <td class="num muted">${pct(a.blReturn)}</td>
+      `;
+      // 名稱用 textContent 填入，避免資料中的特殊字元被當成 HTML
+      const name = tr.querySelector(".asset-cell__name");
+      name.textContent = `${a.name}（${a.code}）`;
+      const cls = document.createElement("small");
+      cls.textContent = a.assetClass;
+      name.after(cls);
+      body.appendChild(tr);
+    });
+  }
+
+  /** 把後端的觀點（英文 label）轉成中文敘述 */
+  function viewTitle(v, nameOf) {
+    const [a, b] = v.assets.map(nameOf);
+    return v.type === "absolute"
+      ? `${a} 年化報酬約 ${pct(v.q, 0)}`
+      : `${a} 每年報酬比 ${b} 高 ${pct(v.q, 0)}`;
+  }
+
+  function renderViews(result) {
+    const nameOf = (code) => (result.assets.find((a) => a.code === code) || { name: code }).name;
+    const list = el("viewList");
+    list.innerHTML = "";
+    result.views.forEach((v) => {
+      const li = document.createElement("li");
+      li.className = "view-item";
+      li.innerHTML = `
+        <p class="view-item__title"></p>
+        <p class="view-item__reason"></p>
+        <div class="view-item__meta">
+          <span class="view-item__conf">信心 ${pct(v.confidence, 0)}
+            <span class="view-item__conf-track"><span class="view-item__conf-fill" style="width:${v.confidence * 100}%"></span></span>
+          </span>
+          <span class="view-item__flow">市場均衡隱含 <strong>${pct(v.prior)}</strong>
+            → 觀點 <strong>${pct(v.q)}</strong> → BL 後驗 <strong>${pct(v.posterior)}</strong></span>
+        </div>
+      `;
+      li.querySelector(".view-item__title").textContent = viewTitle(v, nameOf);
+      li.querySelector(".view-item__reason").textContent = v.reason;
+      list.appendChild(li);
+    });
+  }
+
+  /** 回測績效表：每列較佳的一方加底色（波動與回撤是越小越好） */
+  function renderBacktest(result) {
+    const rows = [
+      ["累積報酬", "cumulativeReturn", pct, 1],
+      ["年化報酬", "annualizedReturn", pct, 1],
+      ["年化波動", "annualizedVolatility", pct, -1],
+      ["夏普值", "sharpe", (x) => x.toFixed(2), 1],
+      ["最大回撤", "maxDrawdown", pct, 1], // 回撤為負數，越接近 0 越好
+    ];
+    const body = el("backtestBody");
+    body.innerHTML = "";
+    rows.forEach(([label, key, fmt, dir]) => {
+      const m = result.mpt.backtest[key];
+      const b = result.bl.backtest[key];
+      const better = (m - b) * dir > 1e-9 ? "mpt" : (b - m) * dir > 1e-9 ? "bl" : null;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${label}</td>
+        <td class="num col-mpt ${better === "mpt" ? "better" : ""}">${fmt(m)}</td>
+        <td class="num col-bl ${better === "bl" ? "better" : ""}">${fmt(b)}</td>
+      `;
+      body.appendChild(tr);
+    });
+  }
+
+  // 5. 向後端取得比較結果（同一分數只算一次）
   let cache = { score: null, result: null };
 
-  /**
-   * 把風險分數送到後端 /api/portfolio，由 Python（scipy 最佳化）即時算出權重
-   * @param {number} score - 基準風險分數（0–100）
-   */
-  async function fetchPortfolio(score) {
+  async function fetchCompare(score) {
     if (cache.score === score && cache.result) return cache.result;
-    const res = await fetch("/api/portfolio", {
+    const res = await fetch("/api/compare", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ score }),
@@ -149,101 +250,73 @@ RoboAdvisor.portfolioView = (function () {
     return result;
   }
 
-  /** 顯示「計算中」或錯誤訊息；message 為空字串時隱藏狀態列，顯示結果內容。 */
+  /** 顯示「計算中」或錯誤訊息；message 為空字串時隱藏狀態列，顯示結果內容 */
   function setStatus(message, isError) {
-    const status = document.getElementById("portfolioStatus");
-    const content = document.getElementById("portfolioContent");
+    const status = el("portfolioStatus");
     status.textContent = message;
     status.classList.toggle("hidden", !message);
     status.classList.toggle("portfolio-status--error", Boolean(isError));
-    content.classList.toggle("hidden", Boolean(message));
+    el("portfolioContent").classList.toggle("hidden", Boolean(message));
   }
 
-  // 5. 畫面渲染主函式 (Main Render)
-  /**
-   * 取得 Python 最佳化結果，並將所有數值、清單與圖表渲染至頁面
-   */
+  // 6. 畫面渲染主函式
   async function render() {
-    const section = document.getElementById("portfolioBlock");
-    if (!section) return;
+    if (!el("portfolioBlock")) return;
 
-    const score = readEffectiveScore(); // 取得配置採用的風險分數
+    const score = readEffectiveScore();
     if (score === null || Number.isNaN(score)) {
       setStatus("找不到風險分數，請先完成問卷。", true);
       return;
     }
 
-    setStatus("正在由 Python 依你的風險分數計算最適投資組合…", false);
-
+    setStatus("正在由 Python 計算 MPT 與 Black–Litterman 兩種配置…", false);
     let result;
     try {
-      result = await fetchPortfolio(score);
+      result = await fetchCompare(score);
     } catch (e) {
-      console.error("取得建議投資組合失敗", e);
+      console.error("取得投資組合比較失敗", e);
       setStatus("暫時無法計算建議投資組合，請稍後再試。", true);
       return;
     }
     setStatus("", false);
 
-    // 填入關鍵指標數據到 HTML 元素中
-    document.getElementById("portfolioScore").textContent = score;                              // 配置採用的風險分數
-    document.getElementById("portfolioReturn").textContent = pct(result.expectedReturn);        // 預期年化報酬率
-    document.getElementById("portfolioRisk").textContent = pct(result.volatility);              // 年化波動度（風險）
-    document.getElementById("portfolioSharpe").textContent = result.sharpe.toFixed(2);          // 夏普值 (Sharpe Ratio)
-    document.getElementById("portfolioPeriod").textContent = `${result.period[0]} ~ ${result.period[1]}`; // 歷史資料區間
+    const colorIndex = Object.fromEntries(result.assets.map((a, i) => [a.code, i]));
+    const colorOf = (code) => PALETTE[(colorIndex[code] ?? 0) % PALETTE.length];
 
-    // 繪製資產配置清單列表
-    const list = document.getElementById("portfolioList");
-    list.innerHTML = ""; // 清空先前的列表內容
+    el("portfolioScore").textContent = score;
+    el("portfolioTarget").textContent = pct(result.targetVolatility);
+    for (const key of ["mpt", "bl"]) {
+      const m = result[key];
+      el(`${key}Return`).textContent = pct(m.expectedReturn);
+      el(`${key}Risk`).textContent = pct(m.volatility);
+      el(`${key}Sharpe`).textContent = m.sharpe.toFixed(2);
+      drawDoughnut(`${key}Canvas`, m.holdings, colorOf);
+    }
 
-    result.holdings.forEach((h, i) => {
-      const color = PALETTE[i % PALETTE.length];
-      const li = document.createElement("li");
-      li.className = "holding";
-      li.innerHTML = `
-        <span class="holding__name"><span class="holding__dot" style="background:${color}"></span></span>
-        <span class="holding__class"></span>
-        <span class="holding__weight">${pct(h.weight)}</span>
-        <span class="holding__bar-track"><span class="holding__bar-fill" style="width:${(h.weight / result.maxWeight) * 100}%; background:${color}"></span></span>
-      `;
-      // 安全性考量：使用 append 與 textContent 填入文字，避免資料中若含有特殊字元時被誤認為 HTML 造成 XSS 風險
-      li.querySelector(".holding__name").append(`${h.name}（${h.code}）`);
-      li.querySelector(".holding__class").textContent = h.assetClass;
-      list.appendChild(li);
-    });
+    el("viewsAsOf").textContent = result.estimationPeriod[1];
+    el("estPeriod").textContent = `${result.estimationPeriod[0]} ~ ${result.estimationPeriod[1]}`;
+    el("btPeriod").textContent = `${result.backtestPeriod[0]} ~ ${result.backtestPeriod[1]}`;
 
-    // 繪製甜甜圈圖表
-    drawDoughnut(result.holdings);
-    // 儲存結果至 localStorage
+    renderAssetTable(result, colorOf);
+    renderViews(result);
+    renderBacktest(result);
+    drawNav(result);
     save(score, result);
   }
 
-  // 6. 頁面切換控制 (Page View Switching)
-  /**
-   * 在「評估結果頁」與「建議投資組合頁」之間切換
-   * 兩頁皆為卡片設計 (card)，切換時透過 toggle 控制 "hidden" class
-   * @param {string} pageId - "results"（評估結果頁）或 "portfolio"（投資組合建議頁）
-   */
+  // 7. 頁面切換：評估結果頁 ↔ 建議投資組合頁
   function show(pageId) {
-    const results = document.getElementById("results");
-    const page = document.getElementById("portfolioPage");
-
+    const results = el("results");
+    const page = el("portfolioPage");
     results.classList.toggle("hidden", pageId !== "results");
     page.classList.toggle("hidden", pageId !== "portfolio");
-
-    // 重要觀念：必須先讓頁面解除隱藏（取消 display: none），Chart.js 才能正確量測容器尺寸並繪圖
+    // 頁面解除隱藏後 Chart.js 才量得到容器尺寸，所以先切換再 render
     if (pageId === "portfolio") render();
-
-    // 平滑捲動至目前切換顯示的頁面頂部
     (pageId === "portfolio" ? page : results).scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  // 7. 事件監聽 (Event Listeners)
-  // 點擊「查看建議投資組合」按鈕時切換到投資組合頁面
-  document.getElementById("toPortfolioBtn").addEventListener("click", () => show("portfolio"));
-  // 點擊「返回評估結果」按鈕時切換回結果頁面
-  document.getElementById("backToResultsBtn").addEventListener("click", () => show("results"));
+  el("toPortfolioBtn").addEventListener("click", () => show("portfolio"));
+  el("backToResultsBtn").addEventListener("click", () => show("results"));
 
-  // 8. 匯出公開介面 (Public API)
   return { render };
 })();
