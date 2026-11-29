@@ -1,0 +1,782 @@
+/*
+ * style.css
+ * 問卷頁面的全部樣式，由上而下依頁面順序排列：
+ *   1. 設計變數與全域設定（色彩、圓角、字型、重置）
+ *   2. Hero：頁首標題區
+ *   3. Page / cards：主要內容容器與卡片
+ *   4. Wizard：作答流程（進度列、題目、選項、文字輸入、按鈕）
+ *   5. Results：結果頁（投資人類型、分數、雷達圖、逐題明細、行為提醒）
+ *   6. Footer：頁尾
+ *   7. Responsive：手機版（寬度 560px 以下）調整
+ *   8. 建議投資組合：配置統計、圓餅圖、持股清單與載入狀態
+ */
+
+/* ---------- 設計變數與全域設定 ---------- */
+/* 色彩（玫瑰紅為主、青綠為輔）、三種圓角大小、標題與內文字型 */
+:root {
+  --rose-deep: #91203e;
+  --rose: #ef8197;
+  --teal: #3db7c4;
+  --teal-dark: #1f7f8a;
+  --coral: #f29a76;
+  --rose-pale: #fde4e9;
+  --bg: #fdf1f4;
+  --card: #ffffff;
+  --text: #3a3335;
+  --muted: #7a6b70;
+  --border: #f6d3da;
+
+  --radius-lg: 22px;
+  --radius-md: 14px;
+  --radius-sm: 10px;
+
+  --font-display: "Manrope", "Noto Sans TC", sans-serif;
+  --font-body: "Noto Sans TC", "Manrope", sans-serif;
+}
+
+/* 全域重置：元素寬度含 padding 與邊框 */
+* {
+  box-sizing: border-box;
+}
+
+/* 頁面底色、預設文字色與字型 */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font-family: inherit;
+}
+
+/* 鍵盤操作時的焦點外框（無障礙） */
+:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 2px;
+}
+
+/* ---------- Hero ---------- */
+/* 頁首：深玫瑰色底，上方漸層色條，下方依序是階段標籤、標題、副標題與說明文字 */
+
+.hero {
+  background: var(--rose-deep);
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero__spectrum {
+  height: 6px;
+  width: 100%;
+  background: linear-gradient(90deg, var(--teal) 0%, var(--rose) 50%, var(--coral) 100%);
+}
+
+.hero__inner {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 48px 24px 56px;
+}
+
+.hero__stage {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+  color: #fff;
+  margin: 0 0 14px;
+}
+
+.hero__title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(2rem, 5vw, 2.7rem);
+  line-height: 1.1;
+  margin: 0 0 10px;
+}
+
+.hero__subtitle {
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: #fff;
+  margin: 0 0 18px;
+}
+
+.hero__lede {
+  font-size: 0.98rem;
+  color: #fff;
+  max-width: 58ch;
+  margin: 0;
+}
+
+/* ---------- Page / cards ---------- */
+/* .page 是置中的內容容器（向上蓋住 hero 一小段）；.card 是白色圓角卡片；.hidden 用來切換顯示階段 */
+
+.page {
+  max-width: 720px;
+  margin: -28px auto 0;
+  padding: 0 24px 64px;
+  position: relative;
+}
+
+.card {
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  box-shadow: 0 20px 40px -28px rgba(201, 68, 103, 0.28);
+  padding: 32px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ---------- Wizard ---------- */
+/* 作答流程：進度列 → 題目文字 → 選項或輸入框 → 上一題／下一題按鈕 */
+
+/* 進度列：軌道、填色條與「第 n 題」文字 */
+.wizard__progress {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.wizard__progress-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.wizard__progress-fill {
+  height: 100%;
+  width: 14.3%;
+  background: var(--teal);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.wizard__progress-label {
+  font-size: 0.85rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* 卡片頂端的階段標籤，以及題目區（構面名稱、題目、備註） */
+.card__stage {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.02em;
+  color: var(--teal-dark);
+  margin: 0 0 20px;
+}
+
+.wizard__question {
+  margin-bottom: 22px;
+}
+
+.wizard__dimension {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--rose-deep);
+  margin: 0 0 8px;
+}
+
+.wizard__text {
+  font-size: 1.15rem;
+  font-weight: 500;
+  margin: 0;
+}
+
+.wizard__note {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin: 10px 0 0;
+  line-height: 1.6;
+}
+
+/* 上限規則提示框：選到會限制投資人類型的選項時顯示 */
+.cap-notice {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--coral);
+  background: #fff3ee;
+  font-size: 0.9rem;
+}
+
+.cap-notice__title {
+  margin: 0 0 6px;
+  font-weight: 700;
+}
+
+.cap-notice__list {
+  margin: 0;
+  padding-left: 1.2em;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+/* 降級說明最後一行：基準分數與配置實際採用的分數 */
+.cap-notice__score {
+  margin: 10px 0 0;
+  color: var(--muted);
+}
+
+/* 選擇題選項：整列可點的按鈕，含圓點標記與選取狀態（.is-selected） */
+.wizard__options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  text-align: left;
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border);
+  background: #fff8fa;
+  cursor: pointer;
+  font-size: 0.98rem;
+  color: var(--text);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.option:hover {
+  border-color: var(--rose-deep);
+}
+
+.option__dot {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  border-radius: 50%;
+  border: 2px solid #e8b8c2;
+  position: relative;
+}
+
+.option.is-selected {
+  border-color: var(--teal);
+  background: #fff0f3;
+}
+
+.option.is-selected .option__dot {
+  border-color: var(--teal);
+}
+
+.option.is-selected .option__dot::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  background: var(--teal);
+  border-radius: 50%;
+}
+
+/* 文字輸入：開放式問題的多行輸入框、暱稱輸入框與錯誤訊息 */
+.wizard__textarea {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border);
+  background: #fff8fa;
+  font-family: inherit;
+  font-size: 0.98rem;
+  color: var(--text);
+  resize: vertical;
+  margin-bottom: 28px;
+}
+
+.wizard__textarea:focus-visible {
+  border-color: var(--teal);
+}
+
+.wizard__input {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border);
+  background: #fff8fa;
+  font-family: inherit;
+  font-size: 1rem;
+  color: var(--text);
+  margin-bottom: 12px;
+}
+
+.wizard__input:focus-visible {
+  border-color: var(--teal);
+}
+
+.wizard__error {
+  color: #b42318;
+  font-size: 0.85rem;
+  margin: 0 0 16px;
+}
+
+/* 範例回答：點擊後可帶入輸入框的虛線小按鈕 */
+.wizard__examples {
+  margin: -14px 0 28px;
+}
+
+.examples__label {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+
+.examples__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.example-chip {
+  text-align: left;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1.5px dashed var(--border);
+  background: #fff8fa;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.example-chip:hover {
+  border-color: var(--teal);
+  color: var(--text);
+}
+
+/* 導覽列與按鈕：primary 為主要動作、ghost 為上一題、secondary 為次要動作 */
+.wizard__nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.btn {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.95rem;
+  border-radius: var(--radius-sm);
+  padding: 12px 22px;
+  border: none;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.05s ease;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn--primary {
+  background: var(--rose-deep);
+  color: #fff;
+}
+
+.btn--primary:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--muted);
+  border: 1.5px solid var(--border);
+}
+
+.btn--secondary {
+  background: var(--teal);
+  color: #0b3a41;
+}
+
+/* ---------- Results ---------- */
+/* 結果頁：區塊標題與分隔線 → 類型徽章與分數 → 雷達圖 → 逐題明細 → 行為提醒 → 操作按鈕 */
+
+.results__block {
+  margin-bottom: 8px;
+}
+
+.results__title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: var(--rose-deep);
+  margin: 0 0 16px;
+}
+
+.results__divider {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 8px 0 30px;
+}
+
+/* 結果標頭：投資人類型徽章（左）與基準風險分數（右）、類型說明文字 */
+.results__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.type-badge {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #fde4e9;
+}
+
+.type-badge__name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.15rem;
+  margin: 0;
+  color: var(--rose-deep);
+}
+
+.type-badge__label {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin: 0 0 2px;
+}
+
+.score-readout {
+  text-align: right;
+}
+
+.score-readout__number {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 2.2rem;
+  margin: 0;
+  color: var(--rose-deep);
+  line-height: 1;
+}
+
+.score-readout__label {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin: 6px 0 0;
+  line-height: 1.3;
+}
+
+.results__description {
+  color: var(--muted);
+  font-size: 1rem;
+  margin: 0 0 24px;
+}
+
+/* 雷達圖容器，以及圖表載入失敗時的替代文字 */
+.results__chart {
+  max-width: 420px;
+  margin: 0 auto 28px;
+}
+
+.chart-fallback {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  background: #fff8fa;
+  color: var(--muted);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+/* 逐題明細與行為指標列表：構面名稱、作答內容、分數條與分數（--indicator 為第二階段，另有依據原句） */
+.results__breakdown h3 {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  margin: 0 0 12px;
+}
+
+.breakdown-list {
+  list-style: none;
+  margin: 0 0 28px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.breakdown-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.9rem;
+}
+
+.breakdown-item__label {
+  flex: 0 0 128px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.breakdown-item__answer {
+  flex: 1;
+}
+
+.breakdown-item__bar-track {
+  flex: 0 0 90px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--rose-pale);
+  overflow: hidden;
+}
+
+.breakdown-item__bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.breakdown-item__score {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.breakdown-item--indicator {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.breakdown-item__evidence {
+  flex: 1 0 100%;
+  font-size: 0.8rem;
+  color: var(--muted);
+  padding-left: 4px;
+}
+
+.breakdown-item--indicator .breakdown-item__label {
+  flex: 1 1 auto;
+}
+
+.breakdown-item--indicator .breakdown-item__bar-track {
+  flex: 0 0 120px;
+}
+
+/* 行為提醒卡片 */
+.alert-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.alert-item {
+  border-radius: var(--radius-md);
+  border: 1.5px solid #f6c9d2;
+  background: #fff3f5;
+  padding: 12px 16px;
+}
+
+.alert-item p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.alert-item p:first-child {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+/* 結果頁底部的操作按鈕（如下載 JSON）與備註 */
+.results__actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.results__note {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin: 0;
+}
+
+.results__note code {
+  background: #fde4e9;
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+
+/* ---------- Footer ---------- */
+/* 頁尾：置中的小字說明 */
+
+.footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+  padding: 0 24px 40px;
+}
+
+/* ---------- Responsive ---------- */
+/* 手機版：縮小卡片與標題區邊距，結果標頭與逐題明細改為直向排列 */
+
+@media (max-width: 560px) {
+  .card {
+    padding: 24px 18px;
+  }
+
+  .hero__inner {
+    padding: 40px 18px 48px;
+  }
+
+  .results__header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .score-readout {
+    text-align: left;
+  }
+
+  .breakdown-item {
+    flex-wrap: wrap;
+  }
+
+  .breakdown-item__label {
+    flex-basis: 100%;
+  }
+}
+
+/* ---------- 建議投資組合 ---------- */
+/* 依風險類型建議的資產配置：三格統計數字 → 圓餅圖 → 持股清單（名稱、類別、權重、比例條） */
+
+/* 統計數字：三欄並排（手機版改單欄，見下方媒體查詢） */
+.portfolio-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.portfolio-stat {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 10px;
+  text-align: center;
+  background: #fff8fa;
+}
+
+.portfolio-stat__value {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--rose-deep);
+  margin: 0;
+}
+
+.portfolio-stat__label {
+  color: var(--muted);
+  font-size: 0.82rem;
+  margin: 4px 0 0;
+}
+
+/* 較小的圓餅圖 */
+.results__chart--small {
+  max-width: 280px;
+}
+
+/* 持股清單：每檔一列，名稱與色點在左、類別與權重在右，下方為比例條 */
+.holding-list {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.holding {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  column-gap: 12px;
+  row-gap: 6px;
+  align-items: center;
+}
+
+.holding__name {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.holding__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.holding__class {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.holding__weight {
+  font-family: var(--font-display);
+  font-weight: 700;
+  min-width: 3.5em;
+  text-align: right;
+}
+
+.holding__bar-track {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.holding__bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+}
+
+/* 手機版：統計數字改為單欄 */
+@media (max-width: 480px) {
+  .portfolio-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 配置載入狀態訊息（--error 為載入失敗） */
+.portfolio-status {
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--rose-pale);
+  color: var(--muted);
+  text-align: center;
+}
+
+.portfolio-status--error {
+  background: #fff3f5;
+  color: #b42318;
+}

@@ -1,0 +1,11 @@
+data/
+node_modules/
+.env
+
+.venv/
+__pycache__/
+*.pyc
+*.pdf
+
+.obsidian/
+.claude/
