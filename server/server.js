@@ -4,6 +4,7 @@
  *   - 提供前端靜態檔案（index.html、css/、js/、vendor/）
  *   - POST /api/analyze      第二階段的 LLM 分析（需 LLM_API_KEY，否則回 503）
  *   - POST /api/portfolio    依風險分數呼叫 Python（scipy 最佳化）即時算出投資組合
+ *   - POST /api/compare      同一風險預算下比較 MPT 與 Black–Litterman 配置（含樣本外回測）
  *   - POST /api/submissions  記錄一份問卷結果（含暱稱）
  *   - GET  /api/submissions  列出已記錄的結果（僅供本機查看）
  * 資料以 JSON 檔存在 data/submissions.json。
@@ -183,14 +184,15 @@ async function handleAnalyze(req, res) {
 
 const PYTHON_BIN = process.env.PYTHON_BIN || (process.platform === "win32" ? "python" : "python3");
 const PORTFOLIO_SCRIPT = path.join(ROOT, "portfolio", "Risk_Based_Allocation.py");
+const COMPARE_SCRIPT = path.join(ROOT, "portfolio", "compare.py");
 const PORTFOLIO_TIMEOUT_MS = 30_000;
 
-function runPortfolio(score) {
+function runPortfolio(score, script = PORTFOLIO_SCRIPT) {
   return new Promise((resolve, reject) => {
     // execFile 不經過 shell，score 又是檢查過的數字，不會有指令注入問題
     execFile(
       PYTHON_BIN,
-      [PORTFOLIO_SCRIPT, "--score", String(score), "--json"],
+      [script, "--score", String(score), "--json"],
       { timeout: PORTFOLIO_TIMEOUT_MS, cwd: ROOT, env: { ...process.env, PYTHONUTF8: "1" } },
       (err, stdout, stderr) => {
         if (err) return reject(new Error(stderr || err.message));
@@ -204,7 +206,7 @@ function runPortfolio(score) {
   });
 }
 
-async function handlePortfolio(req, res) {
+async function handlePortfolio(req, res, script = PORTFOLIO_SCRIPT) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return sendJson(res, 405, { error: "不支援此方法" });
@@ -224,7 +226,7 @@ async function handlePortfolio(req, res) {
   }
 
   try {
-    return sendJson(res, 200, await runPortfolio(score));
+    return sendJson(res, 200, await runPortfolio(score, script));
   } catch (e) {
     console.error("投資組合計算失敗：", e.message);
     return sendJson(res, 502, { error: "投資組合計算失敗" });
@@ -233,6 +235,7 @@ async function handlePortfolio(req, res) {
 
 async function handleApi(req, res, pathname) {
   if (pathname === "/api/portfolio") return handlePortfolio(req, res);
+  if (pathname === "/api/compare") return handlePortfolio(req, res, COMPARE_SCRIPT);
   if (pathname === "/api/analyze") return handleAnalyze(req, res);
   if (pathname !== "/api/submissions") return sendJson(res, 404, { error: "找不到此 API" });
 
