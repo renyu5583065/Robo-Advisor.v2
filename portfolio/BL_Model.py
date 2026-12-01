@@ -23,7 +23,6 @@ Black–Litterman（BL）投資組合模型實作：
 
 # 1. 模組載入與全域設定
 import argparse
-from pathlib import Path
 
 import matplotlib
 import matplotlib.ticker
@@ -34,8 +33,10 @@ import scipy.optimize as solver
 # 沿用 MVO 作業的最佳化引擎，確保 MVO 與 BL 在完全相同的限制條件下比較
 import Risk_Based_Allocation as rba
 
-HERE = Path(__file__).resolve().parent
-PRICE_FILE = HERE / "clean_prices.csv"
+import paths
+
+PRICE_FILE = paths.PRICE_FILE
+OUT = paths.OUTPUT_BL
 
 TRADING_DAYS = rba.TRADING_DAYS   # 252
 RISK_FREE = rba.RISK_FREE         # 2% 無風險利率
@@ -463,16 +464,16 @@ def main():
         print(df.iloc[::3].map(lambda x: f"{x:.1%}").to_string())
 
     # 輸出
-    ret_tbl.to_csv(HERE / "bl_expected_returns.csv", encoding="utf-8-sig")
-    view_tbl.to_csv(HERE / "bl_views.csv", encoding="utf-8-sig")
-    pd.concat([weights_tbl, summary_tbl]).to_csv(HERE / "bl_allocation.csv", encoding="utf-8-sig")
-    sens_conf.to_csv(HERE / "bl_sensitivity_confidence.csv", encoding="utf-8-sig")
-    sens_delta.to_csv(HERE / "bl_sensitivity_delta.csv", encoding="utf-8-sig")
-    plot_returns(HERE / "bl_expected_returns.png", model)
-    plot_weights(HERE / "bl_allocation_comparison.png", model)
-    plot_confidence(HERE / "bl_sensitivity_confidence.png", sens_conf)
-    pd.concat(paths, names=["model"]).to_csv(HERE / "bl_allocation_path.csv", encoding="utf-8-sig")
-    plot_delta_path(HERE / "bl_allocation_path.png", paths)
+    ret_tbl.to_csv(OUT / "bl_expected_returns.csv", encoding="utf-8-sig")
+    view_tbl.to_csv(OUT / "bl_views.csv", encoding="utf-8-sig")
+    pd.concat([weights_tbl, summary_tbl]).to_csv(OUT / "bl_allocation.csv", encoding="utf-8-sig")
+    sens_conf.to_csv(OUT / "bl_sensitivity_confidence.csv", encoding="utf-8-sig")
+    sens_delta.to_csv(OUT / "bl_sensitivity_delta.csv", encoding="utf-8-sig")
+    plot_returns(OUT / "bl_expected_returns.png", model)
+    plot_weights(OUT / "bl_allocation_comparison.png", model)
+    plot_confidence(OUT / "bl_sensitivity_confidence.png", sens_conf)
+    pd.concat(paths, names=["model"]).to_csv(OUT / "bl_allocation_path.csv", encoding="utf-8-sig")
+    plot_delta_path(OUT / "bl_allocation_path.png", paths)
     print("\n[檔案輸出] bl_expected_returns / bl_views / bl_allocation / bl_allocation_path / bl_sensitivity_*.csv，"
           "bl_expected_returns.png、bl_allocation_comparison.png、bl_allocation_path.png、bl_sensitivity_confidence.png")
 

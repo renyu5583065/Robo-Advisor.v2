@@ -4,11 +4,13 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-HERE = os.path.dirname(os.path.abspath(__file__))  # 腳本所在資料夾，不受執行位置影響
-DATA_FOLDER = HERE      # 存放 CSV 的資料夾路徑
+import paths
+
+DATA_FOLDER = str(paths.RAW_DIR)               # 各標的原始價格 CSV（data/raw/）
 TRADING_DAYS = 252      # 年化交易日數
 MAX_FFILL_DAYS = 5      # 缺漏值最多向前填補天數
-OUTPUT_DIR = HERE       # 輸出 CSV 與圖片的目錄
+OUTPUT_DIR = str(paths.PROCESSED_DIR)         # 清理後的價格、報酬、共變異數（data/processed/）
+PLOT_DIR = str(paths.OUTPUT_ANALYSIS)         # 分析圖表（output/analysis/）
 
 EXPORT_TO_CSV = True   # 是否輸出各項分析 CSV 檔 (True / False)
 EXPORT_PLOTS = True    # 是否輸出圖表 PNG 檔 (True / False)
@@ -20,18 +22,6 @@ plt.rcParams["axes.unicode_minus"] = False
 def load_and_merge_csvs(folder_path: str) -> pd.DataFrame:
     """自動尋找資料夾內的所有 CSV 檔，擷取收盤價並合併成一張寬表格"""
     csv_files = glob.glob(os.path.join(folder_path, "*.csv"))
-
-    # 忽略預設產生的輸出檔，避免重複讀取
-    ignore_files = {
-        "clean_prices.csv",
-        "return_matrix.csv",
-        "risk_return_table.csv",
-        "correlation_matrix.csv",
-        "covariance_daily.csv",
-        "covariance_annual.csv",
-        "allocation_by_risk_type.csv",
-    }
-    csv_files = [f for f in csv_files if os.path.basename(f) not in ignore_files]
 
     if not csv_files:
         raise FileNotFoundError(f"在 '{folder_path}' 中找不到任何資產的 CSV 檔案！")
@@ -240,8 +230,8 @@ def main():
         print("\n[提示] 目前未輸出 CSV 檔")
 
     if EXPORT_PLOTS:
-        plot_heatmap(corr, f"{OUTPUT_DIR}/correlation_heatmap.png")
-        plot_risk_return(table, f"{OUTPUT_DIR}/risk_return_scatter.png")
+        plot_heatmap(corr, f"{PLOT_DIR}/correlation_heatmap.png")
+        plot_risk_return(table, f"{PLOT_DIR}/risk_return_scatter.png")
         print("[檔案輸出] 已產生圖表 PNG 檔案。")
     else:
         print("[提示] 目前未輸出圖表")

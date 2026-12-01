@@ -1,12 +1,13 @@
-# Robo-Advisor：投資人風險評估 × MPT 資產配置
+# Robo-Advisor v2：投資人風險評估 × MPT／Black–Litterman 資產配置
 
-問卷評出投資人風險類型，再用 Python 最佳化（現代投資組合理論）依類型產生資產配置。選股可隨時更換，流程不變。
+問卷評出投資人風險類型，再用 Python 最佳化依風險分數產生資產配置，並在同一個風險預算下比較 MPT（歷史平均報酬）與 Black–Litterman（市場均衡＋投資觀點）的配置與樣本外回測。選股可隨時更換，流程不變。
 
 ## 特色
 
 - **兩階段問卷**：10 題選擇題計算風險分數與類型，6 題開放式問題觀察行為與情緒反應
 - **LLM 分析（長庚大學 CGU API）**：第二階段可改由 LLM 評估 7 項行為指標，並附上依據原句；沒有金鑰或呼叫失敗時，退回關鍵字比對
 - **MPT 資產配置**：依風險分數設定目標風險，在風險上限內以 `scipy` 最佳化求出權重；標的可替換
+- **MPT vs Black–Litterman**：同一目標波動度下只換預期報酬，並排顯示兩組配置、BL 觀點與 2025 年起的樣本外回測
 - **精簡後端**：只用 Node 內建模組，不需 `npm install`
 
 線上版問卷：<https://robo-advisor-v1.vercel.app/>
@@ -32,7 +33,7 @@ npm start                 # 結果頁會標示用的是 LLM 還是關鍵字分�
 
 ## 資料流程
 
-![資料流程](data_flow.png)
+![資料流程](docs/data_flow.png)
 
 左側主流程：暱稱 → 10 題選擇題 → 風險上限檢核 → 有效風險分數 → Python 最佳化 → 建議投資組合。
 右側行為分析支線：6 題開放式問答 → LLM（或關鍵字備援）→ 行為指標與偏誤警示；目前只顯示與記錄，不影響配置。
@@ -40,40 +41,61 @@ npm start                 # 結果頁會標示用的是 LLM 還是關鍵字分�
 ## 專案結構
 
 ```text
-index.html, css/        單頁問卷介面與樣式
-js/                     前端邏輯：questions*.js 題目、scoring.js 風險計分、sentiment.js 行為分析、
-                        app*.js 流程控制、chart.js／vendor/chartjs 圖表
-server/server.js        靜態檔案 + API（零相依套件）
-server/llm.js           CGU LLM 呼叫（輸出 JSON、格式錯誤重試）
-portfolio/              價格 CSV 與 Python 分析腳本、輸出的表格與圖
-Dockerfile              Node + Python 合併映像，供 Render 部署後端
-vercel.json             Vercel 設定：把 /api/* 轉發到 Render 後端
+web/                          前端（Vercel 直接發布此資料夾）
+├─ index.html, css/           單頁問卷介面與樣式
+├─ js/                        questions*.js 題目、scoring.js 風險計分、sentiment.js 行為分析、
+│                             app*.js 流程控制（app-portfolio.js：MPT vs BL 比較頁）、chart.js 圖表
+└─ vendor/chartjs/            Chart.js（本機載入）
+server/
+├─ server.js                  靜態檔案（web/）+ API，零相依套件
+└─ llm.js                     CGU LLM 呼叫（輸出 JSON、格式錯誤重試）
+portfolio/                    Python 分析（腳本放最上層，資料與輸出分資料夾）
+├─ paths.py                   所有腳本共用的資料夾位置
+├─ Return_and_Risk_Analysis.py   ① 清理價格、報酬、共變異數、相關性
+├─ MPT_Opportunity_Set_MVP.py    ② MPT：機會集合、MVP、效率前緣
+├─ Risk_Based_Allocation.py      ③ MPT：依風險分數／類型求最適配置（/api/portfolio）
+├─ BL_Model.py                   ④ Black–Litterman：均衡報酬、觀點、後驗報酬、敏感度
+├─ BL_Backtest.py                ⑤ MVO vs BL 樣本外回測
+├─ compare.py                    ⑥ 網頁用：同風險下 MPT vs BL（/api/compare）
+├─ data/raw/                  各標的原始歷史價格 CSV
+├─ data/processed/            clean_prices.csv 等清理後資料（①產生，其餘腳本讀取）
+└─ output/                    analysis/（①圖表）、mpt/（②③）、bl/（④⑤）
+docs/                         README 用圖（資料流程）
+data/                         問卷紀錄 submissions.json（僅本機，不提交）
+Dockerfile                    Node + Python 合併映像，供 Render 部署後端
+vercel.json                   Vercel 設定：發布 web/，把 /api/* 轉發到 Render 後端
 ```
 
 ### API
 
 | 路由 | 說明 |
 | --- | --- |
-| `POST /api/portfolio` | 傳入風險分數，伺服器呼叫 Python 最佳化後回傳權重（逾時 30 秒） |
+| `POST /api/portfolio` | 傳入風險分數，伺服器呼叫 Python 最佳化後回傳 MPT 權重（逾時 30 秒） |
+| `POST /api/compare` | 傳入風險分數，回傳同一目標波動度下的 MPT 與 BL 配置、BL 觀點與樣本外回測（網頁比較頁使用） |
 | `POST /api/analyze` | 第二階段 LLM 分析；未設 `LLM_API_KEY` 回 503，前端改用關鍵字分析 |
 | `POST /api/submissions` | 記錄一份問卷結果（含暱稱） |
 | `GET /api/submissions` | 列出已記錄的結果（僅供本機查看） |
 
 ## Minimal Example
 
-### 換股後重跑 MPT 分析
+### 換股後重跑分析
 
-把標的的歷史價格 CSV 放進 `portfolio/`（舊的刪掉）。格式：UTF-16、Tab 分隔，需有「年月日」（`YYYYMMDD`）與「收盤價(元)」欄位，檔名即資產代號。
+把標的的歷史價格 CSV 放進 `portfolio/data/raw/`（舊的刪掉）。格式：UTF-16、Tab 分隔，需有「年月日」（`YYYYMMDD`）與「收盤價(元)」欄位，檔名即資產代號。
 
 ```bash
-cd portfolio && python Return_and_Risk_Analysis.py   # 1. 清理、報酬、共變異數、相關性
-cd .. && python portfolio/MPT_Opportunity_Set_MVP.py # 2. 機會集合、MVP、效率前緣（需在根目錄執行）
+python portfolio/Return_and_Risk_Analysis.py         # 1. 清理、報酬、共變異數、相關性
+python portfolio/MPT_Opportunity_Set_MVP.py          # 2. 機會集合、MVP、效率前緣
 python portfolio/Risk_Based_Allocation.py            # 3. 三種風險類型的最適配置
 python portfolio/Risk_Based_Allocation.py --score 55 # 　 選用：用風險分數（0–100）算一組
+python portfolio/BL_Model.py                         # 4. Black–Litterman 模型（觀點在腳本頂端 VIEWS 調整）
+python portfolio/BL_Backtest.py                      # 5. MVO vs BL 樣本外回測
+python portfolio/compare.py --score 55               # 6. 同風險下 MPT vs BL（網頁比較頁的同一份計算）
 ```
 
-網頁結果的「建議投資組合」不是事先算好的：使用者按下按鈕時，網頁把風險分數送到 `POST /api/portfolio`，
-Node 伺服器呼叫 `python portfolio/Risk_Based_Allocation.py --score <分數> --json`，由 Python 用 `scipy` 即時最佳化後回傳權重。
+腳本可在任何目錄執行（路徑由 `portfolio/paths.py` 統一管理）。Windows 終端機若出現 `UnicodeEncodeError`，先設 `PYTHONUTF8=1`。
+
+網頁結果的「建議投資組合」不是事先算好的：使用者按下按鈕時，網頁把風險分數送到 `POST /api/compare`，
+Node 伺服器呼叫 `python portfolio/compare.py --score <分數> --json`，由 Python 用 `scipy` 即時最佳化後回傳兩組權重與回測。
 因此執行網站的環境要有 Python 與 `requirements.txt` 的套件（部署用的 `Dockerfile` 已包含）。
 
 ### 分析流程
@@ -100,11 +122,14 @@ Node 伺服器呼叫 `python portfolio/Risk_Based_Allocation.py --score <分數>
 
 | 檔案 | 內容 |
 | --- | --- |
-| `portfolio/allocation_by_risk_type.csv` | 各類型權重、報酬、風險、夏普 |
-| `portfolio/allocation_summary.txt` | 白話配置建議 |
-| `portfolio/efficient_frontier_by_type.png` | 效率前緣與三類型配置點 |
-| `portfolio/allocation_comparison.png` | 三類型配置比較 |
-| `Efficient_Frontier.png`、`MVP_Weights.png` | 機會集合、MVP（無權重上限） |
+| `portfolio/data/processed/` | 清理後價格、日報酬、風險報酬表、相關係數、共變異數 |
+| `portfolio/output/analysis/` | 相關係數熱圖、風險報酬散佈圖 |
+| `portfolio/output/mpt/allocation_by_risk_type.csv` | 各類型權重、報酬、風險、夏普 |
+| `portfolio/output/mpt/allocation_summary.txt` | 白話配置建議 |
+| `portfolio/output/mpt/efficient_frontier_by_type.png` | 效率前緣與三類型配置點 |
+| `portfolio/output/mpt/allocation_comparison.png` | 三類型配置比較 |
+| `portfolio/output/mpt/Efficient_Frontier.png`、`MVP_Weights.png` | 機會集合、MVP（無權重上限） |
+| `portfolio/output/bl/bl_*.csv`、`bl_*.png` | BL 預期報酬、觀點、配置、敏感度、回測績效與淨值 |
 | `data/submissions.json` | 問卷結果（`POST/GET /api/submissions`，僅本機、不提交） |
 
 ## 備註
