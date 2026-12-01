@@ -124,7 +124,8 @@
         <div id="capNotice" class="cap-notice hidden">
           <p class="cap-notice__title">投資人類型已調整：<span id="capBefore"></span> → <span id="capAfter"></span></p>
           <ul id="capReasons" class="cap-notice__list"></ul>
-          <p class="cap-notice__score">基準風險分數 <strong id="capBaseline"></strong>，建議投資組合改採 <strong id="capEffective"></strong> 分計算。</p>
+          <p class="cap-notice__score">基準風險分數 <strong id="capBaseline"></strong>，建議投資組合改採 <strong
+              id="capEffective"></strong> 分計算。</p>
         </div>
 
         <p id="typeDescription" class="results__description"></p>
@@ -191,87 +192,172 @@
 
         <div id="portfolioContent">
 
-        <p class="results__description">依你的風險分數 <strong id="portfolioScore"></strong>，
-          兩種模型都把年化波動控制在 <strong id="portfolioTarget"></strong> 以內（單一標的不超過 40%、不放空），
-          只差在<strong>怎麼估計未來報酬</strong>：MPT 直接用過去的平均報酬，Black–Litterman 從市場均衡出發，再加入投資觀點。</p>
+          <p class="results__description">用 <strong id="estPeriod"></strong> 的全部資料（資料截至 <span id="asOf"></span>）建模。
+            依你的風險分數 <strong id="portfolioScore"></strong>，
+            兩種模型都把年化波動控制在 <strong id="portfolioTarget"></strong> 以內（單一標的不超過 40%、不放空），
+            只差在<strong>怎麼估計未來報酬</strong>：MPT 直接用過去的平均報酬，Black–Litterman 從市場均衡出發，可再加入投資觀點。</p>
 
-        <!-- 兩欄並排：MPT / BL 各自的圓環圖與三項指標 -->
-        <div class="compare-grid">
-          <div class="compare-col compare-col--mpt">
-            <h3 class="compare-col__title">MPT</h3>
-            <p class="compare-col__sub">預期報酬＝歷史平均</p>
-            <div class="compare-col__chart">
-              <canvas id="mptCanvas" width="240" height="240" role="img" aria-label="MPT 配置的權重圓環圖"></canvas>
+          <!-- 兩欄並排：MPT / BL 各自的圓環圖與三項指標 -->
+          <div class="compare-grid">
+            <div class="compare-col compare-col--mpt">
+              <h3 class="compare-col__title">MPT</h3>
+              <p class="compare-col__sub">預期報酬＝歷史平均</p>
+              <div class="compare-col__chart">
+                <canvas id="mptCanvas" width="240" height="240" role="img" aria-label="MPT 配置的權重圓環圖"></canvas>
+              </div>
+              <dl class="compare-stats">
+                <div>
+                  <dt>預期年化報酬</dt>
+                  <dd id="mptReturn"></dd>
+                </div>
+                <div>
+                  <dt>年化波動</dt>
+                  <dd id="mptRisk"></dd>
+                </div>
+                <div>
+                  <dt>夏普值</dt>
+                  <dd id="mptSharpe"></dd>
+                </div>
+              </dl>
             </div>
-            <dl class="compare-stats">
-              <div><dt>預期年化報酬</dt><dd id="mptReturn"></dd></div>
-              <div><dt>年化波動</dt><dd id="mptRisk"></dd></div>
-              <div><dt>夏普值</dt><dd id="mptSharpe"></dd></div>
-            </dl>
-          </div>
-          <div class="compare-col compare-col--bl">
-            <h3 class="compare-col__title">Black–Litterman</h3>
-            <p class="compare-col__sub">預期報酬＝市場均衡＋投資觀點</p>
-            <div class="compare-col__chart">
-              <canvas id="blCanvas" width="240" height="240" role="img" aria-label="Black–Litterman 配置的權重圓環圖"></canvas>
+            <div class="compare-col compare-col--bl">
+              <h3 class="compare-col__title">Black–Litterman</h3>
+              <p id="blSub" class="compare-col__sub">預期報酬＝市場均衡</p>
+              <div class="compare-col__chart">
+                <canvas id="blCanvas" width="240" height="240" role="img"
+                  aria-label="Black–Litterman 配置的權重圓環圖"></canvas>
+              </div>
+              <dl class="compare-stats">
+                <div>
+                  <dt>預期年化報酬</dt>
+                  <dd id="blReturn"></dd>
+                </div>
+                <div>
+                  <dt>年化波動</dt>
+                  <dd id="blRisk"></dd>
+                </div>
+                <div>
+                  <dt>夏普值</dt>
+                  <dd id="blSharpe"></dd>
+                </div>
+              </dl>
             </div>
-            <dl class="compare-stats">
-              <div><dt>預期年化報酬</dt><dd id="blReturn"></dd></div>
-              <div><dt>年化波動</dt><dd id="blRisk"></dd></div>
-              <div><dt>夏普值</dt><dd id="blSharpe"></dd></div>
-            </dl>
           </div>
-        </div>
-        <p class="results__note compare-note">兩邊的預期報酬是各自模型「自己估的」，不能直接比大小：
-          MPT 的數字來自過去幾年的實際漲幅，通常偏樂觀；真正的比較請看下方的樣本外回測。</p>
+          <p class="results__note compare-note">兩邊的預期報酬是各自模型「自己估的」，不能直接比大小：
+            MPT 的數字來自過去幾年的實際漲幅，通常偏樂觀；兩種方法過去實際表現如何，請看下方的 walk-forward 歷史驗證。</p>
 
-        <!-- 每檔標的的權重與預期報酬對照 -->
-        <div class="results__breakdown">
-          <h3>各標的權重與預期報酬</h3>
-          <div class="table-scroll">
-            <table class="compare-table">
-              <thead>
-                <tr>
-                  <th scope="col">標的</th>
-                  <th scope="col" class="num">MPT 權重</th>
-                  <th scope="col" class="num">BL 權重</th>
-                  <th scope="col" class="num">差異</th>
-                  <th scope="col" class="num">歷史平均報酬</th>
-                  <th scope="col" class="num">BL 預期報酬</th>
-                </tr>
-              </thead>
-              <tbody id="compareTableBody"></tbody>
-            </table>
+          <!-- 每檔標的的權重與預期報酬對照 -->
+          <div class="results__breakdown">
+            <h3>各標的權重與預期報酬</h3>
+            <div class="table-scroll">
+              <table class="compare-table">
+                <thead>
+                  <tr>
+                    <th scope="col">標的</th>
+                    <th scope="col" class="num">MPT 權重</th>
+                    <th scope="col" class="num">BL 權重</th>
+                    <th scope="col" class="num">差異</th>
+                    <th scope="col" class="num">歷史平均報酬</th>
+                    <th scope="col" class="num">BL 預期報酬</th>
+                  </tr>
+                </thead>
+                <tbody id="compareTableBody"></tbody>
+              </table>
+            </div>
           </div>
-        </div>
 
-        <!-- 投資觀點 -->
-        <div class="results__breakdown">
-          <h3>BL 採用的投資觀點</h3>
-          <p class="results__description">觀點站在 <span id="viewsAsOf"></span> 的時間點。信心越高，後驗報酬越靠近觀點；
-            信心低時，模型主要仍相信市場均衡。</p>
-          <ul id="viewList" class="view-list"></ul>
-        </div>
-
-        <!-- 樣本外回測 -->
-        <div class="results__breakdown">
-          <h3>如果當時照著買：樣本外回測</h3>
-          <p class="results__description">用 <span id="estPeriod"></span> 的資料建模，
-            再從 <span id="btPeriod"></span> 照兩組權重實際持有，每季再平衡一次。</p>
-          <div class="nav-chart">
-            <canvas id="navCanvas" role="img" aria-label="MPT 與 BL 配置的回測淨值走勢"></canvas>
+          <!-- 投資觀點（自動產生） -->
+          <div class="results__breakdown">
+            <h3 id="viewsTitle">BL 投資觀點</h3>
+            <p id="viewsIntro" class="results__description"></p>
+            <ul id="viewList" class="view-list"></ul>
+            <p id="viewsWhatIf" class="results__note views-whatif"></p>
           </div>
-          <div class="table-scroll">
-            <table class="compare-table compare-table--metrics">
-              <thead>
-                <tr><th scope="col">回測績效</th><th scope="col" class="num">MPT</th><th scope="col" class="num">BL</th></tr>
-              </thead>
-              <tbody id="backtestBody"></tbody>
-            </table>
-          </div>
-        </div>
 
-        <p class="results__description">此為教學用模型結果，不代表未來表現，也不是個人化投資建議。</p>
+          <!-- 歷史驗證：Walk-forward 回測（每年底重新估計） -->
+          <div class="results__breakdown wf">
+            <h3>歷史驗證：Walk-forward 回測（每年重新估計）</h3>
+            <p class="results__description">上面的建議用到最新的資料，無法直接驗證。這裡用<strong>同一套方法</strong>回到過去：
+              每年底只用當時以前的資料重新估計（估計期從 2018 年起逐年拉長），隔年照新權重持有、每季再平衡，連續檢驗多年，
+              並扣除交易成本。BL 分兩種：只用市場均衡（目前採用），以及加上自動產生的動能觀點（參考）。</p>
+            <p id="wfStatus" class="portfolio-status">正在計算 walk-forward 回測…</p>
+            <div id="wfContent" class="hidden">
+              <div class="nav-chart">
+                <canvas id="wfNavCanvas" role="img" aria-label="Walk-forward 回測各策略累積報酬"></canvas>
+              </div>
+              <p id="wfBasis" class="metric-basis"></p>
+              <div class="table-scroll">
+                <table class="compare-table compare-table--metrics compare-table--defs compare-table--defs-inline">
+                  <thead>
+                    <tr>
+                      <th scope="col">整段績效<br><small>點指標看計算標準</small></th>
+                      <th scope="col" class="num col-mpt">MPT</th>
+                      <th scope="col" class="num col-bl">BL（只用均衡）</th>
+                      <th scope="col" class="num col-blv">BL（動能觀點）</th>
+                      <th scope="col" class="num">策略基準</th>
+                    </tr>
+                  </thead>
+                  <tbody id="wfMetricsBody"></tbody>
+                </table>
+              </div>
+
+              <h3>各年度報酬（扣成本後）</h3>
+              <div class="table-scroll">
+                <table class="compare-table compare-table--metrics">
+                  <thead>
+                    <tr>
+                      <th scope="col">持有期</th>
+                      <th scope="col" class="num col-mpt">MPT</th>
+                      <th scope="col" class="num col-bl">BL（只用均衡）</th>
+                      <th scope="col" class="num col-blv">BL（動能觀點）</th>
+                      <th scope="col" class="num">策略基準</th>
+                    </tr>
+                  </thead>
+                  <tbody id="wfYearlyBody"></tbody>
+                </table>
+              </div>
+              <p id="wfYearlyNote" class="trade-summary"></p>
+
+              <h3>交易成本</h3>
+              <div class="table-scroll">
+                <table class="compare-table compare-table--metrics">
+                  <thead>
+                    <tr>
+                      <th scope="col">成本明細</th>
+                      <th scope="col" class="num col-mpt">MPT</th>
+                      <th scope="col" class="num col-bl">BL（只用均衡）</th>
+                      <th scope="col" class="num col-blv">BL（動能觀點）</th>
+                      <th scope="col" class="num">策略基準</th>
+                    </tr>
+                  </thead>
+                  <tbody id="costBody"></tbody>
+                </table>
+              </div>
+              <p id="costAssumptions" class="results__description cost-assumptions"></p>
+
+              <h3>每年的決策：權重與觀點</h3>
+              <p class="results__description">點年份展開：當年用來建模的資料期間、目標波動度、三個模型的權重，
+                以及動能訊號產生的觀點（預期差距 Q、信心）和持有期結束後的實際結果。觀點的信心決定 BL 的不確定性 Ω，信心 0 等於不採用。</p>
+              <div id="wfDecisions" class="trade-log"></div>
+
+              <h3>交易紀錄</h3>
+              <p class="results__description">建倉、每季再平衡與每年重新估計的逐檔買賣（扣成本後，成本 1 倍），點日期展開明細。
+                決策價為前一交易日收盤價（還原價）；<strong>估計股數</strong> = 交易金額 ÷ 決策價，只供參考：
+                還原價和當時實際成交價不同，回測也允許零股與小數股。成本率超過 1% 的列會標示出來，多半是小額交易被最低手續費 20 元吃掉。</p>
+              <div class="trade-toolbar">
+                <div class="trade-tabs" role="tablist" aria-label="選擇模型">
+                  <button type="button" class="trade-tab is-active" role="tab" aria-selected="true" data-model="mpt">MPT</button>
+                  <button type="button" class="trade-tab" role="tab" aria-selected="false" data-model="blPrior">BL（只用均衡）</button>
+                  <button type="button" class="trade-tab" role="tab" aria-selected="false" data-model="blViews">BL（動能觀點）</button>
+                </div>
+                <button id="tradeCsvBtn" type="button" class="btn btn--ghost btn--small">下載 CSV</button>
+              </div>
+              <p id="tradeSummary" class="trade-summary"></p>
+              <div id="tradeLog" class="trade-log"></div>
+            </div>
+          </div>
+
+          <p class="results__description">此為教學用模型結果，不代表未來表現，也不是個人化投資建議。</p>
 
         </div>
       </div>
@@ -285,7 +371,7 @@
   </main>
 
   <footer class="footer">
-    <p>理財機器人-Github : https://github.com/renyu5583065/Robo-Advisor.v1</p>
+    <p>理財機器人-Github : https://github.com/renyu5583065/Robo-Advisor.v2</p>
   </footer>
 
   <!-- Chart.js v4.4.4（MIT），放在 vendor/ 裡本機載入，離線或 CDN 被擋時一樣畫得出雷達圖 -->

@@ -1,13 +1,16 @@
 # Robo-Advisor v2：投資人風險評估 × MPT／Black–Litterman 資產配置
 
-問卷評出投資人風險類型，再用 Python 最佳化依風險分數產生資產配置，並在同一個風險預算下比較 MPT（歷史平均報酬）與 Black–Litterman（市場均衡＋投資觀點）的配置與樣本外回測。選股可隨時更換，流程不變。
+問卷評出投資人風險類型，再用 Python 最佳化依風險分數產生資產配置，並在同一個風險預算下比較 MPT（歷史平均報酬）與 Black–Litterman（市場均衡＋投資觀點）的建議配置，再用 walk-forward 回測驗證兩種方法過去的表現。選股可隨時更換，流程不變。
 
 ## 特色
 
 - **兩階段問卷**：10 題選擇題計算風險分數與類型，6 題開放式問題觀察行為與情緒反應
 - **LLM 分析（長庚大學 CGU API）**：第二階段可改由 LLM 評估 7 項行為指標，並附上依據原句；沒有金鑰或呼叫失敗時，退回關鍵字比對
 - **MPT 資產配置**：依風險分數設定目標風險，在風險上限內以 `scipy` 最佳化求出權重；標的可替換
-- **MPT vs Black–Litterman**：同一目標波動度下只換預期報酬，並排顯示兩組配置、BL 觀點與 2025 年起的樣本外回測
+- **MPT vs Black–Litterman**：用到最新一天的資料、同一目標波動度下只換預期報酬，並排顯示兩組建議配置；BL 目前只用市場均衡，自動產生的觀點列出供參考
+- **回測扣交易成本**：建倉與每次再平衡都扣手續費、證交稅、買賣價差，並排顯示費前／費後績效與「成本加倍」敏感度
+- **Walk-forward 回測**：每年底只用當時的資料重新估計，連續檢驗 2022 年起多年的 MPT 與 BL，BL 觀點可由產生器自動產生（目前為動能訊號，之後接機器學習）
+- **完整績效指標與交易紀錄**：夏普、Sortino、最大回撤、Calmar、單邊／雙邊換手率，每個指標註明計算標準與前提假設（資料頻率、期間、年化因子）；逐筆列出建倉與再平衡的買賣，可下載 CSV
 - **精簡後端**：只用 Node 內建模組，不需 `npm install`
 
 線上版問卷：<https://robo-advisor-v1.vercel.app/>
@@ -56,10 +59,13 @@ portfolio/                    Python 分析（腳本放最上層，資料與輸�
 ├─ Risk_Based_Allocation.py      ③ MPT：依風險分數／類型求最適配置（/api/portfolio）
 ├─ BL_Model.py                   ④ Black–Litterman：均衡報酬、觀點、後驗報酬、敏感度
 ├─ BL_Backtest.py                ⑤ MVO vs BL 樣本外回測
-├─ compare.py                    ⑥ 網頁用：同風險下 MPT vs BL（/api/compare）
+├─ compare.py                    ⑥ 網頁用：用最新資料的建議配置，MPT vs BL（/api/compare）
+├─ walk_forward.py               ⑦ Walk-forward 回測：每年底重新估計，MPT vs BL（2022 起）
+├─ views.py                      BL 觀點產生器（walk-forward 用；之後接機器學習）
+├─ costs.py                      交易成本模型（手續費、證交稅、買賣價差；參數在檔案頂端）
 ├─ data/raw/                  各標的原始歷史價格 CSV
 ├─ data/processed/            clean_prices.csv 等清理後資料（①產生，其餘腳本讀取）
-└─ output/                    analysis/（①圖表）、mpt/（②③）、bl/（④⑤）
+└─ output/                    analysis/（①圖表）、mpt/（②③）、bl/（④⑤）、walkforward/（⑦）
 docs/                         README 用圖（資料流程）
 data/                         問卷紀錄 submissions.json（僅本機，不提交）
 Dockerfile                    Node + Python 合併映像，供 Render 部署後端
@@ -71,7 +77,8 @@ vercel.json                   Vercel 設定：發布 web/，把 /api/* 轉發到
 | 路由 | 說明 |
 | --- | --- |
 | `POST /api/portfolio` | 傳入風險分數，伺服器呼叫 Python 最佳化後回傳 MPT 權重（逾時 30 秒） |
-| `POST /api/compare` | 傳入風險分數，回傳同一目標波動度下的 MPT 與 BL 配置、BL 觀點與樣本外回測（網頁比較頁使用） |
+| `POST /api/compare` | 傳入風險分數，回傳用最新資料（估計期 2018-01-02 ~ 資料最後一天）的建議配置：MPT 與 BL 的權重與預期報酬（`mpt`、`bl`）、各標的歷史／均衡／BL 預期報酬、自動產生的觀點與是否採用（`views`、`viewsApplied`）、若採用觀點的配置（`blWithViews`） |
+| `POST /api/walkforward` | 傳入風險分數，回傳 walk-forward 回測（每年底重新估計，2022 起）：MPT、BL（只用均衡）、BL（動能觀點）、策略基準的整段與逐年績效（含計算標準與前提假設）、交易成本、交易紀錄、各年權重與觀點事後檢驗（網頁比較頁的歷史驗證，約需數秒） |
 | `POST /api/analyze` | 第二階段 LLM 分析；未設 `LLM_API_KEY` 回 503，前端改用關鍵字分析 |
 | `POST /api/submissions` | 記錄一份問卷結果（含暱稱） |
 | `GET /api/submissions` | 列出已記錄的結果（僅供本機查看） |
@@ -82,6 +89,18 @@ vercel.json                   Vercel 設定：發布 web/，把 /api/* 轉發到
 
 把標的的歷史價格 CSV 放進 `portfolio/data/raw/`（舊的刪掉）。格式：UTF-16、Tab 分隔，需有「年月日」（`YYYYMMDD`）與「收盤價(元)」欄位，檔名即資產代號。
 
+**資料期間**（目前的 `data/raw/`）：2018-01-02 ~ 2026-11-30，8 檔共同交易日 2,167 天，價格為還原價（含除權息）。各腳本用法如下：
+
+| 用途 | 期間 | 說明 |
+| --- | --- | --- |
+| 報酬風險分析、MPT（①②③、`/api/portfolio`） | 2018-01-02 ~ 2026-11-30 | 用全部資料 |
+| 網頁建議配置（⑥、`/api/compare`） | 2018-01-02 ~ 2026-11-30 | 用到最新一天，決策日 = 資料最後一天 |
+| 網頁歷史驗證（⑦、`/api/walkforward`） | 估計期 2018-01-02 ~ 每年底；持有 2022-01-03 ~ 2026-11-30 | 每年底重新估計（擴張視窗） |
+| BL 作業分析的估計期（④⑤） | 2018-01-02 ~ 2024-12-31（1,705 天） | 站在 2024 年底、用手寫觀點建模，結束日由 `BL_Model.py` 的 `ESTIMATION_END` 設定 |
+| BL 作業分析的樣本外回測（⑤） | 2025-01-02 ~ 2026-11-30（462 天，每季再平衡 7 次） | 估計期之後的所有資料 |
+
+起始日取 8 檔都有資料的第一天，換資料後不用改程式；只有要移動建模時間點時才改 `ESTIMATION_END`。
+
 ```bash
 python portfolio/Return_and_Risk_Analysis.py         # 1. 清理、報酬、共變異數、相關性
 python portfolio/MPT_Opportunity_Set_MVP.py          # 2. 機會集合、MVP、效率前緣
@@ -89,13 +108,15 @@ python portfolio/Risk_Based_Allocation.py            # 3. 三種風險類型的�
 python portfolio/Risk_Based_Allocation.py --score 55 # 　 選用：用風險分數（0–100）算一組
 python portfolio/BL_Model.py                         # 4. Black–Litterman 模型（觀點在腳本頂端 VIEWS 調整）
 python portfolio/BL_Backtest.py                      # 5. MVO vs BL 樣本外回測
-python portfolio/compare.py --score 55               # 6. 同風險下 MPT vs BL（網頁比較頁的同一份計算）
+python portfolio/compare.py --score 55               # 6. 用最新資料的建議配置 MPT vs BL（網頁比較頁的同一份計算）
+python portfolio/walk_forward.py --score 55          # 7. Walk-forward 回測（--views none|momentum 選觀點產生器）
 ```
 
 腳本可在任何目錄執行（路徑由 `portfolio/paths.py` 統一管理）。Windows 終端機若出現 `UnicodeEncodeError`，先設 `PYTHONUTF8=1`。
 
 網頁結果的「建議投資組合」不是事先算好的：使用者按下按鈕時，網頁把風險分數送到 `POST /api/compare`，
-Node 伺服器呼叫 `python portfolio/compare.py --score <分數> --json`，由 Python 用 `scipy` 即時最佳化後回傳兩組權重與回測。
+Node 伺服器呼叫 `python portfolio/compare.py --score <分數> --json`，由 Python 用 `scipy` 即時最佳化後回傳兩組權重；畫面顯示後再呼叫 `POST /api/walkforward` 取得歷史驗證。
+BL 是否採用自動產生的觀點由 `compare.py` 的 `APPLY_VIEWS` 決定（目前 `False`：walk-forward 顯示動能觀點沒有改善績效）；之後的機器學習觀點在 walk-forward 勝過只用均衡時，再把 `REFERENCE_VIEWS` 換成新的產生器並設為 `True`。
 因此執行網站的環境要有 Python 與 `requirements.txt` 的套件（部署用的 `Dockerfile` 已包含）。
 
 ### 分析流程
@@ -116,7 +137,48 @@ Node 伺服器呼叫 `python portfolio/compare.py --score <分數> --json`，由
 - **類型被上限調降時**：基準風險分數維持不變，但送去最佳化的是「有效分數」＝ `min(基準分數, 最終類型區間的上緣)`（保守 33.5、穩健 67），確保配置與顯示的類型一致。結果頁會顯示兩個分數（`js/scoring.js` 的 `effectiveScore`）。
 - **單一資產上限**（`MAX_WEIGHT`）、**無風險利率**（`RISK_FREE`）、**年化天數** 在腳本頂端調整。
 - **第二階段**：LLM 對 7 項指標（焦慮、損失規避、自信、從眾、過度自信、確認偏誤、處置效應）各給 1–5 分；關鍵字版則由 3 分起算，命中「提高／降低」關鍵字各 ±0.8。
+- **交易成本**（`portfolio/costs.py`）：初始資金 100 萬元；手續費 0.1425%（預設不打折，`FEE_DISCOUNT` 可調），每筆最低 20 元，買賣都收；證交稅只在賣出時收，個股 0.3%、ETF 0.1%、債券 ETF 停徵（停徵至 2026-12-31，之後需確認）；買賣價差假設為 1 個升降單位（依證交所升降單位規定），每次成交付出半個價差。ETF 管理費已反映在價格中不另扣；市場衝擊因資金規模小忽略不計。價格資料為還原價，升降單位為近似值。換股時要在 `ASSET_TYPE` 補上新代號的稅別。
+- **績效指標**（`portfolio/BL_Backtest.py` 的 `metrics()`、`METRIC_DEFS`）：皆以**日頻**淨值計算，期間為回測期（目前 2025-01-02 ~ 2026-11-30，462 個交易日，約 1.83 年），年化因子 252，除「不計成本」外都是扣交易成本後。
+
+  | 指標 | 計算標準與前提假設 |
+  | --- | --- |
+  | 累積報酬 | 期末淨值 ÷ 期初淨值 − 1；建倉成本從第一天扣除 |
+  | 年化報酬 | 幾何年化：(1 + 累積報酬)^(252 ÷ 交易日數) − 1 |
+  | 年化波動 | 日報酬標準差 × √252 |
+  | 夏普值 | 日超額報酬的算術平均 ÷ 日報酬標準差 × √252；無風險利率 2%（`RISK_FREE`）換成日頻 |
+  | Sortino | 日報酬超過 MAR 的平均 ÷ 下行偏差 × √252；MAR = 2%（`MAR`）換成日頻；下行偏差 = √平均(min(r − MAR, 0)²)，高於 MAR 的日子以 0 計入 |
+  | 最大回撤 | 日頻淨值相對歷史最高點（含期初）的最大跌幅 |
+  | Calmar | 年化報酬 ÷ \|最大回撤\|，同一期間；業界常用 36 個月，本回測期間較短 |
+  | 換手率（單邊／每次平均） | Σ\|目標權重 − 漂移後權重\| ÷ 2，分母為再平衡當下的組合淨值，對各次再平衡取平均；不含建倉 |
+  | 換手率（單邊／累計） | 各次再平衡的單邊換手率加總 |
+  | 換手率（雙邊／累計） | 買進加賣出 = Σ\|Δw\|，等於單邊 × 2 |
+  | 換手率（單邊／年化） | 單邊累計 ÷ 回測年數 |
+
+  回測期短於一年時，年化報酬、波動、夏普、Sortino、Calmar、年化換手率都不顯示（GIPS 原則：未滿一年不年化）。
+- **交易紀錄**：建倉與每次再平衡逐檔記錄日期、類型、買賣、交易前／目標權重、交易金額、決策價（前一交易日收盤的還原價）、估計股數（交易金額 ÷ 決策價）、手續費、證交稅、價差、成本合計與交易後淨值。估計股數只供參考：還原價不是當時成交價，回測也允許零股與小數股。網頁上成本率超過 1% 的列會標示（多半是小額交易被最低手續費吃掉）。
 - 預期報酬用歷史平均，結果高度依賴資料期間，僅供教學，非投資建議。
+
+### Walk-forward 回測（`portfolio/walk_forward.py`）
+
+⑤⑥ 只用一個切點（2024 年底）建模、回測不到兩年，結果受單一行情影響很大。⑦ 改成逐年滾動：
+
+| 決策日（年底收盤後） | 估計期（擴張視窗） | 持有期 |
+| --- | --- | --- |
+| 2021-12-30 | 2018-01-02 ~ 2021-12-30 | 2022 |
+| 2022-12-30 | 2018-01-02 ~ 2022-12-30 | 2023 |
+| 2023-12-29 | 2018-01-02 ~ 2023-12-29 | 2024 |
+| 2024-12-31 | 2018-01-02 ~ 2024-12-31 | 2025 |
+| 2025-12-31 | 2018-01-02 ~ 2025-12-31 | 2026-01-02 ~ 2026-11-30 |
+
+- 每個決策日只用當天以前的資料重新估計 μ、Σ、風險預算（同網站定義）、BL 均衡報酬與觀點，求出 MPT 與 BL 的目標權重；持有期間每季再平衡，換年時調到新權重（交易紀錄記為「重新估計」）。成本、績效指標、交易紀錄沿用 ⑤。
+- 比較策略：1/N、策略基準、MPT、BL（只用均衡 Π）、BL（觀點產生器）。
+- 網頁：比較頁的「歷史驗證」區塊（`POST /api/walkforward` → `python portfolio/walk_forward.py --score <分數> --json`），顯示累積報酬圖、整段績效（點指標名稱看計算標準與前提假設）、各年度報酬、交易成本、每年決策的估計期、權重、觀點與事後結果，以及交易紀錄（可切換 MPT／BL（只用均衡）／BL（動能觀點），下載 CSV）。
+- `BL_Model.py`、`BL_Backtest.py`（④⑤）保留為 BL 作業分析：站在 2024 年底、用手寫觀點，單一切點回測；網頁不再使用這份結果。
+- **觀點產生器**（`portfolio/views.py`）：介面為 `generate(as_of, prices) -> [view]`，每個觀點含 `q`（預期報酬或差距）與 `confidence`（決定 Ω 的不確定性）。目前有：
+  - `none`：不加觀點（對照組）
+  - `momentum`：規則式基準。特徵是 12-1 動能；觀點為「動能第 k 名比倒數第 k 名未來 12 個月報酬高 q」；`q` 取決策日以前同一訊號的歷史平均報酬差，信心 = 2 × 命中率 − 1（上限 80%）。校準樣本的 12 個月標籤期間必須在決策日以前結束（purging）。
+  - 之後加入機器學習時，新增一個產生器函式並登記到 `PROVIDERS`，即可用 `--views <名稱>` 與上述兩者比較。
+- **目前結果**（風險分數 55，2022-01-03 ~ 2026-11-30，扣成本後年化）：BL（只用均衡 Π）17.2%、MPT 16.0%、BL（動能觀點）15.3%、基準 13.9%。只用均衡報酬的 BL 在報酬、夏普、Sortino、Calmar 都勝過 MPT；動能觀點 6 個中只對 3 個，且錯的兩個信心較高，反而拖累績效（見 `wf_views.csv`）。這是之後用機器學習改善觀點與不確定性估計的基準線。
 
 ### 輸出
 
@@ -129,7 +191,10 @@ Node 伺服器呼叫 `python portfolio/compare.py --score <分數> --json`，由
 | `portfolio/output/mpt/efficient_frontier_by_type.png` | 效率前緣與三類型配置點 |
 | `portfolio/output/mpt/allocation_comparison.png` | 三類型配置比較 |
 | `portfolio/output/mpt/Efficient_Frontier.png`、`MVP_Weights.png` | 機會集合、MVP（無權重上限） |
-| `portfolio/output/bl/bl_*.csv`、`bl_*.png` | BL 預期報酬、觀點、配置、敏感度、回測績效與淨值 |
+| `portfolio/output/bl/bl_*.csv`、`bl_*.png` | BL 預期報酬、觀點、配置、敏感度、回測績效與淨值（績效表含費前／費後、Sortino、Calmar、單邊／雙邊換手率、交易成本與成本加倍；淨值與回撤圖為扣成本後） |
+| `portfolio/output/bl/bl_metric_definitions.csv` | 各績效指標的計算標準與前提假設、資料頻率、期間 |
+| `portfolio/output/bl/bl_trade_log.csv` | 8 種策略的交易紀錄（建倉與每次再平衡的逐檔買賣、估計股數與成本） |
+| `portfolio/output/walkforward/wf_*.csv`、`wf_nav.png` | Walk-forward：整段與逐年績效、各決策日權重與預期報酬、觀點與事後檢驗、指標定義、交易紀錄、淨值與圖 |
 | `data/submissions.json` | 問卷結果（`POST/GET /api/submissions`，僅本機、不提交） |
 
 ## 備註

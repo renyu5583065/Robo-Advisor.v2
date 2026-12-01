@@ -2,16 +2,19 @@
 compare.py
 
 【功能說明】
-網頁用：同一位投資人、同一個風險預算下，比較 MPT 與 Black–Litterman（BL）的配置。
+網頁用：用「到最新一天為止」的全部資料，依投資人的風險分數產生目前的建議配置，並排比較 MPT 與 Black–Litterman（BL）。
+歷史驗證（每年重新估計的 walk-forward 回測）由 walk_forward.py 提供（/api/walkforward），兩者用同一套估計方法。
 
-做法（「同風險、換報酬」）：
-1. 估計期 2021-01 ~ 2024-12（與 BL_Model.py 相同，觀點也是站在 2024 年底）。
+做法（「同風險、換報酬」，與 walk_forward.estimate_at 相同，決策日 = 資料最後一天）：
+1. 估計期：資料第一天 ~ 最後一天（擴張視窗），估計 μ_hist、Σ。
 2. 目標波動度沿用網站 MPT 的定義（以歷史平均報酬 μ_hist 決定風險區間）：
        target = σ_MVP + 分數/100 × (σ_最大報酬 − σ_MVP)
 3. 兩個模型用完全相同的最佳化與限制：
        max μᵀw   s.t.  √(wᵀΣw) ≤ target,  Σw = 1,  0 ≤ w ≤ 40%
-   MPT 用 μ = μ_hist，BL 用 μ = μ_BL；差異只來自預期報酬。
-4. 樣本外回測：2025-01 起，以兩組權重每季再平衡（沿用 BL_Backtest.py）。
+   MPT 用 μ = μ_hist；BL 用 μ = 市場均衡 Π（+ 觀點，若 APPLY_VIEWS）。
+4. 觀點：由 views.py 的產生器（REFERENCE_VIEWS）自動產生。walk-forward 顯示目前的動能觀點沒有改善績效，
+   所以預設不採用（APPLY_VIEWS = False），只列出觀點與「若採用」的效果供參考；之後機器學習觀點在 walk-forward
+   勝過只用均衡時，再改成採用。
 
 執行方式：python portfolio/compare.py --score 55 [--json]
 """
@@ -19,12 +22,14 @@ compare.py
 import argparse
 import json
 
-import numpy as np
 import pandas as pd
 
-import BL_Backtest as blb
 import BL_Model as blm
 import Risk_Based_Allocation as rba
+import walk_forward as wf
+
+REFERENCE_VIEWS = "momentum"   # 觀點產生器（views.py）
+APPLY_VIEWS = False            # False：BL 只用市場均衡 Π；True：BL 採用觀點
 
 
 def holdings(weights):
@@ -36,76 +41,58 @@ def holdings(weights):
     return sorted(rows, key=lambda h: -h["weight"])
 
 
-def model_result(weights, mu, cov, test_returns):
+def model_result(weights, mu, cov):
     ret, risk, sharpe = rba.stats(weights.values, mu, cov)
-    nav, turnover = blb.backtest(test_returns, weights)
-    m = blb.metrics(nav, turnover)
-    return {
-        "holdings": holdings(weights),
-        "weights": {a: float(w) for a, w in weights.items()},
-        "expectedReturn": ret,
-        "volatility": risk,
-        "sharpe": sharpe,
-        "backtest": {
-            "cumulativeReturn": m["Cumulative Return"],
-            "annualizedReturn": m["Annualized Return"],
-            "annualizedVolatility": m["Annualized Volatility"],
-            "sharpe": m["Sharpe Ratio"],
-            "maxDrawdown": m["Max Drawdown"],
-            "nav": [round(float(x), 6) for x in nav.values],
-        },
-    }
+    return {"holdings": holdings(weights), "weights": {a: float(w) for a, w in weights.items()},
+            "expectedReturn": ret, "volatility": risk, "sharpe": sharpe}
 
 
 def compare_for_web(score):
-    model = blm.build_model()
-    prices, est, cov = model["prices"], model["est"], model["cov"]
-    mu_hist, mu_bl = model["mu_hist"], model["mu_bl"]
-    assets = model["assets"]
+    prices = blm.load_prices()
+    as_of = prices.index[-1]
+    plan = wf.estimate_at(prices, as_of, score, REFERENCE_VIEWS)
+    cov, assets = plan["cov"], list(plan["cov"].index)
+    exp = plan["expected"]
+    mu_hist, mu_prior, mu_views = exp["μ_hist"], exp["Π (prior)"], exp["μ_BL"]
+    views_name = f"BL ({REFERENCE_VIEWS} views)"
+    bl_name, mu_bl = (views_name, mu_views) if APPLY_VIEWS else ("BL (prior only)", mu_prior)
 
-    # 風險預算：沿用 MPT 的定義，兩個模型共用同一個目標波動度
-    w_min = rba.min_variance(mu_hist, cov)
-    w_max = rba.max_return(mu_hist)
-    risk_lo = rba.stats(w_min, mu_hist, cov)[1]
-    risk_hi = rba.stats(w_max, mu_hist, cov)[1]
-    target = risk_lo + score / 100 * (risk_hi - risk_lo)
+    # 每個觀點：市場均衡隱含的值、採用觀點後的後驗值（相對觀點為兩資產差距）
+    def implied(v, mu):
+        a = v["assets"]
+        return float(mu[a[0]] if v["type"] == "absolute" else mu[a[0]] - mu[a[1]])
 
-    w_mpt = pd.Series(rba.max_return_given_risk(mu_hist, cov, target, start=w_min), index=assets)
-    w_bl = pd.Series(rba.max_return_given_risk(mu_bl, cov, target, start=w_min), index=assets)
-
-    test = prices.loc[prices.index > pd.Timestamp(blm.ESTIMATION_END)]
-    test_returns = test.pct_change().dropna()
-
-    bl = model["bl"]
-    views = [
-        {"label": v["label"], "type": v["type"], "assets": v["assets"], "q": v["q"],
-         "confidence": v["confidence"], "reason": v["reason"],
-         "prior": float(p) + (blm.RISK_FREE if v["type"] == "absolute" else 0.0),
-         "posterior": float(post) + (blm.RISK_FREE if v["type"] == "absolute" else 0.0)}
-        for v, p, post in zip(blm.VIEWS, bl["P"] @ bl["pi"], bl["P"] @ bl["mu_bl"])
-    ]
+    views = [{
+        "label": v["label"], "type": v["type"], "assets": v["assets"], "q": v["q"],
+        "confidence": v["confidence"], "reason": v["reason"], "diagnostics": v.get("diagnostics", {}),
+        "prior": implied(v, mu_prior), "posterior": implied(v, mu_views),
+    } for v in plan["views"]]
 
     return {
         "score": score,
-        "targetVolatility": target,
+        "asOf": str(as_of.date()),
+        "targetVolatility": plan["target"],
         "maxWeight": rba.MAX_WEIGHT,
-        "estimationPeriod": [str(est.index[0].date()), str(est.index[-1].date())],
-        "backtestPeriod": [str(test_returns.index[0].date()), str(test_returns.index[-1].date())],
-        "backtestDates": [str(d.date()) for d in test_returns.index],
+        "estimationPeriod": [str(plan["estStart"].date()), str(as_of.date())],
+        "estimationDays": plan["days"],
+        "viewProvider": REFERENCE_VIEWS,
+        "viewsApplied": APPLY_VIEWS,
         "assets": [
             {"code": a, "name": rba.ASSET_NAME.get(a, a), "assetClass": rba.ASSET_CLASS.get(a, "其他"),
-             "historicalReturn": float(mu_hist[a]), "equilibriumReturn": float(model["pi"][a]),
-             "blReturn": float(mu_bl[a]), "benchmarkWeight": float(model["w_mkt"][a])}
+             "historicalReturn": float(mu_hist[a]), "equilibriumReturn": float(mu_prior[a]),
+             "blReturn": float(mu_bl[a]), "viewsReturn": float(mu_views[a]),
+             "benchmarkWeight": float(plan["w_mkt"][a])}
             for a in assets
         ],
         "views": views,
-        "mpt": model_result(w_mpt, mu_hist, cov, test_returns),
-        "bl": model_result(w_bl, mu_bl, cov, test_returns),
+        "mpt": model_result(plan["weights"]["MPT"], mu_hist, cov),
+        "bl": model_result(plan["weights"][bl_name], mu_bl, cov),
+        "blWithViews": model_result(plan["weights"][views_name], mu_views, cov),   # 若採用觀點（參考）
     }
 
 
 def main():
-    parser = argparse.ArgumentParser(description="同風險預算下比較 MPT 與 BL 配置")
+    parser = argparse.ArgumentParser(description="用最新資料產生建議配置：MPT vs BL")
     parser.add_argument("--score", type=float, required=True, help="風險分數 0–100")
     parser.add_argument("--json", action="store_true", help="輸出 JSON（網頁用）")
     args = parser.parse_args()
@@ -117,16 +104,22 @@ def main():
         print(json.dumps(result, ensure_ascii=False))
         return
 
-    print(f"風險分數 {args.score:.1f} → 目標波動度 {result['targetVolatility']:.2%}"
-          f"（估計期 {result['estimationPeriod'][0]} ~ {result['estimationPeriod'][1]}）\n")
-    rows = {name: result[key]["weights"] for key, name in (("mpt", "MPT"), ("bl", "BL"))}
+    print(f"風險分數 {args.score:g} → 目標波動度 {result['targetVolatility']:.2%}"
+          f"（資料截至 {result['asOf']}；估計期 {result['estimationPeriod'][0]} ~ {result['estimationPeriod'][1]}，"
+          f"{result['estimationDays']} 天）\n")
+    bl_label = "BL（採用觀點）" if result["viewsApplied"] else "BL（只用均衡）"
+    rows = {"MPT": result["mpt"]["weights"], bl_label: result["bl"]["weights"]}
+    if not result["viewsApplied"]:
+        rows["BL（若採用觀點，參考）"] = result["blWithViews"]["weights"]
     print(pd.DataFrame(rows).map(lambda x: f"{x:.1%}").to_string())
     print()
-    for key, name in (("mpt", "MPT"), ("bl", "BL")):
-        r, b = result[key], result[key]["backtest"]
-        print(f"{name:>3}：預期報酬 {r['expectedReturn']:.2%}  波動 {r['volatility']:.2%}  夏普 {r['sharpe']:.2f}"
-              f" ｜ 回測 {result['backtestPeriod'][0]}~：累積 {b['cumulativeReturn']:.1%}"
-              f"  年化 {b['annualizedReturn']:.1%}  夏普 {b['sharpe']:.2f}  最大回撤 {b['maxDrawdown']:.1%}")
+    for key, name in (("mpt", "MPT"), ("bl", bl_label)):
+        r = result[key]
+        print(f"{name}：預期報酬 {r['expectedReturn']:.2%}  波動 {r['volatility']:.2%}  夏普 {r['sharpe']:.2f}")
+    print(f"\n觀點產生器 {result['viewProvider']}（{'已採用' if result['viewsApplied'] else '未採用，僅供參考'}）：")
+    for v in result["views"]:
+        print(f"  - {v['label']}（信心 {v['confidence']:.0%}）：{v['reason']}")
+    print("\n歷史驗證請執行 python portfolio/walk_forward.py")
 
 
 if __name__ == "__main__":
