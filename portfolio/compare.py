@@ -91,7 +91,8 @@ def compare_for_web(score):
     w_mpt = pd.Series(rba.max_return_given_risk(mu_hist, cov, target, start=w_min), index=assets)
     w_bl = pd.Series(rba.max_return_given_risk(mu_bl, cov, target, start=w_min), index=assets)
 
-    test = prices.loc[prices.index > pd.Timestamp(blm.ESTIMATION_END)]
+    # 回測期價格含估計期最後一天作為基期，第一筆報酬即為回測期首個交易日（與 BL_Backtest.py 相同）
+    test = prices.loc[prices.index[len(est) - 1]:]
     test_returns = test.pct_change().dropna()
 
     bl = model["bl"]
