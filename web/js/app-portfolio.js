@@ -4,9 +4,11 @@
  * 【功能說明】
  * 建議投資組合視圖模組：MPT vs Black–Litterman（BL）比較
  * 依使用者的「有效風險分數」呼叫後端 /api/compare，Python 會在同一個目標波動度下
- * 分別以「歷史平均報酬」（MPT）與「BL 後驗報酬」求出最適配置，並附上 2025 年起的樣本外回測。
- * 本模組把結果畫成：兩個並排圓環圖＋指標、各標的對照表、投資觀點卡片、回測淨值圖與績效表、交易成本明細，
- * 回測以「扣除交易成本後」為主（實線），不計成本的結果以虛線對照，
+ * 分別以「歷史平均報酬」（MPT）與「BL 後驗報酬」求出最適配置，並附上估計期之後的樣本外回測。
+ * 本模組把結果畫成：兩個並排圓環圖＋指標、各標的對照表、投資觀點卡片、回測淨值圖與績效表、交易成本明細、交易紀錄，
+ * 回測以「扣除交易成本後」為主（實線），不計成本的結果以虛線對照；
+ * 績效表每個指標都附「計算標準與前提假設」，表頭上方列出共同的資料頻率與期間；
+ * 交易紀錄依日期分組（建倉、每次再平衡），可切換 MPT／BL 並下載 CSV，
  * 並將結果（不含每日淨值）存入 localStorage，便於匯出評估報告。
  */
 
@@ -25,6 +27,11 @@ RoboAdvisor.portfolioView = (function () {
   const signedPct = (x, digits = 1) => `${x > 0 ? "+" : ""}${(x * 100).toFixed(digits)}%`;
   const money = (x) => `${Math.round(x).toLocaleString("zh-TW")} 元`;
   const el = (id) => document.getElementById(id);
+  const ratio = (x) => x.toFixed(2);
+  const num = (x, digits = 0) => x.toLocaleString("zh-TW", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  /** 指標為 null（回測期未滿一年不年化）時顯示破折號 */
+  const orDash = (fmt) => (x) => (x === null || x === undefined ? "—" : fmt(x));
+  const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   /** 從 localStorage 讀取第一階段的有效風險分數；舊資料沒有 effectiveScore 時退回基準分數 */
   function readEffectiveScore() {
@@ -51,7 +58,13 @@ RoboAdvisor.portfolioView = (function () {
       annualizedReturn: bt.annualizedReturn,
       annualizedVolatility: bt.annualizedVolatility,
       sharpe: bt.sharpe,
+      sortino: bt.sortino,
       maxDrawdown: bt.maxDrawdown,
+      calmar: bt.calmar,
+      turnoverOneWayAvg: bt.turnoverOneWayAvg,
+      turnoverOneWayTotal: bt.turnoverOneWayTotal,
+      turnoverTwoWayTotal: bt.turnoverTwoWayTotal,
+      turnoverOneWayAnnual: bt.turnoverOneWayAnnual,
     });
     const summary = (m) => ({
       holdings: m.holdings.map((h) => ({ code: h.code, name: h.name, weight: Number(h.weight.toFixed(4)) })),
@@ -68,6 +81,8 @@ RoboAdvisor.portfolioView = (function () {
       estimationPeriod: result.estimationPeriod,
       backtestPeriod: result.backtestPeriod,
       costAssumptions: result.costAssumptions,
+      metricBasis: result.metricBasis,
+      metricDefinitions: result.metricDefinitions,
       mpt: summary(result.mpt),
       bl: summary(result.bl),
       computedAt: new Date().toISOString(),
@@ -219,36 +234,72 @@ RoboAdvisor.portfolioView = (function () {
     });
   }
 
-  /** 一列 MPT vs BL：較佳的一方加底色；dir = 1 越大越好、-1 越小越好、0 不比較 */
-  function compareRow(body, label, m, b, fmt, dir) {
-    const better = !dir ? null : (m - b) * dir > 1e-9 ? "mpt" : (b - m) * dir > 1e-9 ? "bl" : null;
+  /**
+   * 一列 MPT vs BL：較佳的一方加底色；dir = 1 越大越好、-1 越小越好、0 不比較。
+   * def 有值時多一欄「計算標準與前提假設」；手機版改成點指標名稱展開。
+   */
+  function compareRow(body, label, m, b, fmt, dir, def) {
+    const comparable = dir && m !== null && b !== null;
+    const better = !comparable ? null : (m - b) * dir > 1e-9 ? "mpt" : (b - m) * dir > 1e-9 ? "bl" : null;
     const tr = document.createElement("tr");
+    const labelCell = def
+      ? `<span class="metric-label">${label}</span>
+         <details class="metric-def-toggle"><summary>${label}</summary><p>${escapeHtml(def)}</p></details>`
+      : label;
     tr.innerHTML = `
-      <td>${label}</td>
+      <td>${labelCell}</td>
       <td class="num col-mpt ${better === "mpt" ? "better" : ""}">${fmt(m)}</td>
       <td class="num col-bl ${better === "bl" ? "better" : ""}">${fmt(b)}</td>
+      ${def ? `<td class="metric-def">${escapeHtml(def)}</td>` : ""}
     `;
     body.appendChild(tr);
   }
 
-  /** 回測績效表：以扣成本後為主，另列不計成本與成本加倍的年化報酬（波動與回撤是越小越好） */
+  /** 表頭上方的共同前提：資料頻率、期間、年化因子、無風險利率、MAR、初始資金、再平衡規則 */
+  function renderMetricBasis(result) {
+    const b = result.metricBasis;
+    const parts = [
+      `資料頻率：${b.frequency}報酬`,
+      `期間 ${b.start} ~ ${b.end}（${b.days} 個交易日，約 ${b.years.toFixed(2)} 年）`,
+      `年化因子 ${b.annualizationFactor}`,
+      `無風險利率 ${pct(b.riskFree, 0)}`,
+      `Sortino MAR ${pct(b.mar, 0)}`,
+      `初始資金 ${money(b.capital)}`,
+      `${b.rebalanceRule}（共 ${b.rebalances} 次）`,
+      "除特別標示外，皆為扣除交易成本後",
+    ];
+    if (!b.annualized) parts.push("回測期未滿一年，年化指標不顯示（GIPS 原則）");
+    el("metricBasis").textContent = parts.join("｜");
+  }
+
+  /** 回測績效表：以扣成本後為主，另列不計成本與成本加倍的年化報酬；每列附計算標準與前提假設 */
   function renderBacktest(result) {
+    const defs = result.metricDefinitions;
     const rows = [
+      // [名稱, 欄位, 格式, 方向（1 越大越好、-1 越小越好、0 不比較）]
       ["累積報酬", "cumulativeReturn", pct, 1],
       ["年化報酬", "annualizedReturn", pct, 1],
       ["年化波動", "annualizedVolatility", pct, -1],
-      ["夏普值", "sharpe", (x) => x.toFixed(2), 1],
+      ["夏普值", "sharpe", ratio, 1],
+      ["Sortino", "sortino", ratio, 1],
       ["最大回撤", "maxDrawdown", pct, 1], // 回撤為負數，越接近 0 越好
+      ["Calmar", "calmar", ratio, 1],
+      ["換手率（單邊／每次平均）", "turnoverOneWayAvg", pct, 0],
+      ["換手率（單邊／回測期累計）", "turnoverOneWayTotal", pct, 0],
+      ["換手率（雙邊／回測期累計）", "turnoverTwoWayTotal", pct, 0],
+      ["換手率（單邊／年化）", "turnoverOneWayAnnual", pct, 0],
     ];
     const body = el("backtestBody");
     body.innerHTML = "";
     rows.forEach(([label, key, fmt, dir]) => {
-      compareRow(body, label, result.mpt.backtestNet[key], result.bl.backtestNet[key], fmt, dir);
+      compareRow(body, label, result.mpt.backtestNet[key], result.bl.backtestNet[key], orDash(fmt), dir, defs[key]);
     });
     compareRow(body, "年化報酬（不計成本）", result.mpt.backtest.annualizedReturn,
-      result.bl.backtest.annualizedReturn, (x) => pct(x, 2), 0);
+      result.bl.backtest.annualizedReturn, orDash((x) => pct(x, 2)), 0,
+      "計算方式同年化報酬，但淨值不扣交易成本（費前）");
     compareRow(body, "年化報酬（成本加倍）", result.mpt.costs.netAnnualizedReturn2x,
-      result.bl.costs.netAnnualizedReturn2x, (x) => pct(x, 2), 1);
+      result.bl.costs.netAnnualizedReturn2x, orDash((x) => pct(x, 2)), 1,
+      "計算方式同年化報酬，手續費、證交稅、價差全部 × 2（成本敏感度分析）");
   }
 
   /** 交易成本明細與成本假設說明 */
@@ -263,7 +314,6 @@ RoboAdvisor.portfolioView = (function () {
       ["　證交稅", "tax", money, 0],
       ["　買賣價差", "spread", money, 0],
       ["成本占初始資金", "shareOfCapital", (x) => pct(x, 2), -1],
-      ["平均換手率（單邊／每次）", "avgTurnover", pct, -1],
     ];
     rows.forEach(([label, key, fmt, dir]) => {
       compareRow(body, label, result.mpt.costs[key], result.bl.costs[key], fmt, dir);
@@ -282,6 +332,129 @@ RoboAdvisor.portfolioView = (function () {
       `證交稅只在賣出時收：${tax}；買賣價差假設為 ${a.spreadTicks} 個升降單位，每次成交付出半個價差。` +
       `回測期共再平衡 ${result.mpt.costs.rebalances} 次。ETF 管理費已反映在價格中，不另外扣除；資金規模小，市場衝擊忽略不計。`;
   }
+
+  // 4-1. 交易紀錄
+  const HIGH_COST_RATE = 0.01; // 成本率超過 1% 時標示（多半是小額交易被最低手續費吃掉）
+  let tradeModel = "mpt";
+
+  /** 依日期分組顯示：摘要列（類型、筆數、換手率、成本、交易後淨值），展開看逐檔明細 */
+  function renderTrades(result) {
+    const nameOf = (code) => (result.assets.find((a) => a.code === code) || { name: code }).name;
+    const events = result[tradeModel].trades;
+    const log = el("tradeLog");
+    log.innerHTML = "";
+
+    events.forEach((e, i) => {
+      const details = document.createElement("details");
+      details.className = "trade-event";
+      if (i === 0) details.open = true;
+      const turnover = e.turnover === null ? "—" : pct(e.turnover);
+      details.innerHTML = `
+        <summary class="trade-event__summary">
+          <span class="trade-event__date">${e.date}</span>
+          <span class="trade-event__type trade-event__type--${e.type === "建倉" ? "init" : "rebal"}">${e.type}</span>
+          <span>${e.trades.length} 筆</span>
+          <span>換手率（單邊）${turnover}</span>
+          <span>成本 ${money(e.cost)}</span>
+          <span>交易後淨值 ${money(e.navAfter)}</span>
+        </summary>
+        <div class="table-scroll">
+          <table class="compare-table trade-table">
+            <thead>
+              <tr>
+                <th scope="col">標的</th><th scope="col">買賣</th>
+                <th scope="col" class="num">交易前權重</th><th scope="col" class="num">目標權重</th>
+                <th scope="col" class="num">交易金額</th><th scope="col" class="num">決策價</th>
+                <th scope="col" class="num">估計股數</th><th scope="col" class="num">手續費</th>
+                <th scope="col" class="num">證交稅</th><th scope="col" class="num">價差</th>
+                <th scope="col" class="num">成本合計</th><th scope="col" class="num">成本率</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      `;
+      const body = details.querySelector("tbody");
+      e.trades.forEach((t) => {
+        const rate = t.total / t.amount;
+        const tr = document.createElement("tr");
+        if (rate > HIGH_COST_RATE) {
+          tr.className = "trade-row--high-cost";
+          tr.title = `成本率 ${pct(rate, 1)}：交易金額小，手續費以最低 ${result.costAssumptions.minFee} 元計`;
+        }
+        tr.innerHTML = `
+          <td>${escapeHtml(nameOf(t.code))}（${t.code}）</td>
+          <td class="trade-side trade-side--${t.side === "買" ? "buy" : "sell"}">${t.side}</td>
+          <td class="num">${pct(t.weightBefore)}</td>
+          <td class="num">${pct(t.weightTarget)}</td>
+          <td class="num">${num(t.amount)}</td>
+          <td class="num">${num(t.price, 2)}</td>
+          <td class="num">${num(t.shares, 0)}</td>
+          <td class="num">${num(t.fee, 1)}</td>
+          <td class="num">${num(t.tax, 1)}</td>
+          <td class="num">${num(t.spread, 1)}</td>
+          <td class="num">${num(t.total, 1)}</td>
+          <td class="num">${pct(rate, 2)}</td>
+        `;
+        body.appendChild(tr);
+      });
+      log.appendChild(details);
+    });
+
+    const count = events.reduce((n, e) => n + e.trades.length, 0);
+    const cost = events.reduce((n, e) => n + e.cost, 0);
+    const highCost = events.reduce((n, e) => n + e.trades.filter((t) => t.total / t.amount > HIGH_COST_RATE).length, 0);
+    el("tradeSummary").textContent =
+      `${tradeModel === "mpt" ? "MPT" : "Black–Litterman"}：共 ${events.length} 次交易日（建倉 1 次、再平衡 ${events.length - 1} 次）、` +
+      `${count} 筆買賣，成本合計 ${money(cost)}` + (highCost ? `；成本率超過 1% 的有 ${highCost} 筆` : "");
+  }
+
+  /** 下載目前模型的交易紀錄 CSV（含 BOM，Excel 開啟中文不會亂碼） */
+  function downloadTradesCsv(result, score) {
+    const header = ["模型", "日期", "類型", "標的", "名稱", "買賣", "交易前權重", "目標權重", "交易金額(元)",
+      "決策價(前一日收盤、還原價)", "估計股數", "手續費(元)", "證交稅(元)", "價差成本(元)", "成本合計(元)",
+      "成本率", "當次換手率(單邊)", "交易後淨值(元)"];
+    const nameOf = (code) => (result.assets.find((a) => a.code === code) || { name: code }).name;
+    const label = tradeModel === "mpt" ? "MPT" : "BL";
+    const rows = [];
+    result[tradeModel].trades.forEach((e) => {
+      e.trades.forEach((t) => {
+        rows.push([label, e.date, e.type, t.code, nameOf(t.code), t.side, t.weightBefore, t.weightTarget, t.amount,
+          t.price, t.shares, t.fee, t.tax, t.spread, t.total, (t.total / t.amount).toFixed(6),
+          e.turnover === null ? "" : e.turnover.toFixed(6), e.navAfter]);
+      });
+    });
+    const cell = (v) => {
+      const text = String(v);
+      return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    };
+    const csv = [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
+    const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `trade_log_${label}_score${score}_${result.backtestPeriod[0]}_${result.backtestPeriod[1]}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  /** 頁籤與下載按鈕只綁一次，透過 current 取得最新結果 */
+  let current = { score: null, result: null };
+  document.querySelectorAll(".trade-tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      tradeModel = btn.dataset.model;
+      document.querySelectorAll(".trade-tab").forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+      if (current.result) renderTrades(current.result);
+    });
+  });
+  const csvBtn = el("tradeCsvBtn");
+  if (csvBtn) csvBtn.addEventListener("click", () => current.result && downloadTradesCsv(current.result, current.score));
 
   // 5. 向後端取得比較結果（同一分數只算一次）
   let cache = { score: null, result: null };
@@ -348,8 +521,11 @@ RoboAdvisor.portfolioView = (function () {
 
     renderAssetTable(result, colorOf);
     renderViews(result);
+    renderMetricBasis(result);
     renderBacktest(result);
     renderCosts(result);
+    current = { score, result };
+    renderTrades(result);
     drawNav(result);
     save(score, result);
   }

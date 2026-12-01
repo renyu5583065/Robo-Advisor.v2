@@ -62,24 +62,31 @@ def half_spread_rate(code, price):
 
 
 # 3. 單次調倉的成本
-def trade_cost(trades, prices, assets, multiplier=1.0):
+def trade_cost_items(trades, prices, assets, multiplier=1.0):
     """
-    計算一次調倉（多檔同時買賣）的成本。
+    逐檔計算一次調倉（多檔同時買賣）的成本，交易紀錄用。
     trades：各標的交易金額（元），正數 = 買進、負數 = 賣出
     prices：各標的決策時的價格（元），用來決定升降單位
-    回傳 {"fee", "tax", "spread", "total"}（元）
+    回傳 [{"code", "amount", "price", "fee", "tax", "spread", "total"}]（元），略過小於 MIN_TRADE 的交易
     """
-    fee = tax = spread = 0.0
+    items = []
     for code, amount, price in zip(assets, np.asarray(trades, float), np.asarray(prices, float)):
         size = abs(amount)
         if size < MIN_TRADE:
             continue
-        fee += max(size * FEE_RATE * FEE_DISCOUNT, MIN_FEE)
-        if amount < 0:
-            tax += size * TAX_RATE[asset_type(code)]
-        spread += size * half_spread_rate(code, price)
-    fee, tax, spread = fee * multiplier, tax * multiplier, spread * multiplier
-    return {"fee": fee, "tax": tax, "spread": spread, "total": fee + tax + spread}
+        fee = max(size * FEE_RATE * FEE_DISCOUNT, MIN_FEE) * multiplier
+        tax = (size * TAX_RATE[asset_type(code)] if amount < 0 else 0.0) * multiplier
+        spread = size * half_spread_rate(code, price) * multiplier
+        items.append({"code": code, "amount": float(amount), "price": float(price),
+                      "fee": float(fee), "tax": float(tax), "spread": float(spread),
+                      "total": float(fee + tax + spread)})
+    return items
+
+
+def trade_cost(trades, prices, assets, multiplier=1.0):
+    """一次調倉的成本合計：回傳 {"fee", "tax", "spread", "total"}（元）"""
+    items = trade_cost_items(trades, prices, assets, multiplier)
+    return {k: sum(i[k] for i in items) for k in ("fee", "tax", "spread", "total")}
 
 
 def assumptions(assets):

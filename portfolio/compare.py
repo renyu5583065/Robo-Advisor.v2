@@ -13,6 +13,8 @@ compare.py
    MPT 用 μ = μ_hist，BL 用 μ = μ_BL；差異只來自預期報酬。
 4. 樣本外回測：2025-01 ~ 資料最後一日（目前 2026-11-30），以兩組權重每季再平衡（沿用 BL_Backtest.py）。
 5. 交易成本（costs.py）：同時回傳費前與費後績效、成本明細，以及成本加倍後的年化報酬。
+6. 績效指標含 Sortino、Calmar、單邊／雙邊換手率；附上各指標的計算標準與前提假設（metricBasis、
+   metricDefinitions），以及每次建倉／再平衡的交易紀錄（trades）。
 
 執行方式：python portfolio/compare.py --score 55 [--json]
 """
@@ -38,16 +40,47 @@ def holdings(weights):
     return sorted(rows, key=lambda h: -h["weight"])
 
 
-def backtest_summary(nav, turnover):
-    m = blb.metrics(nav, turnover)
-    return {
-        "cumulativeReturn": m["Cumulative Return"],
-        "annualizedReturn": m["Annualized Return"],
-        "annualizedVolatility": m["Annualized Volatility"],
-        "sharpe": m["Sharpe Ratio"],
-        "maxDrawdown": m["Max Drawdown"],
-        "nav": [round(float(x), 6) for x in nav.values],
-    }
+# metrics() 欄位 → API 欄位（網頁用）
+METRIC_KEYS = {
+    "Cumulative Return": "cumulativeReturn",
+    "Annualized Return": "annualizedReturn",
+    "Annualized Volatility": "annualizedVolatility",
+    "Sharpe Ratio": "sharpe",
+    "Sortino Ratio": "sortino",
+    "Max Drawdown": "maxDrawdown",
+    "Calmar Ratio": "calmar",
+    "Turnover One-way Avg / Rebalance": "turnoverOneWayAvg",
+    "Turnover One-way Total": "turnoverOneWayTotal",
+    "Turnover Two-way Total": "turnoverTwoWayTotal",
+    "Turnover One-way Annualized": "turnoverOneWayAnnual",
+}
+
+
+def clean(x):
+    """NaN（例如期間未滿一年不年化）轉成 JSON 的 null"""
+    return None if x is None or (isinstance(x, float) and np.isnan(x)) else x
+
+
+def backtest_summary(nav, turnovers):
+    m = blb.metrics(nav, turnovers)
+    out = {api: clean(m[k]) for k, api in METRIC_KEYS.items()}
+    out["nav"] = [round(float(x), 6) for x in nav.values]
+    return out
+
+
+def trade_log(events):
+    """交易紀錄：每次建倉／再平衡一筆，金額四捨五入到元、成本到角"""
+    r = lambda x, d=0: round(float(x), d)
+    return [{
+        "date": e["date"], "type": e["type"], "turnover": e["turnover"],
+        "navBefore": r(e["navBefore"]), "cost": r(e["cost"], 2), "navAfter": r(e["navAfter"]),
+        "trades": [{
+            "code": t["code"], "side": t["side"],
+            "weightBefore": r(t["weightBefore"], 6), "weightTarget": r(t["weightTarget"], 6),
+            "amount": r(t["amount"]), "price": r(t["price"], 4), "shares": r(t["shares"], 2),
+            "fee": r(t["fee"], 2), "tax": r(t["tax"], 2), "spread": r(t["spread"], 2), "total": r(t["total"], 2),
+        } for t in e["trades"]],
+    } for e in events]
 
 
 def model_result(weights, mu, cov, test_returns, prices):
@@ -62,16 +95,16 @@ def model_result(weights, mu, cov, test_returns, prices):
         "expectedReturn": ret,
         "volatility": risk,
         "sharpe": sharpe,
-        "backtest": backtest_summary(gross, g["turnover"]),      # 費前（不扣成本）
-        "backtestNet": backtest_summary(net, n["turnover"]),     # 費後（扣交易成本）
+        "backtest": backtest_summary(gross, g["turnovers"]),      # 費前（不扣成本）
+        "backtestNet": backtest_summary(net, n["turnovers"]),     # 費後（扣交易成本）
         "costs": {
             "total": c["total"], "initial": c["initial"], "rebalance": c["rebalance"],
             "fee": c["fee"], "tax": c["tax"], "spread": c["spread"],
             "shareOfCapital": c["total"] / costs.CAPITAL,
             "rebalances": n["rebalances"],
-            "avgTurnover": n["turnover"],                        # 單邊：Σ|Δw| / 2
-            "netAnnualizedReturn2x": blb.metrics(net2, 0)["Annualized Return"],
+            "netAnnualizedReturn2x": clean(blb.metrics(net2)["Annualized Return"]),
         },
+        "trades": trade_log(n["events"]),                         # 交易紀錄（扣成本、成本 1 倍）
     }
 
 
@@ -94,6 +127,7 @@ def compare_for_web(score):
     # 回測期價格含估計期最後一天作為基期，第一筆報酬即為回測期首個交易日（與 BL_Backtest.py 相同）
     test = prices.loc[prices.index[len(est) - 1]:]
     test_returns = test.pct_change().dropna()
+    basis = blb.metric_basis(test_returns)
 
     bl = model["bl"]
     views = [
@@ -119,6 +153,8 @@ def compare_for_web(score):
         ],
         "views": views,
         "costAssumptions": costs.assumptions(assets),
+        "metricBasis": basis,                                   # 指標共用前提：頻率、期間、年化因子、rf、MAR
+        "metricDefinitions": {METRIC_KEYS[k]: v for k, v in blb.metric_definitions(basis).items()},
         "mpt": model_result(w_mpt, mu_hist, cov, test_returns, prices),
         "bl": model_result(w_bl, mu_bl, cov, test_returns, prices),
     }
@@ -147,10 +183,13 @@ def main():
         print(f"{name:>3}：預期報酬 {r['expectedReturn']:.2%}  波動 {r['volatility']:.2%}  夏普 {r['sharpe']:.2f}"
               f" ｜ 回測 {result['backtestPeriod'][0]}~：累積 {b['cumulativeReturn']:.1%}"
               f"  年化 費前 {b['annualizedReturn']:.2%} → 費後 {nb['annualizedReturn']:.2%}"
-              f"（成本加倍 {c['netAnnualizedReturn2x']:.2%}）  夏普 {nb['sharpe']:.2f}  最大回撤 {nb['maxDrawdown']:.1%}")
+              f"（成本加倍 {c['netAnnualizedReturn2x']:.2%}）")
+        print(f"     費後：夏普 {nb['sharpe']:.2f}  Sortino {nb['sortino']:.2f}  最大回撤 {nb['maxDrawdown']:.1%}"
+              f"  Calmar {nb['calmar']:.2f}  換手率 單邊每次 {nb['turnoverOneWayAvg']:.1%}／單邊累計 "
+              f"{nb['turnoverOneWayTotal']:.1%}／雙邊累計 {nb['turnoverTwoWayTotal']:.1%}／年化單邊 {nb['turnoverOneWayAnnual']:.1%}")
         print(f"     交易成本 {c['total']:,.0f} 元（建倉 {c['initial']:,.0f}、再平衡 {c['rebalance']:,.0f}；"
               f"手續費 {c['fee']:,.0f}、證交稅 {c['tax']:,.0f}、價差 {c['spread']:,.0f}），"
-              f"占本金 {c['shareOfCapital']:.2%}，平均換手率（單邊）{c['avgTurnover']:.1%}")
+              f"占本金 {c['shareOfCapital']:.2%}；交易紀錄 {len(r['trades'])} 次、{sum(len(e['trades']) for e in r['trades'])} 筆")
 
 if __name__ == "__main__":
     main()

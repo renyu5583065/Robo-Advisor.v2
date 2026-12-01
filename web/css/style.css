@@ -915,6 +915,156 @@ button {
   color: var(--muted);
 }
 
+/* 績效表：共同前提（表頭上方一行）＋每列的「計算標準與前提假設」 */
+.metric-basis {
+  font-size: 0.8rem;
+  color: var(--muted);
+  background: #fbf6f7;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  margin: 0 0 10px;
+  line-height: 1.7;
+}
+
+.compare-table--defs .metric-def {
+  white-space: normal;
+  min-width: 260px;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.metric-def-toggle {
+  display: none;
+}
+
+.metric-def-toggle summary {
+  cursor: pointer;
+}
+
+.metric-def-toggle p {
+  margin: 4px 0 0;
+  white-space: normal;
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+/* 交易紀錄：模型頁籤、下載按鈕、依日期分組的明細 */
+.trade-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 8px;
+}
+
+.trade-tabs {
+  display: inline-flex;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.trade-tab {
+  border: none;
+  background: transparent;
+  padding: 7px 14px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.trade-tab.is-active[data-model="mpt"] { background: var(--model-mpt); color: #fff; }
+.trade-tab.is-active[data-model="bl"] { background: var(--model-bl); color: #fff; }
+
+.btn--small {
+  padding: 7px 14px;
+  font-size: 0.85rem;
+}
+
+.trade-summary {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+
+.trade-log {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 28px;
+}
+
+.trade-event {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+}
+
+.trade-event__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 9px 12px;
+  cursor: pointer;
+  font-size: 0.84rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.trade-event__date {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.trade-event__type {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: 999px;
+}
+
+.trade-event__type--init { background: var(--rose-pale); color: var(--rose-deep); }
+.trade-event__type--rebal { background: #e3f4f6; color: var(--teal-dark); }
+
+.trade-event .table-scroll {
+  margin: 0;
+  padding: 0 8px 8px;
+}
+
+.trade-table {
+  font-size: 0.8rem;
+}
+
+.trade-side--buy { color: #c0392b; font-weight: 700; }   /* 台股慣例：買紅賣綠 */
+.trade-side--sell { color: #1e8449; font-weight: 700; }
+
+.trade-row--high-cost td {
+  background: #fff6e0;
+}
+
+@media (max-width: 560px) {
+  .compare-table--defs .metric-def,
+  .compare-table--defs .metric-label {
+    display: none;
+  }
+
+  .metric-def-toggle {
+    display: block;
+    max-width: 36vw;
+    white-space: normal;
+  }
+
+  .trade-event__summary {
+    gap: 2px 12px;
+  }
+}
+
 /* 投資觀點卡片：標題、理由、信心條、先驗 → 觀點 → 後驗 */
 .view-list {
   list-style: none;

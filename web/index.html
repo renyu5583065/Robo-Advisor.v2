@@ -282,13 +282,15 @@
             <div class="nav-chart">
               <canvas id="navCanvas" role="img" aria-label="MPT 與 BL 配置的回測淨值走勢"></canvas>
             </div>
+            <p id="metricBasis" class="metric-basis"></p>
             <div class="table-scroll">
-              <table class="compare-table compare-table--metrics">
+              <table class="compare-table compare-table--metrics compare-table--defs">
                 <thead>
                   <tr>
                     <th scope="col">回測績效</th>
                     <th scope="col" class="num">MPT</th>
                     <th scope="col" class="num">BL</th>
+                    <th scope="col" class="metric-def">計算標準與前提假設</th>
                   </tr>
                 </thead>
                 <tbody id="backtestBody"></tbody>
@@ -309,6 +311,20 @@
               </table>
             </div>
             <p id="costAssumptions" class="results__description cost-assumptions"></p>
+
+            <h3>交易紀錄</h3>
+            <p class="results__description">回測期間每次建倉與再平衡的逐檔買賣（扣成本後，成本 1 倍），點日期展開明細。
+              決策價為前一交易日收盤價（還原價）；<strong>估計股數</strong> = 交易金額 ÷ 決策價，只供參考：
+              還原價和當時實際成交價不同，回測也允許零股與小數股。成本率超過 1% 的列會標示出來，多半是小額交易被最低手續費 20 元吃掉。</p>
+            <div class="trade-toolbar">
+              <div class="trade-tabs" role="tablist" aria-label="選擇模型">
+                <button type="button" class="trade-tab is-active" role="tab" aria-selected="true" data-model="mpt">MPT</button>
+                <button type="button" class="trade-tab" role="tab" aria-selected="false" data-model="bl">Black–Litterman</button>
+              </div>
+              <button id="tradeCsvBtn" type="button" class="btn btn--ghost btn--small">下載 CSV</button>
+            </div>
+            <p id="tradeSummary" class="trade-summary"></p>
+            <div id="tradeLog" class="trade-log"></div>
           </div>
 
           <p class="results__description">此為教學用模型結果，不代表未來表現，也不是個人化投資建議。</p>
