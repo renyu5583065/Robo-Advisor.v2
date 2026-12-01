@@ -8,6 +8,7 @@
 - **LLM 分析（長庚大學 CGU API）**：第二階段可改由 LLM 評估 7 項行為指標，並附上依據原句；沒有金鑰或呼叫失敗時，退回關鍵字比對
 - **MPT 資產配置**：依風險分數設定目標風險，在風險上限內以 `scipy` 最佳化求出權重；標的可替換
 - **MPT vs Black–Litterman**：同一目標波動度下只換預期報酬，並排顯示兩組配置、BL 觀點與 2025 年起的樣本外回測
+- **回測扣交易成本**：建倉與每次再平衡都扣手續費、證交稅、買賣價差，並排顯示費前／費後績效與「成本加倍」敏感度
 - **精簡後端**：只用 Node 內建模組，不需 `npm install`
 
 線上版問卷：<https://robo-advisor-v1.vercel.app/>
@@ -57,6 +58,7 @@ portfolio/                    Python 分析（腳本放最上層，資料與輸�
 ├─ BL_Model.py                   ④ Black–Litterman：均衡報酬、觀點、後驗報酬、敏感度
 ├─ BL_Backtest.py                ⑤ MVO vs BL 樣本外回測
 ├─ compare.py                    ⑥ 網頁用：同風險下 MPT vs BL（/api/compare）
+├─ costs.py                      交易成本模型（手續費、證交稅、買賣價差；參數在檔案頂端）
 ├─ data/raw/                  各標的原始歷史價格 CSV
 ├─ data/processed/            clean_prices.csv 等清理後資料（①產生，其餘腳本讀取）
 └─ output/                    analysis/（①圖表）、mpt/（②③）、bl/（④⑤）
@@ -71,7 +73,7 @@ vercel.json                   Vercel 設定：發布 web/，把 /api/* 轉發到
 | 路由 | 說明 |
 | --- | --- |
 | `POST /api/portfolio` | 傳入風險分數，伺服器呼叫 Python 最佳化後回傳 MPT 權重（逾時 30 秒） |
-| `POST /api/compare` | 傳入風險分數，回傳同一目標波動度下的 MPT 與 BL 配置、BL 觀點與樣本外回測（網頁比較頁使用） |
+| `POST /api/compare` | 傳入風險分數，回傳同一目標波動度下的 MPT 與 BL 配置、BL 觀點與樣本外回測（費前 `backtest`、費後 `backtestNet`、成本明細 `costs`、成本假設 `costAssumptions`；網頁比較頁使用） |
 | `POST /api/analyze` | 第二階段 LLM 分析；未設 `LLM_API_KEY` 回 503，前端改用關鍵字分析 |
 | `POST /api/submissions` | 記錄一份問卷結果（含暱稱） |
 | `GET /api/submissions` | 列出已記錄的結果（僅供本機查看） |
@@ -116,6 +118,7 @@ Node 伺服器呼叫 `python portfolio/compare.py --score <分數> --json`，由
 - **類型被上限調降時**：基準風險分數維持不變，但送去最佳化的是「有效分數」＝ `min(基準分數, 最終類型區間的上緣)`（保守 33.5、穩健 67），確保配置與顯示的類型一致。結果頁會顯示兩個分數（`js/scoring.js` 的 `effectiveScore`）。
 - **單一資產上限**（`MAX_WEIGHT`）、**無風險利率**（`RISK_FREE`）、**年化天數** 在腳本頂端調整。
 - **第二階段**：LLM 對 7 項指標（焦慮、損失規避、自信、從眾、過度自信、確認偏誤、處置效應）各給 1–5 分；關鍵字版則由 3 分起算，命中「提高／降低」關鍵字各 ±0.8。
+- **交易成本**（`portfolio/costs.py`）：初始資金 100 萬元；手續費 0.1425%（預設不打折，`FEE_DISCOUNT` 可調），每筆最低 20 元，買賣都收；證交稅只在賣出時收，個股 0.3%、ETF 0.1%、債券 ETF 停徵（停徵至 2026-12-31，之後需確認）；買賣價差假設為 1 個升降單位（依證交所升降單位規定），每次成交付出半個價差。ETF 管理費已反映在價格中不另扣；市場衝擊因資金規模小忽略不計。價格資料為還原價，升降單位為近似值。換股時要在 `ASSET_TYPE` 補上新代號的稅別。
 - 預期報酬用歷史平均，結果高度依賴資料期間，僅供教學，非投資建議。
 
 ### 輸出
@@ -129,7 +132,7 @@ Node 伺服器呼叫 `python portfolio/compare.py --score <分數> --json`，由
 | `portfolio/output/mpt/efficient_frontier_by_type.png` | 效率前緣與三類型配置點 |
 | `portfolio/output/mpt/allocation_comparison.png` | 三類型配置比較 |
 | `portfolio/output/mpt/Efficient_Frontier.png`、`MVP_Weights.png` | 機會集合、MVP（無權重上限） |
-| `portfolio/output/bl/bl_*.csv`、`bl_*.png` | BL 預期報酬、觀點、配置、敏感度、回測績效與淨值 |
+| `portfolio/output/bl/bl_*.csv`、`bl_*.png` | BL 預期報酬、觀點、配置、敏感度、回測績效與淨值（績效表含費前／費後、交易成本與成本加倍；淨值與回撤圖為扣成本後） |
 | `data/submissions.json` | 問卷結果（`POST/GET /api/submissions`，僅本機、不提交） |
 
 ## 備註

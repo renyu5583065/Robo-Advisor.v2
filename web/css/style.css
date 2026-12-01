@@ -910,6 +910,11 @@ button {
   background: #eef8f9;
 }
 
+.cost-assumptions {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
 /* 投資觀點卡片：標題、理由、信心條、先驗 → 觀點 → 後驗 */
 .view-list {
   list-style: none;

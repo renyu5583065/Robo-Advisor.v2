@@ -277,7 +277,8 @@
           <div class="results__breakdown">
             <h3>如果當時照著買：樣本外回測</h3>
             <p class="results__description">用 <span id="estPeriod"></span> 的資料建模，
-              再從 <span id="btPeriod"></span> 照兩組權重實際持有，每季再平衡一次。</p>
+              再從 <span id="btPeriod"></span> 照兩組權重實際持有，每季再平衡一次。
+              實線為<strong>扣除交易成本後</strong>的結果，虛線為不計成本。</p>
             <div class="nav-chart">
               <canvas id="navCanvas" role="img" aria-label="MPT 與 BL 配置的回測淨值走勢"></canvas>
             </div>
@@ -293,6 +294,21 @@
                 <tbody id="backtestBody"></tbody>
               </table>
             </div>
+
+            <h3>交易成本</h3>
+            <div class="table-scroll">
+              <table class="compare-table compare-table--metrics">
+                <thead>
+                  <tr>
+                    <th scope="col">成本明細</th>
+                    <th scope="col" class="num">MPT</th>
+                    <th scope="col" class="num">BL</th>
+                  </tr>
+                </thead>
+                <tbody id="costBody"></tbody>
+              </table>
+            </div>
+            <p id="costAssumptions" class="results__description cost-assumptions"></p>
           </div>
 
           <p class="results__description">此為教學用模型結果，不代表未來表現，也不是個人化投資建議。</p>

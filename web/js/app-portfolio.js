@@ -5,7 +5,8 @@
  * 建議投資組合視圖模組：MPT vs Black–Litterman（BL）比較
  * 依使用者的「有效風險分數」呼叫後端 /api/compare，Python 會在同一個目標波動度下
  * 分別以「歷史平均報酬」（MPT）與「BL 後驗報酬」求出最適配置，並附上 2025 年起的樣本外回測。
- * 本模組把結果畫成：兩個並排圓環圖＋指標、各標的對照表、投資觀點卡片、回測淨值圖與績效表，
+ * 本模組把結果畫成：兩個並排圓環圖＋指標、各標的對照表、投資觀點卡片、回測淨值圖與績效表、交易成本明細，
+ * 回測以「扣除交易成本後」為主（實線），不計成本的結果以虛線對照，
  * 並將結果（不含每日淨值）存入 localStorage，便於匯出評估報告。
  */
 
@@ -22,6 +23,7 @@ RoboAdvisor.portfolioView = (function () {
   // 2. 輔助函式
   const pct = (x, digits = 1) => `${(x * 100).toFixed(digits)}%`;
   const signedPct = (x, digits = 1) => `${x > 0 ? "+" : ""}${(x * 100).toFixed(digits)}%`;
+  const money = (x) => `${Math.round(x).toLocaleString("zh-TW")} 元`;
   const el = (id) => document.getElementById(id);
 
   /** 從 localStorage 讀取第一階段的有效風險分數；舊資料沒有 effectiveScore 時退回基準分數 */
@@ -44,24 +46,28 @@ RoboAdvisor.portfolioView = (function () {
     } catch (e) {
       profile = {};
     }
+    const metricsOf = (bt) => ({
+      cumulativeReturn: bt.cumulativeReturn,
+      annualizedReturn: bt.annualizedReturn,
+      annualizedVolatility: bt.annualizedVolatility,
+      sharpe: bt.sharpe,
+      maxDrawdown: bt.maxDrawdown,
+    });
     const summary = (m) => ({
       holdings: m.holdings.map((h) => ({ code: h.code, name: h.name, weight: Number(h.weight.toFixed(4)) })),
       expectedReturn: m.expectedReturn,
       volatility: m.volatility,
       sharpe: m.sharpe,
-      backtest: {
-        cumulativeReturn: m.backtest.cumulativeReturn,
-        annualizedReturn: m.backtest.annualizedReturn,
-        annualizedVolatility: m.backtest.annualizedVolatility,
-        sharpe: m.backtest.sharpe,
-        maxDrawdown: m.backtest.maxDrawdown,
-      },
+      backtest: metricsOf(m.backtest),
+      backtestNet: metricsOf(m.backtestNet),
+      costs: m.costs,
     });
     profile.portfolio = {
       effectiveScore: score,
       targetVolatility: result.targetVolatility,
       estimationPeriod: result.estimationPeriod,
       backtestPeriod: result.backtestPeriod,
+      costAssumptions: result.costAssumptions,
       mpt: summary(result.mpt),
       bl: summary(result.bl),
       computedAt: new Date().toISOString(),
@@ -117,20 +123,24 @@ RoboAdvisor.portfolioView = (function () {
     });
   }
 
-  /** 回測淨值走勢：以累積報酬（%）呈現兩條線 */
+  /** 回測淨值走勢：以累積報酬（%）呈現；實線為扣成本後，虛線為不計成本 */
   function drawNav(result) {
-    const line = (key, label) => ({
-      label,
-      data: result[key].backtest.nav.map((v) => Number(((v - 1) * 100).toFixed(2))),
+    const line = (key, label, net) => ({
+      label: net ? label : `${label}（不計成本）`,
+      data: result[key][net ? "backtestNet" : "backtest"].nav.map((v) => Number(((v - 1) * 100).toFixed(2))),
       borderColor: MODEL_COLOR[key],
       backgroundColor: MODEL_COLOR[key],
-      borderWidth: 2,
+      borderWidth: net ? 2 : 1.2,
+      borderDash: net ? [] : [5, 4],
       pointRadius: 0,
       tension: 0.1,
     });
     makeChart("navCanvas", {
       type: "line",
-      data: { labels: result.backtestDates, datasets: [line("mpt", "MPT"), line("bl", "Black–Litterman")] },
+      data: { labels: result.backtestDates, datasets: [
+        line("mpt", "MPT", true), line("bl", "Black–Litterman", true),
+        line("mpt", "MPT", false), line("bl", "Black–Litterman", false),
+      ] },
       options: {
         responsive: true,
         maintainAspectRatio: false,
@@ -209,7 +219,19 @@ RoboAdvisor.portfolioView = (function () {
     });
   }
 
-  /** 回測績效表：每列較佳的一方加底色（波動與回撤是越小越好） */
+  /** 一列 MPT vs BL：較佳的一方加底色；dir = 1 越大越好、-1 越小越好、0 不比較 */
+  function compareRow(body, label, m, b, fmt, dir) {
+    const better = !dir ? null : (m - b) * dir > 1e-9 ? "mpt" : (b - m) * dir > 1e-9 ? "bl" : null;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${label}</td>
+      <td class="num col-mpt ${better === "mpt" ? "better" : ""}">${fmt(m)}</td>
+      <td class="num col-bl ${better === "bl" ? "better" : ""}">${fmt(b)}</td>
+    `;
+    body.appendChild(tr);
+  }
+
+  /** 回測績效表：以扣成本後為主，另列不計成本與成本加倍的年化報酬（波動與回撤是越小越好） */
   function renderBacktest(result) {
     const rows = [
       ["累積報酬", "cumulativeReturn", pct, 1],
@@ -221,17 +243,44 @@ RoboAdvisor.portfolioView = (function () {
     const body = el("backtestBody");
     body.innerHTML = "";
     rows.forEach(([label, key, fmt, dir]) => {
-      const m = result.mpt.backtest[key];
-      const b = result.bl.backtest[key];
-      const better = (m - b) * dir > 1e-9 ? "mpt" : (b - m) * dir > 1e-9 ? "bl" : null;
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td>${label}</td>
-        <td class="num col-mpt ${better === "mpt" ? "better" : ""}">${fmt(m)}</td>
-        <td class="num col-bl ${better === "bl" ? "better" : ""}">${fmt(b)}</td>
-      `;
-      body.appendChild(tr);
+      compareRow(body, label, result.mpt.backtestNet[key], result.bl.backtestNet[key], fmt, dir);
     });
+    compareRow(body, "年化報酬（不計成本）", result.mpt.backtest.annualizedReturn,
+      result.bl.backtest.annualizedReturn, (x) => pct(x, 2), 0);
+    compareRow(body, "年化報酬（成本加倍）", result.mpt.costs.netAnnualizedReturn2x,
+      result.bl.costs.netAnnualizedReturn2x, (x) => pct(x, 2), 1);
+  }
+
+  /** 交易成本明細與成本假設說明 */
+  function renderCosts(result) {
+    const body = el("costBody");
+    body.innerHTML = "";
+    const rows = [
+      ["交易成本合計", "total", money, -1],
+      ["　建倉（首次買進）", "initial", money, 0],
+      ["　再平衡", "rebalance", money, 0],
+      ["　手續費", "fee", money, 0],
+      ["　證交稅", "tax", money, 0],
+      ["　買賣價差", "spread", money, 0],
+      ["成本占初始資金", "shareOfCapital", (x) => pct(x, 2), -1],
+      ["平均換手率（單邊／每次）", "avgTurnover", pct, -1],
+    ];
+    rows.forEach(([label, key, fmt, dir]) => {
+      compareRow(body, label, result.mpt.costs[key], result.bl.costs[key], fmt, dir);
+    });
+
+    const a = result.costAssumptions;
+    const taxGroups = {};
+    a.taxRates.forEach((t) => {
+      const k = `${t.type} ${t.rate ? pct(t.rate, 1) : "停徵"}`;
+      (taxGroups[k] = taxGroups[k] || []).push(t.code);
+    });
+    const tax = Object.entries(taxGroups).map(([k, codes]) => `${k}（${codes.join("、")}）`).join("；");
+    const discount = a.feeDiscount === 1 ? "不打折" : `${(a.feeDiscount * 10).toFixed(1).replace(/\.0$/, "")} 折`;
+    el("costAssumptions").textContent =
+      `成本假設：初始資金 ${money(a.capital)}；手續費 ${pct(a.feeRate, 4)}（${discount}），每筆最低 ${a.minFee} 元，買賣都收；` +
+      `證交稅只在賣出時收：${tax}；買賣價差假設為 ${a.spreadTicks} 個升降單位，每次成交付出半個價差。` +
+      `回測期共再平衡 ${result.mpt.costs.rebalances} 次。ETF 管理費已反映在價格中，不另外扣除；資金規模小，市場衝擊忽略不計。`;
   }
 
   // 5. 向後端取得比較結果（同一分數只算一次）
@@ -300,6 +349,7 @@ RoboAdvisor.portfolioView = (function () {
     renderAssetTable(result, colorOf);
     renderViews(result);
     renderBacktest(result);
+    renderCosts(result);
     drawNav(result);
     save(score, result);
   }

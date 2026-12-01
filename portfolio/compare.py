@@ -12,6 +12,7 @@ compare.py
        max μᵀw   s.t.  √(wᵀΣw) ≤ target,  Σw = 1,  0 ≤ w ≤ 40%
    MPT 用 μ = μ_hist，BL 用 μ = μ_BL；差異只來自預期報酬。
 4. 樣本外回測：2025-01 起，以兩組權重每季再平衡（沿用 BL_Backtest.py）。
+5. 交易成本（costs.py）：同時回傳費前與費後績效、成本明細，以及成本加倍後的年化報酬。
 
 執行方式：python portfolio/compare.py --score 55 [--json]
 """
@@ -24,6 +25,7 @@ import pandas as pd
 
 import BL_Backtest as blb
 import BL_Model as blm
+import costs
 import Risk_Based_Allocation as rba
 
 
@@ -36,23 +38,39 @@ def holdings(weights):
     return sorted(rows, key=lambda h: -h["weight"])
 
 
-def model_result(weights, mu, cov, test_returns):
-    ret, risk, sharpe = rba.stats(weights.values, mu, cov)
-    nav, turnover = blb.backtest(test_returns, weights)
+def backtest_summary(nav, turnover):
     m = blb.metrics(nav, turnover)
+    return {
+        "cumulativeReturn": m["Cumulative Return"],
+        "annualizedReturn": m["Annualized Return"],
+        "annualizedVolatility": m["Annualized Volatility"],
+        "sharpe": m["Sharpe Ratio"],
+        "maxDrawdown": m["Max Drawdown"],
+        "nav": [round(float(x), 6) for x in nav.values],
+    }
+
+
+def model_result(weights, mu, cov, test_returns, prices):
+    ret, risk, sharpe = rba.stats(weights.values, mu, cov)
+    gross, g = blb.backtest(test_returns, weights)
+    net, n = blb.backtest(test_returns, weights, prices, cost_multiplier=1.0)
+    net2, _ = blb.backtest(test_returns, weights, prices, cost_multiplier=2.0)
+    c = n["costs"]
     return {
         "holdings": holdings(weights),
         "weights": {a: float(w) for a, w in weights.items()},
         "expectedReturn": ret,
         "volatility": risk,
         "sharpe": sharpe,
-        "backtest": {
-            "cumulativeReturn": m["Cumulative Return"],
-            "annualizedReturn": m["Annualized Return"],
-            "annualizedVolatility": m["Annualized Volatility"],
-            "sharpe": m["Sharpe Ratio"],
-            "maxDrawdown": m["Max Drawdown"],
-            "nav": [round(float(x), 6) for x in nav.values],
+        "backtest": backtest_summary(gross, g["turnover"]),      # 費前（不扣成本）
+        "backtestNet": backtest_summary(net, n["turnover"]),     # 費後（扣交易成本）
+        "costs": {
+            "total": c["total"], "initial": c["initial"], "rebalance": c["rebalance"],
+            "fee": c["fee"], "tax": c["tax"], "spread": c["spread"],
+            "shareOfCapital": c["total"] / costs.CAPITAL,
+            "rebalances": n["rebalances"],
+            "avgTurnover": n["turnover"],                        # 單邊：Σ|Δw| / 2
+            "netAnnualizedReturn2x": blb.metrics(net2, 0)["Annualized Return"],
         },
     }
 
@@ -99,8 +117,9 @@ def compare_for_web(score):
             for a in assets
         ],
         "views": views,
-        "mpt": model_result(w_mpt, mu_hist, cov, test_returns),
-        "bl": model_result(w_bl, mu_bl, cov, test_returns),
+        "costAssumptions": costs.assumptions(assets),
+        "mpt": model_result(w_mpt, mu_hist, cov, test_returns, prices),
+        "bl": model_result(w_bl, mu_bl, cov, test_returns, prices),
     }
 
 
@@ -123,11 +142,14 @@ def main():
     print(pd.DataFrame(rows).map(lambda x: f"{x:.1%}").to_string())
     print()
     for key, name in (("mpt", "MPT"), ("bl", "BL")):
-        r, b = result[key], result[key]["backtest"]
+        r, b, nb, c = result[key], result[key]["backtest"], result[key]["backtestNet"], result[key]["costs"]
         print(f"{name:>3}：預期報酬 {r['expectedReturn']:.2%}  波動 {r['volatility']:.2%}  夏普 {r['sharpe']:.2f}"
               f" ｜ 回測 {result['backtestPeriod'][0]}~：累積 {b['cumulativeReturn']:.1%}"
-              f"  年化 {b['annualizedReturn']:.1%}  夏普 {b['sharpe']:.2f}  最大回撤 {b['maxDrawdown']:.1%}")
-
+              f"  年化 費前 {b['annualizedReturn']:.2%} → 費後 {nb['annualizedReturn']:.2%}"
+              f"（成本加倍 {c['netAnnualizedReturn2x']:.2%}）  夏普 {nb['sharpe']:.2f}  最大回撤 {nb['maxDrawdown']:.1%}")
+        print(f"     交易成本 {c['total']:,.0f} 元（建倉 {c['initial']:,.0f}、再平衡 {c['rebalance']:,.0f}；"
+              f"手續費 {c['fee']:,.0f}、證交稅 {c['tax']:,.0f}、價差 {c['spread']:,.0f}），"
+              f"占本金 {c['shareOfCapital']:.2%}，平均換手率（單邊）{c['avgTurnover']:.1%}")
 
 if __name__ == "__main__":
     main()
