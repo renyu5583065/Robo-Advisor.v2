@@ -12,7 +12,6 @@ BL_Backtest.py
 """
 
 import argparse
-from pathlib import Path
 
 import matplotlib
 import numpy as np
@@ -21,7 +20,9 @@ import pandas as pd
 import BL_Model as blm
 import Risk_Based_Allocation as rba
 
-HERE = Path(__file__).resolve().parent
+import paths
+
+OUT = paths.OUTPUT_BL
 TRADING_DAYS = rba.TRADING_DAYS
 RISK_FREE = rba.RISK_FREE
 
@@ -168,11 +169,11 @@ def main():
     print("\n=== 觀點事後檢驗 ===")
     print(view_check.round(4).to_string())
 
-    perf.to_csv(HERE / "bl_backtest_performance.csv", encoding="utf-8-sig")
-    pd.DataFrame(navs).to_csv(HERE / "bl_backtest_nav.csv", encoding="utf-8-sig")
-    view_check.to_csv(HERE / "bl_view_check.csv", encoding="utf-8-sig")
-    plot_nav(HERE / "bl_backtest_nav.png", navs)
-    plot_drawdown(HERE / "bl_backtest_drawdown.png", navs)
+    perf.to_csv(OUT / "bl_backtest_performance.csv", encoding="utf-8-sig")
+    pd.DataFrame(navs).to_csv(OUT / "bl_backtest_nav.csv", encoding="utf-8-sig")
+    view_check.to_csv(OUT / "bl_view_check.csv", encoding="utf-8-sig")
+    plot_nav(OUT / "bl_backtest_nav.png", navs)
+    plot_drawdown(OUT / "bl_backtest_drawdown.png", navs)
     print("\n[檔案輸出] bl_backtest_performance.csv、bl_backtest_nav.csv、bl_view_check.csv、"
           "bl_backtest_nav.png、bl_backtest_drawdown.png")
 

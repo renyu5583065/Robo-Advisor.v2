@@ -1,7 +1,7 @@
 /**
  * server.js
  * 零相依套件的小型後端：
- *   - 提供前端靜態檔案（index.html、css/、js/、vendor/）
+ *   - 提供前端靜態檔案（web/ 底下的 index.html、css/、js/、vendor/）
  *   - POST /api/analyze      第二階段的 LLM 分析（需 LLM_API_KEY，否則回 503）
  *   - POST /api/portfolio    依風險分數呼叫 Python（scipy 最佳化）即時算出投資組合
  *   - POST /api/compare      同一風險預算下比較 MPT 與 Black–Litterman 配置（含樣本外回測）
@@ -17,6 +17,7 @@ const crypto = require("node:crypto");
 const { execFile } = require("node:child_process");
 
 const ROOT = path.resolve(__dirname, "..");
+const WEB_DIR = path.join(ROOT, "web"); // 前端靜態檔（index.html、css/、js/、vendor/）
 
 // 讀取專案根目錄的 .env（沒有就略過）；系統已設定的環境變數優先
 try {
@@ -281,7 +282,7 @@ function serveStatic(req, res, pathname) {
     res.writeHead(404).end("Not found");
     return;
   }
-  const file = path.join(ROOT, decoded === "/" ? "index.html" : decoded);
+  const file = path.join(WEB_DIR, decoded === "/" ? "index.html" : decoded);
   fs.readFile(file, (err, data) => {
     if (err) {
       res.writeHead(404).end("Not found");

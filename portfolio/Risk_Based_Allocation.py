@@ -19,7 +19,6 @@ Risk_Based_Allocation.py
 
 # 1. 模組載入與全域設定 (Configuration & Setup)
 import argparse              # 命令列參數解析套件
-from pathlib import Path     # 物件導向路徑操作套件
 
 import matplotlib            # 繪圖函式庫底層
 import numpy as np           # 高效矩陣與數值運算套件
@@ -27,8 +26,10 @@ import pandas as pd          # 資料表分析與處理套件
 import scipy.optimize as solver # 數值最佳化求解套件
 
 # 路徑設定：確保從任何目錄執行本指令碼時，都能精確定位到同目錄下的檔案
-HERE = Path(__file__).resolve().parent
-PRICE_FILE = HERE / "clean_prices.csv"
+import paths
+
+PRICE_FILE = paths.PRICE_FILE
+OUT = paths.OUTPUT_MPT
 
 # 金融分析參數
 TRADING_DAYS = 252   # 一年約有 252 個交易日（用於日數據年化）
@@ -396,7 +397,7 @@ def main():
              "Volatility": r["risk"], "Sharpe Ratio": r["sharpe"]} for k, r in results.items()}
     )
     out = pd.concat([weight_table, summary])
-    out.to_csv(HERE / "allocation_by_risk_type.csv", encoding="utf-8-sig")
+    out.to_csv(OUT / "allocation_by_risk_type.csv", encoding="utf-8-sig")
 
     # 終端機格式化輸出
     pd.set_option("display.width", 200)
@@ -415,12 +416,12 @@ def main():
     )
     print("\n=== 說明 ===")
     print(advice)
-    (HERE / "allocation_summary.txt").write_text(advice + "\n", encoding="utf-8")
+    (OUT / "allocation_summary.txt").write_text(advice + "\n", encoding="utf-8")
 
     # 繪製圖表並存檔
     frontier = efficient_frontier(mu, cov, w_min, w_max)
-    plot_frontier(HERE / "efficient_frontier_by_type.png", frontier, mu, cov, results, w_min, args.show)
-    plot_allocation(HERE / "allocation_comparison.png", weight_table, args.show)
+    plot_frontier(OUT / "efficient_frontier_by_type.png", frontier, mu, cov, results, w_min, args.show)
+    plot_allocation(OUT / "allocation_comparison.png", weight_table, args.show)
     print("\n[檔案輸出] allocation_by_risk_type.csv、allocation_summary.txt、efficient_frontier_by_type.png、allocation_comparison.png")
 
     if args.show:
