@@ -327,6 +327,57 @@
             <div id="tradeLog" class="trade-log"></div>
           </div>
 
+          <!-- Walk-forward 回測：每年底重新估計 -->
+          <div class="results__breakdown wf">
+            <h3>換個方式驗證：Walk-forward 回測（每年重新估計）</h3>
+            <p class="results__description">上面的回測只在 2024 年底建模一次、持有不到兩年，結果容易受單一行情影響。
+              這裡改成<strong>每年底只用當時以前的資料重新估計</strong>（估計期從 2018 年起逐年拉長），隔年照新權重持有、每季再平衡，
+              連續檢驗多年。BL 分兩種：只用市場均衡報酬（不加觀點），以及由<strong>規則式動能訊號</strong>自動產生觀點與信心。</p>
+            <p id="wfStatus" class="portfolio-status">正在計算 walk-forward 回測…</p>
+            <div id="wfContent" class="hidden">
+              <div class="nav-chart">
+                <canvas id="wfNavCanvas" role="img" aria-label="Walk-forward 回測各策略累積報酬"></canvas>
+              </div>
+              <p id="wfBasis" class="metric-basis"></p>
+              <div class="table-scroll">
+                <table class="compare-table compare-table--metrics compare-table--defs compare-table--defs-inline">
+                  <thead>
+                    <tr>
+                      <th scope="col">整段績效<br><small>點指標看計算標準</small></th>
+                      <th scope="col" class="num col-mpt">MPT</th>
+                      <th scope="col" class="num col-bl">BL（只用均衡）</th>
+                      <th scope="col" class="num col-blv">BL（動能觀點）</th>
+                      <th scope="col" class="num">策略基準</th>
+                    </tr>
+                  </thead>
+                  <tbody id="wfMetricsBody"></tbody>
+                </table>
+              </div>
+
+              <h3>各年度報酬（扣成本後）</h3>
+              <div class="table-scroll">
+                <table class="compare-table compare-table--metrics">
+                  <thead>
+                    <tr>
+                      <th scope="col">持有期</th>
+                      <th scope="col" class="num col-mpt">MPT</th>
+                      <th scope="col" class="num col-bl">BL（只用均衡）</th>
+                      <th scope="col" class="num col-blv">BL（動能觀點）</th>
+                      <th scope="col" class="num">策略基準</th>
+                    </tr>
+                  </thead>
+                  <tbody id="wfYearlyBody"></tbody>
+                </table>
+              </div>
+              <p id="wfYearlyNote" class="trade-summary"></p>
+
+              <h3>每年的決策：權重與觀點</h3>
+              <p class="results__description">點年份展開：當年用來建模的資料期間、目標波動度、三個模型的權重，
+                以及動能訊號產生的觀點（預期差距 Q、信心）和持有期結束後的實際結果。觀點的信心決定 BL 的不確定性 Ω，信心 0 等於不採用。</p>
+              <div id="wfDecisions" class="trade-log"></div>
+            </div>
+          </div>
+
           <p class="results__description">此為教學用模型結果，不代表未來表現，也不是個人化投資建議。</p>
 
         </div>

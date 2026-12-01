@@ -56,19 +56,25 @@ def rebalance_flags(index):
 def backtest(test_returns, target, prices=None, cost_multiplier=0.0):
     """
     依日報酬模擬投資組合淨值：
+    - target：固定目標權重（Series），或逐日目標權重（DataFrame，index 與 test_returns 相同；walk-forward 用）
     - 每日持有權重隨資產漲跌漂移
-    - 再平衡日開盤前把權重調回 target，並記錄單邊換手率 Σ|Δw| / 2（分母為再平衡當下的組合淨值；建倉不算）
+    - 再平衡日開盤前把權重調回 target；目標權重改變的那天（重新估計）也會調倉，並記錄單邊換手率 Σ|Δw| / 2（分母為再平衡當下的組合淨值；建倉不算）
     - cost_multiplier > 0 時扣交易成本（costs.py）：回測首日建倉、每次再平衡都要付成本，
       成本以前一日收盤價決定升降單位；cost_multiplier = 0 為費前（不扣成本）
     回傳 (淨值序列, 統計)；統計含：
       turnovers：每次再平衡的單邊換手率（list）
       rebalances：再平衡次數
       costs：成本明細（元）
-      events：交易紀錄（扣成本時才有），每次建倉／再平衡一筆，內含逐檔交易 trades
+      events：交易紀錄（扣成本時才有），每次建倉／再平衡／重新估計一筆，內含逐檔交易 trades
     """
     assets = list(test_returns.columns)
     dates = test_returns.index
-    target = target.reindex(assets).values
+    if isinstance(target, pd.DataFrame):
+        targets = target.reindex(index=dates, columns=assets).values
+    else:
+        targets = np.tile(target.reindex(assets).values, (len(dates), 1))
+    if np.isnan(targets).any():
+        raise ValueError("目標權重有缺值")
     flags = rebalance_flags(dates).values
     with_cost = cost_multiplier > 0
     if with_cost:
@@ -82,7 +88,8 @@ def backtest(test_returns, target, prices=None, cost_multiplier=0.0):
     idx = {a: j for j, a in enumerate(assets)}
 
     def pay(before, i, kind, turnover):
-        """從權重 before 調到 target：扣成本並寫入交易紀錄，回傳成本占初始資金比例"""
+        """從權重 before 調到當天目標權重：扣成本並寫入交易紀錄，回傳成本占初始資金比例"""
+        target = targets[i]
         amounts = (target - before) * value * costs.CAPITAL
         items = costs.trade_cost_items(amounts, decision_prices[i], assets, cost_multiplier)
         total = sum(it["total"] for it in items)
@@ -102,17 +109,19 @@ def backtest(test_returns, target, prices=None, cost_multiplier=0.0):
         })
         return total / costs.CAPITAL
 
-    w = target.copy()
+    w = targets[0].copy()
     nav = []
     value = 1.0
     if with_cost:
         value -= pay(np.zeros(len(assets)), 0, "建倉", None)   # 建倉：從現金買進目標權重
     for i, r in enumerate(test_returns.values):
-        if flags[i]:
+        changed = i > 0 and not np.allclose(targets[i], targets[i - 1])
+        if flags[i] or changed:
+            target = targets[i]
             turnover = float(np.abs(target - w).sum() / 2)
             stats["turnovers"].append(turnover)
             if with_cost:
-                value -= pay(w, i, "再平衡", turnover)
+                value -= pay(w, i, "重新估計" if changed else "再平衡", turnover)
             w = target.copy()
         port_r = float(w @ r)
         value *= 1 + port_r

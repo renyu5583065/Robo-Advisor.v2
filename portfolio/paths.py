@@ -7,6 +7,7 @@ paths.py
   output/analysis/   報酬與風險分析的圖表
   output/mpt/        MPT（機會集合、MVP、風險類型配置）的報表與圖表
   output/bl/         Black–Litterman 模型與回測的報表與圖表
+  output/walkforward/ walk-forward 回測（逐年重新估計）的報表與圖表
 """
 
 from pathlib import Path
@@ -20,6 +21,7 @@ PRICE_FILE = PROCESSED_DIR / "clean_prices.csv"
 OUTPUT_ANALYSIS = HERE / "output" / "analysis"
 OUTPUT_MPT = HERE / "output" / "mpt"
 OUTPUT_BL = HERE / "output" / "bl"
+OUTPUT_WF = HERE / "output" / "walkforward"
 
-for _d in (PROCESSED_DIR, OUTPUT_ANALYSIS, OUTPUT_MPT, OUTPUT_BL):
+for _d in (PROCESSED_DIR, OUTPUT_ANALYSIS, OUTPUT_MPT, OUTPUT_BL, OUTPUT_WF):
     _d.mkdir(parents=True, exist_ok=True)

@@ -8,7 +8,8 @@
  * 本模組把結果畫成：兩個並排圓環圖＋指標、各標的對照表、投資觀點卡片、回測淨值圖與績效表、交易成本明細、交易紀錄，
  * 回測以「扣除交易成本後」為主（實線），不計成本的結果以虛線對照；
  * 績效表每個指標都附「計算標準與前提假設」，表頭上方列出共同的資料頻率與期間；
- * 交易紀錄依日期分組（建倉、每次再平衡），可切換 MPT／BL 並下載 CSV，
+ * 交易紀錄依日期分組（建倉、每次再平衡），可切換 MPT／BL 並下載 CSV；
+ * 最後另外呼叫 /api/walkforward，顯示每年重新估計的 walk-forward 回測（整段與逐年績效、每年的權重與觀點），
  * 並將結果（不含每日淨值）存入 localStorage，便於匯出評估報告。
  */
 
@@ -21,6 +22,13 @@ RoboAdvisor.portfolioView = (function () {
   // 每檔標的固定一個顏色（依後端回傳的資產順序），兩張圓環圖的同一檔顏色才會一致
   const PALETTE = ["#1d2e5c", "#14b8a6", "#c97c13", "#6d5bd0", "#d1495b", "#3b8ea5", "#8a9a5b", "#9aa3b5"];
   const MODEL_COLOR = { mpt: "#91203e", bl: "#1f7f8a" };
+  // walk-forward 四條線：MPT、BL（只用均衡）、BL（動能觀點）、策略基準
+  const WF_SERIES = [
+    { key: "mpt", label: "MPT", color: "#91203e", dash: [] },
+    { key: "blPrior", label: "BL（只用均衡）", color: "#1f7f8a", dash: [] },
+    { key: "blViews", label: "BL（動能觀點）", color: "#1d2e5c", dash: [6, 3] },
+    { key: "benchmark", label: "策略基準", color: "#9aa3b5", dash: [2, 3] },
+  ];
 
   // 2. 輔助函式
   const pct = (x, digits = 1) => `${(x * 100).toFixed(digits)}%`;
@@ -256,8 +264,7 @@ RoboAdvisor.portfolioView = (function () {
   }
 
   /** 表頭上方的共同前提：資料頻率、期間、年化因子、無風險利率、MAR、初始資金、再平衡規則 */
-  function renderMetricBasis(result) {
-    const b = result.metricBasis;
+  function basisText(b) {
     const parts = [
       `資料頻率：${b.frequency}報酬`,
       `期間 ${b.start} ~ ${b.end}（${b.days} 個交易日，約 ${b.years.toFixed(2)} 年）`,
@@ -269,7 +276,11 @@ RoboAdvisor.portfolioView = (function () {
       "除特別標示外，皆為扣除交易成本後",
     ];
     if (!b.annualized) parts.push("回測期未滿一年，年化指標不顯示（GIPS 原則）");
-    el("metricBasis").textContent = parts.join("｜");
+    return parts.join("｜");
+  }
+
+  function renderMetricBasis(result) {
+    el("metricBasis").textContent = basisText(result.metricBasis);
   }
 
   /** 回測績效表：以扣成本後為主，另列不計成本與成本加倍的年化報酬；每列附計算標準與前提假設 */
@@ -456,6 +467,225 @@ RoboAdvisor.portfolioView = (function () {
   const csvBtn = el("tradeCsvBtn");
   if (csvBtn) csvBtn.addEventListener("click", () => current.result && downloadTradesCsv(current.result, current.score));
 
+  // 4-2. Walk-forward 回測（每年底重新估計）
+  /** 多欄比較列：在前 compareCount 欄（三個模型）中標出最佳者；def 有值時加「計算標準與前提假設」 */
+  function multiRow(body, label, values, fmt, dir, def, compareCount = 3) {
+    const pool = values.slice(0, compareCount).filter((v) => v !== null && v !== undefined);
+    const best = !dir || !pool.length ? null : dir > 0 ? Math.max(...pool) : Math.min(...pool);
+    const tr = document.createElement("tr");
+    const labelCell = def
+      ? `<span class="metric-label">${label}</span>
+         <details class="metric-def-toggle"><summary>${label}</summary><p>${escapeHtml(def)}</p></details>`
+      : label;
+    const cls = ["col-mpt", "col-bl", "col-blv", "muted"];
+    tr.innerHTML = `<td>${labelCell}</td>` + values.map((v, i) => {
+      const isBest = best !== null && i < compareCount && v !== null && Math.abs(v - best) < 1e-12;
+      return `<td class="num ${cls[i] || ""} ${isBest ? "better" : ""}">${orDash(fmt)(v)}</td>`;
+    }).join("") + (def ? `<td class="metric-def">${escapeHtml(def)}</td>` : "");
+    body.appendChild(tr);
+  }
+
+  function drawWfNav(wf) {
+    makeChart("wfNavCanvas", {
+      type: "line",
+      data: {
+        labels: wf.backtestDates,
+        datasets: WF_SERIES.map((s) => ({
+          label: s.label,
+          data: wf.strategies[s.key].metrics.nav.map((v) => Number(((v - 1) * 100).toFixed(2))),
+          borderColor: s.color,
+          backgroundColor: s.color,
+          borderWidth: s.key === "benchmark" ? 1.2 : 2,
+          borderDash: s.dash,
+          pointRadius: 0,
+          tension: 0.1,
+        })),
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        scales: {
+          x: { ticks: { maxTicksLimit: 6, maxRotation: 0 }, grid: { display: false } },
+          y: { ticks: { callback: (v) => `${v}%` } },
+        },
+        plugins: {
+          legend: { position: "bottom", labels: { boxWidth: 12 } },
+          tooltip: { callbacks: { label: (c) => `${c.dataset.label}：${c.parsed.y > 0 ? "+" : ""}${c.parsed.y.toFixed(1)}%` } },
+        },
+      },
+    });
+  }
+
+  function renderWfMetrics(wf) {
+    const defs = wf.metricDefinitions;
+    const keys = WF_SERIES.map((s) => s.key);
+    const val = (field) => keys.map((k) => wf.strategies[k].metrics[field]);
+    const body = el("wfMetricsBody");
+    body.innerHTML = "";
+    [
+      ["累積報酬", "cumulativeReturn", pct, 1],
+      ["年化報酬", "annualizedReturn", pct, 1],
+      ["年化波動", "annualizedVolatility", pct, -1],
+      ["夏普值", "sharpe", ratio, 1],
+      ["Sortino", "sortino", ratio, 1],
+      ["最大回撤", "maxDrawdown", pct, 1],
+      ["Calmar", "calmar", ratio, 1],
+      ["換手率（單邊／每次平均）", "turnoverOneWayAvg", pct, 0],
+      ["換手率（雙邊／回測期累計）", "turnoverTwoWayTotal", pct, 0],
+    ].forEach(([label, field, fmt, dir]) => multiRow(body, label, val(field), fmt, dir, defs[field]));
+    multiRow(body, "年化報酬（不計成本）", keys.map((k) => wf.strategies[k].grossAnnualizedReturn),
+      (x) => pct(x, 2), 0, "計算方式同年化報酬，但淨值不扣交易成本（費前）");
+    multiRow(body, "交易成本合計", keys.map((k) => wf.strategies[k].costTotal), money, -1,
+      "建倉、每季再平衡與每年重新估計的手續費、證交稅、價差合計（初始資金 100 萬元）");
+  }
+
+  function renderWfYearly(wf) {
+    const keys = WF_SERIES.map((s) => s.key);
+    const body = el("wfYearlyBody");
+    body.innerHTML = "";
+    const periods = wf.strategies.mpt.periods;
+    const wins = { blPrior: 0, blViews: 0 };
+    periods.forEach((p, i) => {
+      const values = keys.map((k) => wf.strategies[k].periods[i].return);
+      if (values[1] > values[0]) wins.blPrior += 1;
+      if (values[2] > values[0]) wins.blViews += 1;
+      // 持有到年底只寫年份；最後一段未滿一年時註明截止日
+      const year = p.start.slice(0, 4) + (p.end.slice(5, 7) === "12" ? "" : `（至 ${p.end.slice(5)}）`);
+      multiRow(body, year, values, pct, 1);
+    });
+    el("wfYearlyNote").textContent =
+      `${periods.length} 個持有期中，BL（只用均衡）勝過 MPT ${wins.blPrior} 次；BL（動能觀點）勝過 MPT ${wins.blViews} 次。` +
+      "每列底色為三個模型中報酬最高者。";
+  }
+
+  function renderWfDecisions(wf, result) {
+    const nameOf = (code) => (result.assets.find((a) => a.code === code) || { name: code }).name;
+    const box = el("wfDecisions");
+    box.innerHTML = "";
+    wf.decisions.forEach((d) => {
+      const hits = d.views.filter((v) => v.correct).length;
+      const details = document.createElement("details");
+      details.className = "trade-event";
+      const viewText = d.views.length ? `觀點 ${d.views.length} 個（事後正確 ${hits} 個）` : "沒有觀點（訊號過去無效）";
+      details.innerHTML = `
+        <summary class="trade-event__summary">
+          <span class="trade-event__date">${d.asOf.slice(0, 4)} 年底決策</span>
+          <span>估計期 ${d.estimationPeriod[0]} ~ ${d.estimationPeriod[1]}（${d.estimationDays} 天）</span>
+          <span>目標波動 ${pct(d.targetVolatility)}</span>
+          <span>${viewText}</span>
+        </summary>
+        <div class="wf-decision">
+          <p class="wf-decision__holding">持有期 ${d.holdingPeriod}</p>
+          <ul class="wf-views"></ul>
+          <div class="table-scroll">
+            <table class="compare-table trade-table">
+              <thead><tr>
+                <th scope="col">標的</th>
+                <th scope="col" class="num col-mpt">MPT</th>
+                <th scope="col" class="num col-bl">BL（只用均衡）</th>
+                <th scope="col" class="num col-blv">BL（動能觀點）</th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      `;
+      const list = details.querySelector(".wf-views");
+      d.views.forEach((v) => {
+        const li = document.createElement("li");
+        li.className = `wf-view ${v.correct ? "wf-view--hit" : "wf-view--miss"}`;
+        const title = v.type === "relative"
+          ? `${nameOf(v.assets[0])}（${v.assets[0]}）報酬比 ${nameOf(v.assets[1])}（${v.assets[1]}）高 ${pct(v.q)}`
+          : `${nameOf(v.assets[0])}（${v.assets[0]}）年報酬 ${pct(v.q)}`;
+        li.innerHTML = `
+          <p class="wf-view__title"><span class="wf-view__badge">${v.correct ? "✓ 方向正確" : "✗ 方向錯誤"}</span><span></span></p>
+          <p class="wf-view__meta">信心 ${pct(v.confidence, 0)}｜持有期實際差距 ${signedPct(v.realized)}</p>
+          <p class="wf-view__reason"></p>
+        `;
+        li.querySelector(".wf-view__title span:last-child").textContent = title;
+        li.querySelector(".wf-view__reason").textContent = v.reason;
+        list.appendChild(li);
+      });
+      if (!d.views.length) list.remove();
+
+      const body = details.querySelector("tbody");
+      result.assets
+        .filter((a) => ["mpt", "blPrior", "blViews"].some((k) => (d.weights[k][a.code] || 0) > 0.0005))
+        .forEach((a) => {
+          const tr = document.createElement("tr");
+          const cell = (k, cls) => {
+            const w = d.weights[k][a.code] || 0;
+            return `<td class="num ${cls}">${w > 0.0005 ? pct(w) : "—"}</td>`;
+          };
+          tr.innerHTML = `<td>${escapeHtml(a.name)}（${a.code}）</td>${cell("mpt", "col-mpt")}${cell("blPrior", "col-bl")}${cell("blViews", "col-blv")}`;
+          body.appendChild(tr);
+        });
+      box.appendChild(details);
+    });
+  }
+
+  /** 把 walk-forward 摘要（不含淨值）存進 profile.portfolio.walkForward，便於匯出報告 */
+  function saveWalkForward(wf) {
+    try {
+      const profile = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+      if (!profile.portfolio) return;
+      const strip = ({ nav, ...rest }) => rest;
+      profile.portfolio.walkForward = {
+        viewProvider: wf.viewProvider,
+        backtestPeriod: wf.backtestPeriod,
+        metricBasis: wf.metricBasis,
+        strategies: Object.fromEntries(Object.entries(wf.strategies).map(([k, v]) => [k, { ...v, metrics: strip(v.metrics) }])),
+        decisions: wf.decisions,
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+    } catch (e) {
+      /* 瀏覽器限制寫入時，不影響畫面顯示 */
+    }
+  }
+
+  let wfCache = { score: null, result: null };
+
+  async function fetchWalkForward(score) {
+    if (wfCache.score === score && wfCache.result) return wfCache.result;
+    const res = await fetch("/api/walkforward", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ score }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const result = await res.json();
+    wfCache = { score, result };
+    return result;
+  }
+
+  /** 比較頁畫完後再載入 walk-forward（約需數秒），失敗時只影響這一區塊 */
+  async function loadWalkForward(score, result) {
+    const status = el("wfStatus");
+    const content = el("wfContent");
+    if (!status || !content) return;
+    status.textContent = "正在計算 walk-forward 回測（每年重新估計，約需數秒）…";
+    status.classList.remove("hidden", "portfolio-status--error");
+    content.classList.add("hidden");
+    let wf;
+    try {
+      wf = await fetchWalkForward(score);
+    } catch (e) {
+      console.error("取得 walk-forward 回測失敗", e);
+      status.textContent = "暫時無法計算 walk-forward 回測，請稍後再試。";
+      status.classList.add("portfolio-status--error");
+      return;
+    }
+    status.classList.add("hidden");
+    content.classList.remove("hidden");   // 先顯示容器，Chart.js 才量得到尺寸
+    el("wfBasis").textContent = basisText(wf.metricBasis);
+    drawWfNav(wf);
+    renderWfMetrics(wf);
+    renderWfYearly(wf);
+    renderWfDecisions(wf, result);
+    saveWalkForward(wf);
+  }
+
   // 5. 向後端取得比較結果（同一分數只算一次）
   let cache = { score: null, result: null };
 
@@ -528,6 +758,7 @@ RoboAdvisor.portfolioView = (function () {
     renderTrades(result);
     drawNav(result);
     save(score, result);
+    loadWalkForward(score, result);
   }
 
   // 7. 頁面切換：評估結果頁 ↔ 建議投資組合頁
