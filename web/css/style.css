@@ -1043,6 +1043,7 @@ button {
 
 .trade-event__type--init { background: var(--rose-pale); color: var(--rose-deep); }
 .trade-event__type--rebal { background: #e3f4f6; color: var(--teal-dark); }
+.trade-event__type--reest { background: #e8eaf4; color: #1d2e5c; }
 
 .trade-event .table-scroll {
   margin: 0;
@@ -1214,4 +1215,8 @@ button {
   .compare-grid {
     grid-template-columns: 1fr;
   }
+}
+/* 觀點「若採用」的配置說明，與下一區塊保持距離 */
+.views-whatif {
+  margin: 0 0 32px;
 }

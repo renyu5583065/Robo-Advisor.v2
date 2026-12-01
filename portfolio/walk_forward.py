@@ -29,7 +29,7 @@ import pandas as pd
 
 import BL_Backtest as blb
 import BL_Model as blm
-import compare
+import costs
 import Risk_Based_Allocation as rba
 import paths
 import views as vw
@@ -78,7 +78,8 @@ def estimate_at(prices, as_of, score, view_provider):
     }
     expected = pd.DataFrame({"μ_hist": mu_hist, "Π (prior)": mu_prior, "μ_BL": mu_views})
     return {"as_of": as_of, "estStart": est.index[0], "days": len(est), "target": target,
-            "weights": weights, "expected": expected, "views": views}
+            "weights": weights, "expected": expected, "views": views,
+            "cov": cov, "w_mkt": w_mkt, "pi": pi, "w_min": w_min}
 
 
 def target_schedule(test_index, plans, name):
@@ -168,6 +169,50 @@ def run(score=55, view_provider="momentum", first_year=FIRST_DECISION, prices=No
     return {"prices": prices, "plans": plans, "testReturns": test_returns, "results": results}
 
 
+# 網頁用格式化工具（compare.py 也會用到）
+# metrics() 欄位 → API 欄位
+METRIC_KEYS = {
+    "Cumulative Return": "cumulativeReturn",
+    "Annualized Return": "annualizedReturn",
+    "Annualized Volatility": "annualizedVolatility",
+    "Sharpe Ratio": "sharpe",
+    "Sortino Ratio": "sortino",
+    "Max Drawdown": "maxDrawdown",
+    "Calmar Ratio": "calmar",
+    "Turnover One-way Avg / Rebalance": "turnoverOneWayAvg",
+    "Turnover One-way Total": "turnoverOneWayTotal",
+    "Turnover Two-way Total": "turnoverTwoWayTotal",
+    "Turnover One-way Annualized": "turnoverOneWayAnnual",
+}
+
+
+def clean(x):
+    """NaN（例如期間未滿一年不年化）轉成 JSON 的 null"""
+    return None if x is None or (isinstance(x, float) and np.isnan(x)) else x
+
+
+def backtest_summary(nav, turnovers):
+    m = blb.metrics(nav, turnovers)
+    out = {api: clean(m[k]) for k, api in METRIC_KEYS.items()}
+    out["nav"] = [round(float(x), 6) for x in nav.values]
+    return out
+
+
+def trade_log(events):
+    """交易紀錄：每次建倉／再平衡／重新估計一筆，金額四捨五入到元、成本到角"""
+    r = lambda x, d=0: round(float(x), d)
+    return [{
+        "date": e["date"], "type": e["type"], "turnover": e["turnover"],
+        "navBefore": r(e["navBefore"]), "cost": r(e["cost"], 2), "navAfter": r(e["navAfter"]),
+        "trades": [{
+            "code": t["code"], "side": t["side"],
+            "weightBefore": r(t["weightBefore"], 6), "weightTarget": r(t["weightTarget"], 6),
+            "amount": r(t["amount"]), "price": r(t["price"], 4), "shares": r(t["shares"], 2),
+            "fee": r(t["fee"], 2), "tax": r(t["tax"], 2), "spread": r(t["spread"], 2), "total": r(t["total"], 2),
+        } for t in e["trades"]],
+    } for e in events]
+
+
 # 網頁顯示的策略：API 欄位 → 策略名稱（BL 觀點策略名稱依產生器而定）
 WEB_STRATEGIES = (("mpt", "MPT"), ("blPrior", "BL (prior only)"), ("blViews", None), ("benchmark", "Benchmark"))
 
@@ -185,10 +230,14 @@ def web_result(wf, score, view_provider):
         periods = period_stats(r["net"], plans)
         strategies[key] = {
             "name": name,
-            "metrics": compare.backtest_summary(r["net"], r["netStats"]["turnovers"]),   # 扣成本後，含 nav
-            "grossAnnualizedReturn": compare.clean(blb.metrics(r["gross"])["Annualized Return"]),
-            "netAnnualizedReturn2x": compare.clean(r["net2AnnualizedReturn"]),
+            "metrics": backtest_summary(r["net"], r["netStats"]["turnovers"]),   # 扣成本後，含 nav
+            "grossAnnualizedReturn": clean(blb.metrics(r["gross"])["Annualized Return"]),
+            "netAnnualizedReturn2x": clean(r["net2AnnualizedReturn"]),
             "costTotal": r["netStats"]["costs"]["total"],
+            "costs": {**{k: v for k, v in r["netStats"]["costs"].items()},
+                      "shareOfCapital": r["netStats"]["costs"]["total"] / costs.CAPITAL,
+                      "rebalances": r["netStats"]["rebalances"]},
+            "trades": trade_log(r["netStats"]["events"]),
             "periods": [{"label": label, "start": label.split(" ~ ")[0], "end": label.split(" ~ ")[1],
                          "return": v["Return"], "volatility": v["Volatility"], "maxDrawdown": v["Max Drawdown"]}
                         for label, v in periods.items()],
@@ -220,7 +269,8 @@ def web_result(wf, score, view_provider):
         "backtestPeriod": [basis["start"], basis["end"]],
         "backtestDates": [str(d.date()) for d in test_returns.index],
         "metricBasis": basis,
-        "metricDefinitions": {compare.METRIC_KEYS[k]: v for k, v in blb.metric_definitions(basis).items()},
+        "metricDefinitions": {METRIC_KEYS[k]: v for k, v in blb.metric_definitions(basis).items()},
+        "costAssumptions": costs.assumptions(list(prices.columns)),
         "strategies": strategies,
         "decisions": decisions,
     }
