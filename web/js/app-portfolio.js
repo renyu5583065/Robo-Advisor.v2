@@ -119,6 +119,9 @@ RoboAdvisor.portfolioView = (function () {
         }],
       },
       options: {
+        // 尺寸由 CSS 容器（.compare-col__chart 的 aspect-ratio）決定，避免圖表越縮越小
+        responsive: true,
+        maintainAspectRatio: false,
         cutout: "58%",
         plugins: {
           legend: { display: false },
