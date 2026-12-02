@@ -487,9 +487,28 @@ button {
 }
 
 /* 雷達圖容器，以及圖表載入失敗時的替代文字 */
+/* Chart.js 響應式圖表需要「相對定位、尺寸不受 canvas 影響」的專用容器：
+   容器用 aspect-ratio 自己決定高度，canvas 絕對定位填滿容器，
+   避免 canvas 尺寸回頭撐開／縮小容器、造成每次 resize 越縮越小的回饋循環。 */
 .results__chart {
+  position: relative;
+  width: 100%;
   max-width: 420px;
+  aspect-ratio: 480 / 420;
   margin: 0 auto 28px;
+}
+
+.results__chart canvas,
+.compare-col__chart canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+/* 圖表載入失敗改顯示文字時，不保留圖表的固定比例空間 */
+.results__chart:has(.chart-fallback),
+.compare-col__chart:has(.chart-fallback) {
+  aspect-ratio: auto;
 }
 
 .chart-fallback {
@@ -822,7 +841,10 @@ button {
 }
 
 .compare-col__chart {
+  position: relative;
+  width: 100%;
   max-width: 200px;
+  aspect-ratio: 1 / 1;
   margin: 0 auto 12px;
 }
 

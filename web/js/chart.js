@@ -95,7 +95,9 @@ RoboAdvisor.renderRadarChart = function (canvasId, breakdown, colorHex, label) {
       },
       options: {
         responsive: true,           // 自適應容器大小
-        maintainAspectRatio: true,  // 維持固定的寬高比
+        // 不讓 Chart.js 依 canvas 寬高比自行推算高度，改由 CSS 容器（.results__chart 的 aspect-ratio）決定，
+        // 避免容器與 canvas 互相影響而越縮越小
+        maintainAspectRatio: false,
         scales: {
           // r 代表雷達圖的徑向座標軸 (Radial Scale)
           r: {
