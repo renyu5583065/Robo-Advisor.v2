@@ -206,8 +206,8 @@ RoboAdvisor.portfolioView = (function () {
     const other = applied ? null : result.blWithViews;
     el("viewsWhatIf").textContent = other
       ? "若採用這些觀點，BL 配置會變成：" +
-        other.holdings.map((h) => `${h.name} ${pct(h.weight)}`).join("、") +
-        `（預期報酬 ${pct(other.expectedReturn)}，波動 ${pct(other.volatility)}）。`
+      other.holdings.map((h) => `${h.name} ${pct(h.weight)}`).join("、") +
+      `（預期報酬 ${pct(other.expectedReturn)}，波動 ${pct(other.volatility)}）。`
       : "";
   }
 
@@ -217,8 +217,8 @@ RoboAdvisor.portfolioView = (function () {
       `資料頻率：${b.frequency}報酬`,
       `期間 ${b.start} ~ ${b.end}（${b.days} 個交易日，約 ${b.years.toFixed(2)} 年）`,
       `年化因子 ${b.annualizationFactor}`,
-      `無風險利率 ${pct(b.riskFree, 0)}`,
-      `Sortino MAR ${pct(b.mar, 0)}`,
+      `無風險利率 ${pct(b.riskFree, 2)}`,
+      `Sortino MAR ${pct(b.mar, 2)}`,
       `初始資金 ${money(b.capital)}`,
       `${b.rebalanceRule}（共 ${b.rebalances} 次）`,
       "除特別標示外，皆為扣除交易成本後",

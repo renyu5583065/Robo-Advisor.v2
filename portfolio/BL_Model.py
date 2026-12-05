@@ -40,7 +40,7 @@ PRICE_FILE = paths.PRICE_FILE
 OUT = paths.OUTPUT_BL
 
 TRADING_DAYS = rba.TRADING_DAYS   # 252
-RISK_FREE = rba.RISK_FREE         # 2% 無風險利率
+RISK_FREE = rba.RISK_FREE         # 1.7% 無風險利率
 ESTIMATION_END = "2024-12-31"     # 估計期結束日（建模時間點）
 
 DELTA = 2.5    # 市場風險趨避係數 δ（反推均衡報酬用；文獻常用值，敏感度分析另測 1.5 / 4）
@@ -407,7 +407,7 @@ def main():
     model = build_model()
     est, assets, cov, bl = model["est"], model["assets"], model["cov"], model["bl"]
     print(f"估計期：{est.index[0].date()} ~ {est.index[-1].date()}（{len(est)} 個交易日）")
-    print(f"δ = {DELTA}，τ = {TAU}，無風險利率 = {RISK_FREE:.0%}，單檔上限 = {rba.MAX_WEIGHT:.0%}")
+    print(f"δ = {DELTA}，τ = {TAU}，無風險利率 = {RISK_FREE:.2%}，單檔上限 = {rba.MAX_WEIGHT:.0%}")
 
     print("\n=== 投資人觀點 ===")
     for k, v in enumerate(VIEWS):

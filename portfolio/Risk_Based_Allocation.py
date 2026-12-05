@@ -33,7 +33,7 @@ OUT = paths.OUTPUT_MPT
 
 # 金融分析參數
 TRADING_DAYS = 252   # 一年約有 252 個交易日（用於日數據年化）
-RISK_FREE = 0.02     # 無風險利率（設為 2%，用於計算夏普值 Sharpe Ratio）
+RISK_FREE = 0.017     # 無風險利率（五大銀行一年期定期固定利率，央行公布，2026）
 MAX_WEIGHT = 0.40   # 單一資產配置上限（40%），防止積極型投資人資金全押在單一標的以控制集中度風險
 
 # 資產分類與中文名稱字典（用於說明與圖表）
@@ -362,7 +362,7 @@ def main():
     prices, mu, cov = load_inputs()
     assets = list(mu.index)
     print(f"資料期間：{prices.index[0].date()} ~ {prices.index[-1].date()}，共 {len(prices)} 個共同交易日")
-    print(f"資產：{assets}；單一資產權重上限 {MAX_WEIGHT:.0%}；無風險利率 {RISK_FREE:.1%}")
+    print(f"資產：{assets}；單一資產權重上限 {MAX_WEIGHT:.0%}；無風險利率 {RISK_FREE:.2%}")
 
     # 計算最小風險 (MVP) 與最大報酬端點
     w_min = min_variance(mu, cov)

@@ -7,7 +7,7 @@ BL_Backtest.py
 2. 回測期 2025-01 ~ 資料最後一日（目前 2026-11-30），每日依實際價格漂移權重，於每季第一個交易日再平衡回目標權重。
 3. 交易成本（costs.py）：建倉與每次再平衡都扣手續費、證交稅、半個買賣價差，
    同時輸出費前（gross）與費後（net）績效，並做「成本加倍」敏感度分析。
-4. 績效指標：累積報酬、年化報酬（幾何）、年化波動、夏普值、Sortino（MAR 2%）、最大回撤、Calmar；
+4. 績效指標：累積報酬、年化報酬（幾何）、年化波動、夏普值、Sortino（MAR 1.7%）、最大回撤、Calmar；
    換手率分單邊／雙邊、每次平均／累計／年化。各指標的計算標準與前提假設見 METRIC_DEFS，
    輸出 bl_metric_definitions.csv；回測期短於一年時不年化（GIPS 原則）。
 5. 交易紀錄：建倉與每次再平衡的逐檔買賣、權重、金額、估計股數與成本，輸出 bl_trade_log.csv。
@@ -31,7 +31,7 @@ import paths
 OUT = paths.OUTPUT_BL
 TRADING_DAYS = rba.TRADING_DAYS
 RISK_FREE = rba.RISK_FREE
-MAR = 0.02                        # Sortino 的最低可接受報酬（年化，取無風險利率 2%）
+MAR = rba.RISK_FREE                        # Sortino 的最低可接受報酬（年化，取無風險利率 1.7%）
 
 
 def strategies(model):
@@ -211,7 +211,7 @@ METRIC_DEFS = {
 
 def metric_definitions(basis):
     """把無風險利率、MAR 填進 METRIC_DEFS 的說明文字"""
-    return {k: v.format(rf=f"{basis['riskFree']:.0%}", mar=f"{basis['mar']:.0%}") for k, v in METRIC_DEFS.items()}
+    return {k: v.format(rf=f"{basis['riskFree']:.2%}", mar=f"{basis['mar']:.2%}") for k, v in METRIC_DEFS.items()}
 
 
 def trade_log_rows(name, events):
@@ -326,7 +326,7 @@ def main():
     defs = metric_definitions(basis)
     print(f"\n=== 指標的計算標準與前提假設（資料頻率：{basis['frequency']}；期間 {basis['start']} ~ {basis['end']}，"
           f"{basis['days']} 個交易日，約 {basis['years']:.2f} 年；年化因子 {basis['annualizationFactor']}；"
-          f"無風險利率 {basis['riskFree']:.0%}；MAR {basis['mar']:.0%}；Net = 扣交易成本後）===")
+          f"無風險利率 {basis['riskFree']:.2%}；MAR {basis['mar']:.2%}；Net = 扣交易成本後）===")
     for k, v in defs.items():
         print(f"  {k}：{v}")
     if not basis["annualized"]:
