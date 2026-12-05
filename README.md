@@ -13,9 +13,9 @@
 - **完整績效指標與交易紀錄**：夏普、Sortino、最大回撤、Calmar、單邊／雙邊換手率，每個指標註明計算標準與前提假設（資料頻率、期間、年化因子）；逐筆列出建倉與再平衡的買賣，可下載 CSV
 - **精簡後端**：只用 Node 內建模組，不需 `npm install`
 
-線上版問卷：<https://robo-advisor-v1.vercel.app/>
+線上版問卷：<https://robo-advisor-v2.onrender.com/>
 
-部署方式：前端靜態檔放在 Vercel，後端（Node + Python，`Dockerfile`）放在 Render；Vercel 透過 `vercel.json` 把 `/api/*` 轉發到 Render，前端程式不需另設 API 網址。LLM 金鑰（`LLM_API_KEY`）只設在 Render 的環境變數。Render 免費方案閒置後會休眠，第一次請求需等待喚醒。
+部署方式：前端與後端都放在 Render，用 `Dockerfile` 建成同一個 Node + Python 容器；Node 伺服器同時提供 `web/` 靜態檔與 `/api/*`，前端程式不需另設 API 網址。LLM 金鑰（`LLM_API_KEY`）只設在 Render 的環境變數。Render 免費方案閒置後會休眠，第一次請求需等待喚醒。
 
 ## Quick Start
 
@@ -44,7 +44,7 @@ npm start                 # 結果頁會標示用的是 LLM 還是關鍵字分�
 ## 專案結構
 
 ```text
-web/                          前端（Vercel 直接發布此資料夾）
+web/                          前端（由 Node 伺服器提供靜態檔）
 ├─ index.html, css/           單頁問卷介面與樣式
 ├─ js/                        questions*.js 題目、scoring.js 風險計分、sentiment.js 行為分析、
 │                             app*.js 流程控制（app-portfolio.js：MPT vs BL 比較頁）、chart.js 圖表
@@ -68,8 +68,7 @@ portfolio/                    Python 分析（腳本放最上層，資料與輸�
 └─ output/                    analysis/（①圖表）、mpt/（②③）、bl/（④⑤）、walkforward/（⑦）
 docs/                         README 用圖（資料流程）
 data/                         問卷紀錄 submissions.json（僅本機，不提交）
-Dockerfile                    Node + Python 合併映像，供 Render 部署後端
-vercel.json                   Vercel 設定：發布 web/，把 /api/* 轉發到 Render 後端
+Dockerfile                    Node + Python 合併映像，供 Render 部署（前端＋後端）
 ```
 
 ### API
