@@ -67,8 +67,8 @@ def estimate_at(prices, as_of, score, view_provider):
     mu_bl = blm.run_bl(cov.values, w_mkt.values, views, assets)["mu_bl"] if views else pi
     mu_prior = pd.Series(pi + RISK_FREE, index=assets)
     mu_views = pd.Series(mu_bl + RISK_FREE, index=assets)
-
-    opt = lambda mu: pd.Series(rba.max_return_given_risk(mu, cov, target, start=w_min), index=assets)
+    cons = rba.class_constraints(assets, score)
+    opt = lambda mu: pd.Series(rba.max_return_given_risk(mu, cov, target, start=w_min, extra_cons=cons), index=assets)
     weights = {
         "Equal Weight (1/N)": pd.Series(1 / len(assets), index=assets),
         "Benchmark": w_mkt,

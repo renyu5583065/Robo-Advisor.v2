@@ -6,7 +6,7 @@ costs.py
 
 每筆交易的成本 = 手續費 + 證交稅 + 半個買賣價差
 1. 手續費：成交金額 × 0.1425% × 折扣，買賣都收，每筆不足最低手續費時以最低手續費計。
-   0.1425% 是證交所規定的上限；實際折扣依券商而定，預設不打折（較保守）。
+   0.1425% 是證交所規定的上限；實際折扣依券商而定，預設為永豐金證券大戶投新戶優惠2折。
 2. 證交稅：只在「賣出」時收，稅率依標的種類（證券交易稅條例）：
        個股 0.3%、一般 ETF 0.1%、債券 ETF 停徵（停徵期限至 2026-12-31，之後需再確認）。
 3. 半個買賣價差（隱性成本）：假設買賣價差 = SPREAD_TICKS 個升降單位，
@@ -24,8 +24,15 @@ import numpy as np
 # 1. 成本參數
 CAPITAL = 1_000_000        # 初始資金（元）；最低手續費是固定金額，必須有資金規模才算得出影響
 FEE_RATE = 0.001425        # 手續費率上限 0.1425%
-FEE_DISCOUNT = 1.0         # 手續費折扣（1.0 = 不打折；6 折填 0.6）
-MIN_FEE = 20               # 每筆最低手續費（元）
+
+# 手續費方案（出處：https://www.sinotrade.com.tw/newweb/Fee_Rate/?market=S，查詢日期 2026-12-06）
+FEE_SCHEDULES = {
+    "list":    {"discount": 1.0, "min_fee": 20, "label": "牌告（不打折，每筆最低 20 元）"},
+    "dahutou": {"discount": 0.2, "min_fee": 1,  "label": "永豐大戶投電子下單（2 折，每筆最低 1 元，次月退回）"},
+}
+FEE_SCHEDULE = "dahutou"   # 敏感度分析時改成 "list"
+FEE_DISCOUNT = FEE_SCHEDULES[FEE_SCHEDULE]["discount"]  # 手續費折扣
+MIN_FEE = FEE_SCHEDULES[FEE_SCHEDULE]["min_fee"]  # 每筆最低手續費（元）
 SPREAD_TICKS = 1           # 假設買賣價差 = 幾個升降單位
 MIN_TRADE = 1.0            # 交易金額低於此值（元）視為不交易
 
@@ -52,7 +59,7 @@ def tick_size(price, asset_type):
     return 5.0
 
 
-def asset_type(code):
+def asset_type(code):  #沒找到的代號，預設為個股
     return ASSET_TYPE.get(code, "stock")
 
 
@@ -70,12 +77,12 @@ def trade_cost_items(trades, prices, assets, multiplier=1.0):
     回傳 [{"code", "amount", "price", "fee", "tax", "spread", "total"}]（元），略過小於 MIN_TRADE 的交易
     """
     items = []
-    for code, amount, price in zip(assets, np.asarray(trades, float), np.asarray(prices, float)):
-        size = abs(amount)
-        if size < MIN_TRADE:
+    for code, amount, price in zip(assets, np.asarray(trades, float), np.asarray(prices, float)): 
+        size = abs(amount)   #絕對值
+        if size < MIN_TRADE:  #如果這筆交易金額小於最低門檻，就直接跳過這檔標的
             continue
-        fee = max(size * FEE_RATE * FEE_DISCOUNT, MIN_FEE) * multiplier
-        tax = (size * TAX_RATE[asset_type(code)] if amount < 0 else 0.0) * multiplier
+        fee = max(size * FEE_RATE * FEE_DISCOUNT, MIN_FEE) * multiplier  
+        tax = (size * TAX_RATE[asset_type(code)] if amount < 0 else 0.0) * multiplier  #是賣出才計算證交稅
         spread = size * half_spread_rate(code, price) * multiplier
         items.append({"code": code, "amount": float(amount), "price": float(price),
                       "fee": float(fee), "tax": float(tax), "spread": float(spread),
@@ -94,6 +101,7 @@ def assumptions(assets):
     return {
         "capital": CAPITAL,
         "feeRate": FEE_RATE,
+        "feeSchedule": FEE_SCHEDULES[FEE_SCHEDULE]["label"],
         "feeDiscount": FEE_DISCOUNT,
         "minFee": MIN_FEE,
         "spreadTicks": SPREAD_TICKS,

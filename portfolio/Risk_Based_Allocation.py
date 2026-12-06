@@ -27,14 +27,17 @@ import scipy.optimize as solver # 數值最佳化求解套件
 
 # 路徑設定：確保從任何目錄執行本指令碼時，都能精確定位到同目錄下的檔案
 import paths
+import costs   # 用 costs.asset_type() 判斷代號是個股還是 ETF
 
 PRICE_FILE = paths.PRICE_FILE
 OUT = paths.OUTPUT_MPT
 
 # 金融分析參數
 TRADING_DAYS = 252   # 一年約有 252 個交易日（用於日數據年化）
-RISK_FREE = 0.017     # 無風險利率（五大銀行一年期定期固定利率，央行公布，2026）
-MAX_WEIGHT = 0.40   # 單一資產配置上限（40%），防止積極型投資人資金全押在單一標的以控制集中度風險
+RISK_FREE = 0.017    # 無風險利率（五大銀行一年期定期固定利率，央行公布，2026）
+STOCK_CAP = 0.20     # 個股（單一公司）權重上限
+ETF_CAP = 0.40       # ETF 權重上限；ETF 本身已分散，上限可以比個股寬
+CONSERVATIVE_STOCK_CAP = 0.5  # 保守型的股票類合計上限；必須 ≥ MVP 的股票比例（約 41%），否則低分會無解
 
 # 資產分類與中文名稱字典（用於說明與圖表）
 ASSET_CLASS = {
@@ -88,7 +91,37 @@ def stats(w, mu, cov):
     sharpe = (ret - RISK_FREE) / risk if risk > 0 else 0.0
     return ret, risk, sharpe
 
+def weight_bounds(assets):
+    """
+    回傳每檔資產的權重上下限，順序與 assets 相同。
+    下限都是 0（不放空）；個股上限 STOCK_CAP，ETF 上限 ETF_CAP。
+    例：["0050", "2330"] → [(0, 0.4), (0, 0.2)]
+    """
+    bounds = []
+    for code in assets:
+        if costs.asset_type(code) == "stock":
+            cap = STOCK_CAP
+        else:
+            cap = ETF_CAP
+        bounds.append((0, cap))
+    return bounds
 
+def within_bounds(w, assets):
+    """檢查每檔權重都在自己的上下限內（容許 1e-9 的浮點誤差）"""
+    for weight, (low, high) in zip(w, weight_bounds(assets)):
+        if weight < low - 1e-9 or weight > high + 1e-9:
+            return False
+    return True
+
+def class_constraints(assets, score):
+    """
+    保守型（分數 < THRESHOLDS[0]）加上「股票類合計 ≤ CONSERVATIVE_STOCK_CAP」；
+    其他風險類型不加類別限制，回傳空清單。
+    """
+    if score >= THRESHOLDS[0]:  #不是保守型就回傳空清單，代表不加任何限制。
+        return []
+    is_stock = np.array([1.0 if ASSET_CLASS[code] == "股票" else 0.0 for code in assets])  #每檔資產對應一個數字，股票類是 1，其他是 0。
+    return [{"type": "ineq", "fun": lambda w: CONSERVATIVE_STOCK_CAP - is_stock @ w }]
 def clean_weights(w):
     """
     清理權重浮點數微小誤差：小於 1e-6 的數值直接歸零，並重新正規化使總和嚴格等於 1
@@ -114,7 +147,7 @@ def min_variance(mu, cov, target_return=None):
     res = solver.minimize(
         lambda w: np.sqrt(w @ cov.values @ w), # 目標函數：最小化標準差
         x0=np.full(n, 1 / n),
-        bounds=[(0, MAX_WEIGHT)] * n,          # 邊界：不放空且單檔不超過上限
+        bounds= weight_bounds(mu.index),       # 邊界：不放空且個股與 ETF 各有上限
         constraints=cons,
         method="SLSQP",
         options={"ftol": 1e-12, "maxiter": 500},
@@ -126,7 +159,7 @@ def min_variance(mu, cov, target_return=None):
 
 def max_return(mu):
     """
-    在單檔權重上限 (MAX_WEIGHT) 限制下，求解預期報酬率最高的組合
+    在weight_bounds限制下，求解預期報酬率最高的組合
     此為線性規劃問題 (Linear Programming)，使用 HiGHS 求解器求得精確解
     """
     n = len(mu)
@@ -135,7 +168,7 @@ def max_return(mu):
         -mu.values,
         A_eq=np.ones((1, n)),
         b_eq=[1],
-        bounds=[(0, MAX_WEIGHT)] * n,
+        bounds=weight_bounds(mu.index),
         method="highs"
     )
     if not res.success:
@@ -143,7 +176,7 @@ def max_return(mu):
     return clean_weights(res.x)
 
 
-def max_return_given_risk(mu, cov, target_risk, start):
+def max_return_given_risk(mu, cov, target_risk, start, extra_cons=()):
     """
     核心演算法：在投資組合波動度不超過 target_risk 的前提下，最大化預期報酬率
     @param target_risk: 目標風險上限（波動度）
@@ -155,11 +188,13 @@ def max_return_given_risk(mu, cov, target_risk, start):
         # 不等式約束：target_risk² - wᵀ·Cov·w >= 0（組合變異數不得超過目標變異數）
         {"type": "ineq", "fun": lambda w: target_risk**2 - w @ cov.values @ w},
     ]
+    cons += list(extra_cons)   # 加上類別限制（例如保守型的股票上限）
+
     # 目標函數：最小化 -(w @ mu)，即最大化預期報酬率
     res = solver.minimize(
         lambda w: -(w @ mu.values),
         x0=start,
-        bounds=[(0, MAX_WEIGHT)] * n,
+        bounds=weight_bounds(mu.index),
         constraints=cons,
         method="SLSQP",
         options={"ftol": 1e-12, "maxiter": 500},
@@ -179,7 +214,8 @@ def allocation_for_score(score, mu, cov, anchors):
     risk_lo = stats(w_min, mu, cov)[1] # 最小風險端點 (MVP)
     risk_hi = stats(w_max, mu, cov)[1] # 最大風險端點
     target = risk_lo + score / 100 * (risk_hi - risk_lo)
-    return max_return_given_risk(mu, cov, target, start=w_min), target
+    cons = class_constraints(mu.index, score)
+    return max_return_given_risk(mu, cov, target, start=w_min,extra_cons=cons), target
 
 
 def efficient_frontier(mu, cov, w_min, w_max, points=60):
@@ -247,7 +283,8 @@ def portfolio_for_web(score):
         "volatility": risk,
         "sharpe": sharpe,
         "targetVolatility": target,
-        "maxWeight": MAX_WEIGHT,
+         "stockCap": STOCK_CAP,
+        "etfCap": ETF_CAP,
         "period": [str(prices.index[0].date()), str(prices.index[-1].date())],
     }
 
@@ -264,8 +301,7 @@ def plot_frontier(path, frontier, mu, cov, results, w_min, show):
     # 繪製效率前緣線
     ax.plot(
         frontier[:, 0], frontier[:, 1], color="#251f6b", linewidth=2.2,
-        label=f"Efficient Frontier (max weight {MAX_WEIGHT:.0%})"
-    )
+        label=f"Efficient Frontier (stock cap {STOCK_CAP:.0%}, ETF cap {ETF_CAP:.0%})" )
 
     # 繪製單一資產個別風險報酬散點
     single_risk = pd.Series(np.sqrt(np.diag(cov.values)), index=mu.index)
@@ -362,7 +398,7 @@ def main():
     prices, mu, cov = load_inputs()
     assets = list(mu.index)
     print(f"資料期間：{prices.index[0].date()} ~ {prices.index[-1].date()}，共 {len(prices)} 個共同交易日")
-    print(f"資產：{assets}；單一資產權重上限 {MAX_WEIGHT:.0%}；無風險利率 {RISK_FREE:.2%}")
+    print(f"資產：{assets}；個股上限 {STOCK_CAP:.0%}、ETF 上限 {ETF_CAP:.0%}；無風險利率 {RISK_FREE:.2%}")
 
     # 計算最小風險 (MVP) 與最大報酬端點
     w_min = min_variance(mu, cov)
@@ -381,7 +417,7 @@ def main():
         w, target = allocation_for_score(t["score"], mu, cov, anchors)
         ret, risk, sharpe = stats(w, mu, cov)
         # 驗證約束：權重總和為 1、無負權重（不放空）、無超標權重
-        assert abs(w.sum() - 1) < 1e-9 and (w >= -1e-9).all() and (w <= MAX_WEIGHT + 1e-9).all()
+        assert abs(w.sum() - 1) < 1e-9 and within_bounds(w, assets)
         assert risk <= target + 1e-6, "風險超過目標"
         results[t["key"]] = {"weights": pd.Series(w, index=assets), "return": ret, "risk": risk, "sharpe": sharpe, "target": target}
         tables[t["key"]] = t
