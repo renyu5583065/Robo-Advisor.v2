@@ -58,15 +58,14 @@ portfolio/                    Python 分析（腳本放最上層，資料與輸�
 ├─ MPT_Opportunity_Set_MVP.py    ② MPT：機會集合、MVP、效率前緣
 ├─ Risk_Based_Allocation.py      ③ MPT：依風險分數／類型求最適配置（/api/portfolio）
 ├─ BL_Model.py                   ④ Black–Litterman：均衡報酬、觀點、後驗報酬、敏感度
-├─ BL_Backtest.py                ⑤ MVO vs BL 樣本外回測
 ├─ compare.py                    ⑥ 網頁用：用最新資料的建議配置，MPT vs BL（/api/compare）
-├─ walk_forward.py               ⑦ Walk-forward 回測：每年底重新估計，MPT vs BL（2022 起）
+├─ walk_forward.py               ⑦ Walk-forward 回測：每年底重新估計，MPT vs BL（2022 起）；回測引擎、績效指標也在這裡
 ├─ views.py                      BL 觀點產生器（walk-forward 用；之後接機器學習）
 ├─ costs.py                      交易成本模型（手續費、證交稅、買賣價差；參數在檔案頂端）
 ├─ broker/                       永豐 Shioaji 模擬環境：sj_login.py 登入、sj_snapshot.py 快照（金鑰放 app/.env，僅本機執行）
 ├─ data/raw/                  各標的原始歷史價格 CSV
 ├─ data/processed/            clean_prices.csv 等清理後資料（①產生，其餘腳本讀取）
-└─ output/                    analysis/（①圖表）、mpt/（②③）、bl/（④⑤）、walkforward/（⑦）
+└─ output/                    analysis/（①圖表）、mpt/（②③）、bl/（④）、walkforward/（⑦）
 tests/                        pytest 回歸測試（成本、配置權重、網頁兩頁一致）
 docs/                         README 用圖（資料流程）
 data/                         問卷紀錄 submissions.json（僅本機，不提交）
@@ -97,8 +96,7 @@ Dockerfile                    Node + Python 合併映像，供 Render 部署（�
 | 報酬風險分析、MPT（①②③、`/api/portfolio`） | 2018-01-02 ~ 2026-11-30 | 用全部資料 |
 | 網頁建議配置（⑥、`/api/compare`） | 2018-01-02 ~ 2026-11-30 | 用到最新一天，決策日 = 資料最後一天 |
 | 網頁歷史驗證（⑦、`/api/walkforward`） | 估計期 2018-01-02 ~ 每年底；持有 2022-01-03 ~ 2026-11-30 | 每年底重新估計（擴張視窗） |
-| BL 作業分析的估計期（④⑤） | 2018-01-02 ~ 2024-12-31（1,705 天） | 站在 2024 年底、用手寫觀點建模，結束日由 `BL_Model.py` 的 `ESTIMATION_END` 設定 |
-| BL 作業分析的樣本外回測（⑤） | 2025-01-02 ~ 2026-11-30（462 天，每季再平衡 7 次） | 估計期之後的所有資料 |
+| BL 作業分析的估計期（④） | 2018-01-02 ~ 2024-12-31（1,705 天） | 站在 2024 年底、用手寫觀點建模，結束日由 `BL_Model.py` 的 `ESTIMATION_END` 設定 |
 
 起始日取 8 檔都有資料的第一天，換資料後不用改程式；只有要移動建模時間點時才改 `ESTIMATION_END`。
 
@@ -108,7 +106,6 @@ python portfolio/MPT_Opportunity_Set_MVP.py          # 2. 機會集合、MVP、�
 python portfolio/Risk_Based_Allocation.py            # 3. 三種風險類型的最適配置
 python portfolio/Risk_Based_Allocation.py --score 55 # 　 選用：用風險分數（0–100）算一組
 python portfolio/BL_Model.py                         # 4. Black–Litterman 模型（觀點在腳本頂端 VIEWS 調整）
-python portfolio/BL_Backtest.py                      # 5. MVO vs BL 樣本外回測
 python portfolio/compare.py --score 55               # 6. 用最新資料的建議配置 MPT vs BL（網頁比較頁的同一份計算）
 python portfolio/walk_forward.py --score 55          # 7. Walk-forward 回測（--views none|momentum 選觀點產生器）
 ```
@@ -146,7 +143,7 @@ BL 是否採用自動產生的觀點由 `compare.py` 的 `APPLY_VIEWS` 決定（
 - **無風險利率**（`RISK_FREE` = 1.70%，五大銀行一年期定期存款固定利率）、**年化天數** 在腳本頂端調整。
 - **第二階段**：LLM 對 7 項指標（焦慮、損失規避、自信、從眾、過度自信、確認偏誤、處置效應）各給 1–5 分；關鍵字版則由 3 分起算，命中「提高／降低」關鍵字各 ±0.8。
 - **交易成本**（`portfolio/costs.py`）：初始資金 100 萬元；手續費 0.1425% × 折扣，買賣都收，用 `FEE_SCHEDULE` 切換兩種方案：預設為永豐大戶投電子下單（2 折、每筆最低 1 元，先收後退、次月 15 日退回，回測直接用退回後的費用；條件為每月成交 100 萬元以內），保守情境為牌告（不打折、每筆最低 20 元）。出處：[永豐金證券費率](https://www.sinotrade.com.tw/newweb/Fee_Rate/?market=S)（查詢日期 2026-12-06）；證交稅只在賣出時收，個股 0.3%、ETF 0.1%、債券 ETF 停徵（停徵至 2026-12-31，之後需確認）；買賣價差假設為 1 個升降單位（依證交所升降單位規定），每次成交付出半個價差。ETF 管理費已反映在價格中不另扣；市場衝擊因資金規模小忽略不計。價格資料為還原價，升降單位為近似值。換股時要在 `ASSET_TYPE` 補上新代號的稅別。
-- **績效指標**（`portfolio/BL_Backtest.py` 的 `metrics()`、`METRIC_DEFS`）：皆以**日頻**淨值計算，期間為回測期（目前 2025-01-02 ~ 2026-11-30，462 個交易日，約 1.83 年），年化因子 252，除「不計成本」外都是扣交易成本後。
+- **績效指標**（`portfolio/walk_forward.py` 的 `metrics()`、`METRIC_DEFS`）：皆以**日頻**淨值計算，期間為 walk-forward 回測期（目前 2022-01-03 ~ 2026-11-30，1,189 個交易日，約 4.7 年），年化因子 252，除「不計成本」外都是扣交易成本後。
 
   | 指標 | 計算標準與前提假設 |
   | --- | --- |
@@ -168,7 +165,7 @@ BL 是否採用自動產生的觀點由 `compare.py` 的 `APPLY_VIEWS` 決定（
 
 ### Walk-forward 回測（`portfolio/walk_forward.py`）
 
-⑤⑥ 只用一個切點（2024 年底）建模、回測不到兩年，結果受單一行情影響很大。⑦ 改成逐年滾動：
+只用一個切點（例如 2024 年底）建模、回測不到兩年，結果受單一行情影響很大。⑦ 改成逐年滾動：
 
 | 決策日（年底收盤後） | 估計期（擴張視窗） | 持有期 |
 | --- | --- | --- |
@@ -178,10 +175,10 @@ BL 是否採用自動產生的觀點由 `compare.py` 的 `APPLY_VIEWS` 決定（
 | 2024-12-31 | 2018-01-02 ~ 2024-12-31 | 2025 |
 | 2025-12-31 | 2018-01-02 ~ 2025-12-31 | 2026-01-02 ~ 2026-11-30 |
 
-- 每個決策日只用當天以前的資料重新估計 μ、Σ、風險預算（同網站定義）、BL 均衡報酬與觀點，求出 MPT 與 BL 的目標權重；持有期間每季再平衡，換年時調到新權重（交易紀錄記為「重新估計」）。成本、績效指標、交易紀錄沿用 ⑤。
+- 每個決策日只用當天以前的資料重新估計 μ、Σ、風險預算（同網站定義）、BL 均衡報酬與觀點，求出 MPT 與 BL 的目標權重；持有期間每季再平衡，換年時調到新權重（交易紀錄記為「重新估計」）。成本、績效指標、交易紀錄由同一檔的 `backtest()`、`metrics()` 計算。
 - 比較策略：1/N、策略基準、MPT、BL（只用均衡 Π）、BL（觀點產生器）。
 - 網頁：比較頁的「歷史驗證」區塊（`POST /api/walkforward` → `python portfolio/walk_forward.py --score <分數> --json`），顯示累積報酬圖、整段績效（點指標名稱看計算標準與前提假設）、各年度報酬、交易成本、每年決策的估計期、權重、觀點與事後結果，以及交易紀錄（可切換 MPT／BL（只用均衡）／BL（動能觀點），下載 CSV）。
-- `BL_Model.py`、`BL_Backtest.py`（④⑤）保留為 BL 作業分析：站在 2024 年底、用手寫觀點，單一切點回測；網頁不再使用這份結果。
+- `BL_Model.py`（④）保留為 BL 作業分析：站在 2024 年底、用手寫觀點建模；網頁不再使用這份結果。原本的單一切點回測 `BL_Backtest.py`（⑤）已於 2026-12-07 刪除，回測引擎併入 `walk_forward.py`，只保留 walk-forward 一種回測。
 - **觀點產生器**（`portfolio/views.py`）：介面為 `generate(as_of, prices) -> [view]`，每個觀點含 `q`（預期報酬或差距）與 `confidence`（決定 Ω 的不確定性）。目前有：
   - `none`：不加觀點（對照組）
   - `momentum`：規則式基準。特徵是 12-1 動能；觀點為「動能第 k 名比倒數第 k 名未來 12 個月報酬高 q」；`q` 取決策日以前同一訊號的歷史平均報酬差，信心 = 2 × 命中率 − 1（上限 80%）。校準樣本的 12 個月標籤期間必須在決策日以前結束（purging）。
@@ -199,9 +196,7 @@ BL 是否採用自動產生的觀點由 `compare.py` 的 `APPLY_VIEWS` 決定（
 | `portfolio/output/mpt/efficient_frontier_by_type.png` | 效率前緣與三類型配置點 |
 | `portfolio/output/mpt/allocation_comparison.png` | 三類型配置比較 |
 | `portfolio/output/mpt/Efficient_Frontier.png`、`MVP_Weights.png` | 機會集合、MVP（無權重上限） |
-| `portfolio/output/bl/bl_*.csv`、`bl_*.png` | BL 預期報酬、觀點、配置、敏感度、回測績效與淨值（績效表含費前／費後、Sortino、Calmar、單邊／雙邊換手率、交易成本與成本加倍；淨值與回撤圖為扣成本後） |
-| `portfolio/output/bl/bl_metric_definitions.csv` | 各績效指標的計算標準與前提假設、資料頻率、期間 |
-| `portfolio/output/bl/bl_trade_log.csv` | 8 種策略的交易紀錄（建倉與每次再平衡的逐檔買賣、估計股數與成本） |
+| `portfolio/output/bl/bl_*.csv`、`bl_*.png` | BL 預期報酬、觀點、配置、敏感度 |
 | `portfolio/output/walkforward/wf_*.csv`、`wf_nav.png` | Walk-forward：整段與逐年績效、各決策日權重與預期報酬、觀點與事後檢驗、指標定義、交易紀錄、淨值與圖 |
 | `data/submissions.json` | 問卷結果（`POST/GET /api/submissions`，僅本機、不提交） |
 

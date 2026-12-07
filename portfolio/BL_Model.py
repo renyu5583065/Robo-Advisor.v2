@@ -4,7 +4,7 @@ BL_Model.py
 【功能說明】
 Black–Litterman（BL）投資組合模型實作：
 1. 資料切分：資料起始日 ~ ESTIMATION_END（2024-12-31）為估計期，目前為 2018-01 ~ 2024-12（站在 2024 年底的時間點建模，避免前視偏誤）；
-   之後的資料（2025-01 ~ 2026-11）保留給 BL_Backtest.py 做樣本外回測。
+   之後的資料（2025-01 ~ 2026-11）不參與估計（樣本外回測改由 walk_forward.py 逐年滾動進行）。
 2. 市場均衡先驗：以「策略基準權重」w_mkt 搭配風險趨避係數 δ，反向最佳化得隱含均衡超額報酬
        Π = δ Σ w_mkt
 3. 投資人觀點：以挑選矩陣 P、觀點報酬 Q 表達 3 個觀點（1 個絕對、2 個相對）。
@@ -194,7 +194,7 @@ def allocations_by_type(mu, cov):
 
 
 def build_model(prices=None, delta=DELTA, tau=TAU, conf=None):
-    """建立完整模型（供 BL_Backtest.py 共用）：回傳估計期統計量、BL 結果與 MVO / BL 配置"""
+    """建立完整模型（BL 作業分析與測試共用）：回傳估計期統計量、BL 結果與 MVO / BL 配置"""
     if prices is None:
         prices = load_prices()
     est = prices.loc[:ESTIMATION_END]
