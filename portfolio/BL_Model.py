@@ -79,6 +79,11 @@ def load_prices():
     return pd.read_csv(PRICE_FILE, index_col=0, parse_dates=True)
 
 
+def load_opens():
+    """各標的開盤價（還原價），日期與欄位和 load_prices() 相同；walk-forward 回測的成交價"""
+    return pd.read_csv(paths.OPEN_FILE, index_col=0, parse_dates=True)
+
+
 def estimate_inputs(prices):
     """由價格計算年化歷史平均報酬 μ_hist（MVO 用）與年化共變異數矩陣 Σ"""
     returns = prices.pct_change().dropna()

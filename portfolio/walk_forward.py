@@ -12,7 +12,9 @@ Walk-forward（滾動式）樣本外回測：MPT vs Black–Litterman，逐年�
    下一個決策日之後換成新權重（記為「重新估計」）。最後一段持有到資料最後一天。
 3. 回測引擎（backtest()）、交易成本（costs.py）、績效指標（metrics()、METRIC_DEFS）、交易紀錄都在本檔。
 4. 避免前視偏誤：估計與觀點只用決策日以前的資料；觀點校準樣本的標籤期間也必須在決策日以前結束（purging，見 views.py）；
-   決策用當天收盤價，下一個交易日才開始承擔報酬，估計期與持有期不重疊。
+   決策用當天收盤價，下一個交易日開盤才成交、開始承擔報酬，估計期與持有期不重疊。
+5. 成交慣例：建倉、再平衡、重新估計都以「當日開盤價」（TEJ 還原價）成交，零股整數股，買不到的零頭留成現金（不計息）。
+   盤中零股 09:10 起撮合，下單時已知開盤價，所以用開盤價決定股數不算偷看未來。
 
 比較策略：1/N、策略基準、MPT、BL（只用均衡 Π，不加觀點）、BL（觀點產生器，預設 momentum）。
 
@@ -94,12 +96,12 @@ def trade_to_target(shares_before, cash_before, weights, prices, codes, multipli
         shares[j] -= 1                                    # 少買 1 股，再算一次
 
 
-def backtest(test_returns, target, prices, cost_multiplier=0.0):
+def backtest(test_returns, target, prices, opens, cost_multiplier=0.0):
     """
     依股數與現金模擬投資組合（零股整數股，現金不計息）：
     - target：固定目標權重（Series），或逐日目標權重（DataFrame，index 與 test_returns 相同；walk-forward 用）
     - 回測首日建倉；每季第一個交易日再平衡；目標權重改變的那天（重新估計）也調倉。
-      成交價為前一日收盤價（決策價），用 trade_to_target() 換成整數股，買不到的錢留成現金，
+      成交價為當日開盤價 opens（決策只用前一日收盤以前的資料），用 trade_to_target() 換成整數股，買不到的錢留成現金，
       現金不夠付成本就少買 1 股
     - 每日淨值 = (Σ 股數 × 當日收盤價 + 現金) ÷ 初始資金（期初 = 1）
     - 單邊換手率 Σ|目標權重 − 調整前權重| / 2，調整前權重 = 各檔市值 ÷ 總資產（含現金）；建倉不算
@@ -108,7 +110,8 @@ def backtest(test_returns, target, prices, cost_multiplier=0.0):
       turnovers：每次再平衡的單邊換手率（list）
       rebalances：再平衡次數
       costs：成本明細（元）
-      events：交易紀錄，每次建倉／再平衡／重新估計一筆，內含逐檔交易 trades（股數為整數）
+      events：交易紀錄，每次建倉／再平衡／重新估計一筆，內含逐檔交易 trades（股數為整數）、
+              交易後現金 cashAfter、交易後各檔持股 holdings（股數、成交價、市值）
     """
     assets = list(test_returns.columns)
     dates = test_returns.index
@@ -120,7 +123,7 @@ def backtest(test_returns, target, prices, cost_multiplier=0.0):
         raise ValueError("目標權重有缺值")
     flags = rebalance_flags(dates).values
     closes = prices[assets].loc[dates].values                    # 每天收盤價：算當天淨值
-    decision_prices = prices[assets].shift(1).loc[dates].values  # 前一日收盤價：成交價
+    exec_prices = opens[assets].loc[dates].values                # 當日開盤價：成交價
 
     stats = {"turnovers": [], "rebalances": 0, "events": [],
              "costs": {"initial": 0.0, "rebalance": 0.0, "fee": 0.0, "tax": 0.0, "spread": 0.0, "total": 0.0}}
@@ -133,7 +136,7 @@ def backtest(test_returns, target, prices, cost_multiplier=0.0):
         changed = i > 0 and not np.allclose(targets[i], targets[i - 1])
         if i == 0 or flags[i] or changed:
             kind = "建倉" if i == 0 else ("重新估計" if changed else "再平衡")
-            p = decision_prices[i]
+            p = exec_prices[i]
             total_before = cash + (shares * p).sum()          # 調整前總資產
             w_before = shares * p / total_before  # 調整前各檔權重
             turnover = None
@@ -158,6 +161,10 @@ def backtest(test_returns, target, prices, cost_multiplier=0.0):
                     "shares": int(abs(new_shares - shares)[idx[it["code"]]]),
                     "fee": it["fee"], "tax": it["tax"], "spread": it["spread"], "total": it["total"],
                 } for it in items],
+                "cashAfter": new_cash,                                          # 交易後現金
+                "holdings": [{"code": a, "shares": int(new_shares[j]), "price": float(p[j]),
+                              "value": float(new_shares[j] * p[j])}             # 交易後市值
+                             for j, a in enumerate(assets)],
             })
             shares, cash = new_shares, new_cash               # 交易完成，換成新的持股和現金
         nav.append((cash + (shares * closes[i]).sum()) / costs.CAPITAL)   # 當天收盤後的淨值（期初 = 1）
@@ -222,7 +229,7 @@ def metric_basis(test_returns):
         "mar": MAR,
         "capital": costs.CAPITAL,
         "rebalances": int(rebalance_flags(test_returns.index).sum()),
-        "rebalanceRule": "每季第一個交易日調回目標權重",
+        "rebalanceRule": "每季第一個交易日以開盤價調回目標權重",
         "annualized": n / TRADING_DAYS >= 1,
     }
 
@@ -256,7 +263,7 @@ def trade_log_rows(name, events):
             rows.append({
                 "策略": name, "日期": e["date"], "類型": e["type"], "標的": t["code"], "買賣": t["side"],
                 "交易前權重": round(t["weightBefore"], 6), "目標權重": round(t["weightTarget"], 6),
-                "交易金額(元)": round(t["amount"]), "決策價(前一日收盤、還原價)": t["price"],
+                "交易金額(元)": round(t["amount"]), "成交價(當日開盤、還原價)": t["price"],
                 "股數": t["shares"],
                 "手續費(元)": round(t["fee"], 2), "證交稅(元)": round(t["tax"], 2),
                 "價差成本(元)": round(t["spread"], 2), "成本合計(元)": round(t["total"], 2),
@@ -266,6 +273,20 @@ def trade_log_rows(name, events):
     return rows
 
 
+def holdings_rows(name, events):
+    """每次交易後的持股與現金明細（CSV 用）：每檔一列，最後加一列現金；市值合計 + 現金 = 交易後淨值"""
+    rows = []
+    for e in events:
+        for h in e["holdings"]:
+            rows.append({"策略": name, "日期": e["date"], "類型": e["type"], "標的": h["code"],
+                         "股數": h["shares"], "成交價(當日開盤、還原價)": h["price"],
+                         "市值(元)": round(h["value"]),
+                         "權重": round(h["value"] / e["navAfter"], 6)})
+        rows.append({"策略": name, "日期": e["date"], "類型": e["type"], "標的": "現金",
+                     "股數": "", "成交價(當日開盤、還原價)": "",
+                     "市值(元)": round(e["cashAfter"]),
+                     "權重": round(e["cashAfter"] / e["navAfter"], 6)})
+    return rows
 
 
 def decision_dates(prices, first_year):
@@ -385,14 +406,15 @@ def run(score=55, view_provider="momentum", first_year=FIRST_DECISION, prices=No
     """執行 walk-forward；回傳各策略淨值、統計與每個決策日的計畫（供網頁或其他腳本使用）"""
     if prices is None:
         prices = blm.load_prices()
+    opens = blm.load_opens()
     plans = [estimate_at(prices, d, score, view_provider) for d in decision_dates(prices, first_year)]
     test_returns = prices.loc[plans[0]["as_of"]:].pct_change().dropna()
     results = {}
     for name in plans[0]["weights"]:
         schedule = target_schedule(test_returns.index, plans, name)
-        gross, g = backtest(test_returns, schedule, prices)
-        net, n = backtest(test_returns, schedule, prices, cost_multiplier=1.0)
-        net2, _ = backtest(test_returns, schedule, prices, cost_multiplier=2.0)
+        gross, g = backtest(test_returns, schedule, prices, opens)
+        net, n = backtest(test_returns, schedule, prices, opens, cost_multiplier=1.0)
+        net2, _ = backtest(test_returns, schedule, prices, opens, cost_multiplier=2.0)
         results[name] = {"gross": gross, "net": net, "grossStats": g, "netStats": n,
                          "net2AnnualizedReturn": metrics(net2)["Annualized Return"]}
     return {"prices": prices, "plans": plans, "testReturns": test_returns, "results": results}
@@ -428,7 +450,7 @@ def backtest_summary(nav, turnovers):
 
 
 def trade_log(events):
-    """交易紀錄：每次建倉／再平衡／重新估計一筆，金額四捨五入到元、成本到角"""
+    """交易紀錄：每次建倉／再平衡／重新估計一筆（含交易後現金與持股），金額四捨五入到元、成本到角"""
     r = lambda x, d=0: round(float(x), d)
     return [{
         "date": e["date"], "type": e["type"], "turnover": e["turnover"],
@@ -439,6 +461,9 @@ def trade_log(events):
             "amount": r(t["amount"]), "price": r(t["price"], 4), "shares": int(t["shares"]),
             "fee": r(t["fee"], 2), "tax": r(t["tax"], 2), "spread": r(t["spread"], 2), "total": r(t["total"], 2),
         } for t in e["trades"]],
+        "cashAfter": r(e["cashAfter"], 2),
+        "holdings": [{"code": h["code"], "shares": h["shares"], "price": r(h["price"], 4), "value": r(h["value"])}
+                     for h in e["holdings"]],
     } for e in events]
 
 
@@ -451,7 +476,7 @@ def web_result(wf, score, view_provider):
     plans, test_returns, results, prices = wf["plans"], wf["testReturns"], wf["results"], wf["prices"]
     names = {key: name or f"BL ({view_provider} views)" for key, name in WEB_STRATEGIES}
     basis = metric_basis(test_returns)
-    basis["rebalanceRule"] = "每年底重新估計（擴張視窗），每季第一個交易日調回目標權重"
+    basis["rebalanceRule"] = "每年底重新估計（擴張視窗），隔天開盤成交；每季第一個交易日以開盤價調回目標權重"
 
     strategies = {}
     for key, name in names.items():
@@ -571,13 +596,15 @@ def main():
         print(outcomes[["Decision Date", "View", "Q", "Confidence", "Realized", "Direction Correct"]]
               .round(3).to_string(index=False))
     basis = metric_basis(test_returns)
-    basis["rebalanceRule"] = "每年底重新估計（擴張視窗），每季第一個交易日調回目標權重"
+    basis["rebalanceRule"] = "每年底重新估計（擴張視窗），隔天開盤成交；每季第一個交易日以開盤價調回目標權重"
     defs = metric_definitions(basis)
     period = f"{basis['start']} ~ {basis['end']}（{basis['days']} 個交易日）"
     definitions = pd.DataFrame([{"指標": k, "計算標準與前提假設": v, "資料頻率": basis["frequency"], "期間": period}
                                 for k, v in defs.items()]).set_index("指標")
     trade_log = pd.DataFrame([row for name, r in results.items()
                               for row in trade_log_rows(name, r["netStats"]["events"])])
+    holdings = pd.DataFrame([row for name, r in results.items()
+                             for row in holdings_rows(name, r["netStats"]["events"])])
 
     perf.to_csv(OUT / "wf_performance.csv", encoding="utf-8-sig")
     yearly.to_csv(OUT / "wf_yearly.csv", encoding="utf-8-sig")
@@ -586,11 +613,12 @@ def main():
     outcomes.to_csv(OUT / "wf_views.csv", index=False, encoding="utf-8-sig")
     definitions.to_csv(OUT / "wf_metric_definitions.csv", encoding="utf-8-sig")
     trade_log.to_csv(OUT / "wf_trade_log.csv", index=False, encoding="utf-8-sig")
+    holdings.to_csv(OUT / "wf_holdings.csv", index=False, encoding="utf-8-sig")
     navs = {name: r["net"] for name, r in results.items()}
     pd.DataFrame(navs).to_csv(OUT / "wf_nav.csv", encoding="utf-8-sig")
     plot_nav(OUT / "wf_nav.png", navs, plans)
     print("\n[檔案輸出] output/walkforward/：wf_performance.csv、wf_yearly.csv、wf_weights.csv、wf_expected_returns.csv、"
-          "wf_views.csv、wf_metric_definitions.csv、wf_trade_log.csv、wf_nav.csv、wf_nav.png")
+          "wf_views.csv、wf_metric_definitions.csv、wf_trade_log.csv、wf_holdings.csv、wf_nav.csv、wf_nav.png")
 
     if args.show:
         import matplotlib.pyplot as plt

@@ -17,6 +17,7 @@ HERE = Path(__file__).resolve().parent
 RAW_DIR = HERE / "data" / "raw"
 PROCESSED_DIR = HERE / "data" / "processed"
 PRICE_FILE = PROCESSED_DIR / "clean_prices.csv"
+OPEN_FILE = PROCESSED_DIR / "clean_open.csv"     # 開盤價（回測成交價）
 
 OUTPUT_ANALYSIS = HERE / "output" / "analysis"
 OUTPUT_MPT = HERE / "output" / "mpt"

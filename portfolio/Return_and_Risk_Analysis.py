@@ -19,8 +19,8 @@ plt.rcParams["axes.unicode_minus"] = False
 
 
 # Part I. 資料讀取與合併
-def load_and_merge_csvs(folder_path: str) -> pd.DataFrame:
-    """自動尋找資料夾內的所有 CSV 檔，擷取收盤價並合併成一張寬表格"""
+def load_and_merge_csvs(folder_path: str, price_col: str = "收盤價(元)") -> pd.DataFrame:
+    """自動尋找資料夾內的所有 CSV 檔，擷取價格欄位（預設收盤價）並合併成一張寬表格"""
     csv_files = glob.glob(os.path.join(folder_path, "*.csv"))
 
     if not csv_files:
@@ -46,7 +46,7 @@ def load_and_merge_csvs(folder_path: str) -> pd.DataFrame:
 
         # 指定日期和收盤價欄位名稱
         date_col = "年月日"
-        close_col = "收盤價(元)"
+        close_col = price_col          # 預設讀收盤價；傳入 "開盤價(元)" 就讀開盤價
 
         # 整理日期與價格
         df[date_col] = pd.to_datetime(df[date_col], format="%Y%m%d", errors="coerce")#無法識別，轉換成NaT
@@ -173,6 +173,12 @@ def main():
     prices = load_and_merge_csvs(DATA_FOLDER)
     prices = clean_prices(prices)
 
+    # 開盤價：回測的成交價。對齊收盤價清理後的日期與欄位，確保兩張表一一對應
+    opens = load_and_merge_csvs(DATA_FOLDER, "開盤價(元)")
+    opens = opens.reindex(index=prices.index, columns=prices.columns)
+    if opens.isna().any().any():
+        raise ValueError("開盤價有缺值")
+
     years = (prices.index[-1] - prices.index[0]).days / 365.25 #包含閏年平均
     print("\n" + "=" * 50)
     print(f"資產數量：{prices.shape[1]} 檔 -> {list(prices.columns)}")
@@ -220,6 +226,7 @@ def main():
     # 3. 檔案匯出控制（目前預設 False，不產生任何實體檔案）
     if EXPORT_TO_CSV:
         prices.to_csv(f"{OUTPUT_DIR}/clean_prices.csv")
+        opens.to_csv(f"{OUTPUT_DIR}/clean_open.csv")
         returns.to_csv(f"{OUTPUT_DIR}/return_matrix.csv")
         table.to_csv(f"{OUTPUT_DIR}/risk_return_table.csv")
         corr.to_csv(f"{OUTPUT_DIR}/correlation_matrix.csv")
