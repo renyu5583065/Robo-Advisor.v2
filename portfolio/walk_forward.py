@@ -316,7 +316,7 @@ def main():
         perf[name] = row
     perf = pd.DataFrame(perf).T
     print("\n=== 整段績效（Net = 扣交易成本後）===")
-    print(perf.round(4).to_string())
+    print(perf.T.round(4).to_string())
 
     # 2. 逐年績效
     yearly = pd.concat({name: pd.DataFrame(period_stats(r["net"], plans)).T for name, r in results.items()},
