@@ -4,7 +4,7 @@ BL_Model.py
 【功能說明】
 Black–Litterman（BL）投資組合模型實作：
 1. 資料切分：資料起始日 ~ ESTIMATION_END（2024-12-31）為估計期，目前為 2018-01 ~ 2024-12（站在 2024 年底的時間點建模，避免前視偏誤）；
-   之後的資料（2025-01 ~ 2026-11）保留給 BL_Backtest.py 做樣本外回測。
+   之後的資料（2025-01 ~ 2026-11）不參與估計（樣本外回測改由 walk_forward.py 逐年滾動進行）。
 2. 市場均衡先驗：以「策略基準權重」w_mkt 搭配風險趨避係數 δ，反向最佳化得隱含均衡超額報酬
        Π = δ Σ w_mkt
 3. 投資人觀點：以挑選矩陣 P、觀點報酬 Q 表達 3 個觀點（1 個絕對、2 個相對）。
@@ -40,7 +40,7 @@ PRICE_FILE = paths.PRICE_FILE
 OUT = paths.OUTPUT_BL
 
 TRADING_DAYS = rba.TRADING_DAYS   # 252
-RISK_FREE = rba.RISK_FREE         # 2% 無風險利率
+RISK_FREE = rba.RISK_FREE         # 1.7% 無風險利率
 ESTIMATION_END = "2024-12-31"     # 估計期結束日（建模時間點）
 
 DELTA = 2.5    # 市場風險趨避係數 δ（反推均衡報酬用；文獻常用值，敏感度分析另測 1.5 / 4）
@@ -77,6 +77,11 @@ VIEWS = [
 
 def load_prices():
     return pd.read_csv(PRICE_FILE, index_col=0, parse_dates=True)
+
+
+def load_opens():
+    """各標的開盤價（還原價），日期與欄位和 load_prices() 相同；walk-forward 回測的成交價"""
+    return pd.read_csv(paths.OPEN_FILE, index_col=0, parse_dates=True)
 
 
 def estimate_inputs(prices):
@@ -161,9 +166,9 @@ def run_bl(cov, w_mkt, views, assets, delta=DELTA, tau=TAU, conf=None):
 
 # 4. 配置（沿用 MVO 的最佳化引擎）
 
-def max_utility(mu, cov, delta):
+def max_utility(mu, cov, delta, assets, extra_cons=()):
     """
-    效用最大化：max wᵀμ − (δ/2) wᵀΣw，限制 Σw = 1、0 ≤ w ≤ MAX_WEIGHT
+    效用最大化：max wᵀμ − (δ/2) wᵀΣw，限制 Σw = 1、不放空、個股/ETF不超過規定權重
     目標函數為嚴格凹函數 → 解唯一，且隨 δ 連續變化（不會像「目標波動下最大報酬」般跳動）
     """
     m, S = np.asarray(mu, dtype=float), np.asarray(cov, dtype=float)
@@ -172,8 +177,8 @@ def max_utility(mu, cov, delta):
         lambda w: -(w @ m - delta / 2 * w @ S @ w),
         x0=np.full(n, 1 / n),
         jac=lambda w: -(m - delta * S @ w),
-        bounds=[(0, rba.MAX_WEIGHT)] * n,
-        constraints=[{"type": "eq", "fun": lambda w: w.sum() - 1, "jac": lambda w: np.ones(n)}],
+        bounds=rba.weight_bounds(assets),
+        constraints=[{"type": "eq", "fun": lambda w: w.sum() - 1, "jac": lambda w: np.ones(n)}] + list(extra_cons),
         method="SLSQP",
         options={"ftol": 1e-15, "maxiter": 1000},
     )
@@ -183,13 +188,18 @@ def max_utility(mu, cov, delta):
 
 
 def allocations_by_type(mu, cov):
-    """依保守 / 穩健 / 積極三種風險趨避係數 δ_i，以效用最大化求最適配置"""
-    return {k: pd.Series(max_utility(mu.values, cov.values, d), index=mu.index)
-            for k, d in RISK_DELTA.items()}
+    """依保守 / 穩健 / 積極三種風險趨避係數 δ_i，以效用最大化求最適配置；保守型另加股票類上限"""
+    score_of = {t["key"]: t["score"] for t in rba.RISK_TYPES}   # 例：{"conservative": 16.75, ...}
+    out = {}
+    for k, d in RISK_DELTA.items():
+        cons = rba.class_constraints(mu.index, score_of[k])
+        w = max_utility(mu.values, cov.values, d, mu.index, extra_cons=cons)
+        out[k] = pd.Series(w, index=mu.index)
+    return out
 
 
 def build_model(prices=None, delta=DELTA, tau=TAU, conf=None):
-    """建立完整模型（供 BL_Backtest.py 共用）：回傳估計期統計量、BL 結果與 MVO / BL 配置"""
+    """建立完整模型（BL 作業分析與測試共用）：回傳估計期統計量、BL 結果與 MVO / BL 配置"""
     if prices is None:
         prices = load_prices()
     est = prices.loc[:ESTIMATION_END]
@@ -243,9 +253,9 @@ def verify(model):
     checks.append(("Idzorek 法下 μ_BL 與 τ 無關", np.allclose(r_tau["mu_bl"], bl["mu_bl"], atol=1e-10)))
 
     # (6) 配置符合限制條件
-    ok = all(abs(w.sum() - 1) < 1e-8 and (w >= -1e-9).all() and (w <= rba.MAX_WEIGHT + 1e-9).all()
+    ok = all(abs(w.sum() - 1) < 1e-8 and (w >= -1e-9).all() and rba.within_bounds(w, model["assets"])
              for d in (model["mvo"], model["bl_alloc"]) for w in d.values())
-    checks.append(("配置權重：總和 1、不放空、≤ 40%", ok))
+    checks.append(("配置權重：總和 1、不放空、不超過權重限制", ok))
 
     print("\n=== 模型驗證 ===")
     for name, passed in checks:
@@ -280,13 +290,13 @@ def delta_sensitivity(prices, deltas):
 
 def investor_delta_path(model, deltas):
     """投資人 δ_i 由高到低（越來越積極）時，MVO 與 BL 配置的變化路徑"""
-    cov = model["cov"]
+    cov, assets = model["cov"], model["assets"]
     out = {}
     for name, mu in (("MVO", model["mu_hist"]), ("BL", model["mu_bl"])):
         rows = {}
         for d in deltas:
-            w = max_utility(mu.values, cov.values, d)
-            rows[d] = {**dict(zip(model["assets"], w)), "Volatility": float(np.sqrt(w @ cov.values @ w))}
+            w = max_utility(mu.values, cov.values, d, assets)
+            rows[d] = {**dict(zip(assets, w)), "Volatility": float(np.sqrt(w @ cov.values @ w))}
         out[name] = pd.DataFrame(rows).T
         out[name].index.name = "investor_delta"
     return out
@@ -407,7 +417,7 @@ def main():
     model = build_model()
     est, assets, cov, bl = model["est"], model["assets"], model["cov"], model["bl"]
     print(f"估計期：{est.index[0].date()} ~ {est.index[-1].date()}（{len(est)} 個交易日）")
-    print(f"δ = {DELTA}，τ = {TAU}，無風險利率 = {RISK_FREE:.0%}，單檔上限 = {rba.MAX_WEIGHT:.0%}")
+    print(f"δ = {DELTA}，τ = {TAU}，無風險利率 = {RISK_FREE:.2%}，個股上限 = {rba.STOCK_CAP:.0%}、ETF 上限 = {rba.ETF_CAP:.0%}")
 
     print("\n=== 投資人觀點 ===")
     for k, v in enumerate(VIEWS):

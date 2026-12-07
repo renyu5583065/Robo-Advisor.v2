@@ -1,0 +1,13 @@
+#文字檔一律用LF存放與取出，不再依個人電腦設定轉換
+* text=auto eol=lf
+
+#windows 批次檔需要CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+#TEJ原始資料是UTF-16，不可轉換換行，否則檔案會壞掉
+portfolio/data/raw/*.csv -text
+
+#圖片
+*.png binary
+*.jpg binary

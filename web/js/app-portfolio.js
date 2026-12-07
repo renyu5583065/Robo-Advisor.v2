@@ -206,8 +206,8 @@ RoboAdvisor.portfolioView = (function () {
     const other = applied ? null : result.blWithViews;
     el("viewsWhatIf").textContent = other
       ? "若採用這些觀點，BL 配置會變成：" +
-        other.holdings.map((h) => `${h.name} ${pct(h.weight)}`).join("、") +
-        `（預期報酬 ${pct(other.expectedReturn)}，波動 ${pct(other.volatility)}）。`
+      other.holdings.map((h) => `${h.name} ${pct(h.weight)}`).join("、") +
+      `（預期報酬 ${pct(other.expectedReturn)}，波動 ${pct(other.volatility)}）。`
       : "";
   }
 
@@ -217,8 +217,8 @@ RoboAdvisor.portfolioView = (function () {
       `資料頻率：${b.frequency}報酬`,
       `期間 ${b.start} ~ ${b.end}（${b.days} 個交易日，約 ${b.years.toFixed(2)} 年）`,
       `年化因子 ${b.annualizationFactor}`,
-      `無風險利率 ${pct(b.riskFree, 0)}`,
-      `Sortino MAR ${pct(b.mar, 0)}`,
+      `無風險利率 ${pct(b.riskFree, 2)}`,
+      `Sortino MAR ${pct(b.mar, 2)}`,
       `初始資金 ${money(b.capital)}`,
       `${b.rebalanceRule}（共 ${b.rebalances} 次）`,
       "除特別標示外，皆為扣除交易成本後",
@@ -286,6 +286,7 @@ RoboAdvisor.portfolioView = (function () {
           <span>換手率（單邊）${turnover}</span>
           <span>成本 ${money(e.cost)}</span>
           <span>交易後淨值 ${money(e.navAfter)}</span>
+          <span>現金 ${money(e.cashAfter)}</span>
         </summary>
         <div class="table-scroll">
           <table class="compare-table trade-table">
@@ -293,8 +294,8 @@ RoboAdvisor.portfolioView = (function () {
               <tr>
                 <th scope="col">標的</th><th scope="col">買賣</th>
                 <th scope="col" class="num">交易前權重</th><th scope="col" class="num">目標權重</th>
-                <th scope="col" class="num">交易金額</th><th scope="col" class="num">決策價</th>
-                <th scope="col" class="num">估計股數</th><th scope="col" class="num">手續費</th>
+                <th scope="col" class="num">交易金額</th><th scope="col" class="num">成交價</th>
+                <th scope="col" class="num">股數</th><th scope="col" class="num">手續費</th>
                 <th scope="col" class="num">證交稅</th><th scope="col" class="num">價差</th>
                 <th scope="col" class="num">成本合計</th><th scope="col" class="num">成本率</th>
               </tr>
@@ -340,10 +341,10 @@ RoboAdvisor.portfolioView = (function () {
       (highCost ? `；成本率超過 1% 的有 ${highCost} 筆` : "");
   }
 
-  /** 下載目前模型的交易紀錄 CSV（含 BOM，Excel 開啟中文不會亂碼） */
+  /** 下載目前模型的交易紀錄 CSV */
   function downloadTradesCsv(wf, result, score) {
     const header = ["模型", "日期", "類型", "標的", "名稱", "買賣", "交易前權重", "目標權重", "交易金額(元)",
-      "決策價(前一日收盤、還原價)", "估計股數", "手續費(元)", "證交稅(元)", "價差成本(元)", "成本合計(元)",
+      "成交價(當日開盤、還原價)", "股數", "手續費(元)", "證交稅(元)", "價差成本(元)", "成本合計(元)",
       "成本率", "當次換手率(單邊)", "交易後淨值(元)"];
     const nameOf = (code) => (result.assets.find((a) => a.code === code) || { name: code }).name;
     const label = TRADE_MODELS[tradeModel];
@@ -355,8 +356,14 @@ RoboAdvisor.portfolioView = (function () {
           e.turnover === null ? "" : e.turnover.toFixed(6), e.navAfter]);
       });
     });
+    saveCsv(header, rows,
+      `walkforward_trade_log_${tradeModel}_score${score}_${wf.backtestPeriod[0]}_${wf.backtestPeriod[1]}.csv`);
+  }
+
+  /** 共用：把表格列存成 CSV 並觸發下載（含 BOM，Excel 開啟中文不會亂碼） */
+  function saveCsv(header, rows, filename) {
     const cell = (v) => {
-      const text = String(v);
+      const text = v === null || v === undefined ? "" : String(v);
       return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
     };
     const csv = [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
@@ -364,11 +371,28 @@ RoboAdvisor.portfolioView = (function () {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `walkforward_trade_log_${tradeModel}_score${score}_${wf.backtestPeriod[0]}_${wf.backtestPeriod[1]}.csv`;
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
+  }
+
+  /** 下載目前模型每次交易後的持股與現金明細 CSV：每檔一列，最後一列現金；市值合計 + 現金 = 交易後淨值 */
+  function downloadHoldingsCsv(wf, result, score) {
+    const header = ["模型", "日期", "類型", "標的", "名稱", "股數", "成交價(當日開盤、還原價)", "市值(元)", "權重", "交易後淨值(元)"];
+    const nameOf = (code) => (result.assets.find((a) => a.code === code) || { name: code }).name;
+    const label = TRADE_MODELS[tradeModel];
+    const rows = [];
+    wf.strategies[tradeModel].trades.forEach((e) => {
+      e.holdings.forEach((h) => {
+        rows.push([label, e.date, e.type, h.code, nameOf(h.code), h.shares, h.price, h.value,
+          (h.value / e.navAfter).toFixed(6), e.navAfter]);
+      });
+      rows.push([label, e.date, e.type, "現金", "現金", "", "", e.cashAfter, (e.cashAfter / e.navAfter).toFixed(6), e.navAfter]);
+    });
+    saveCsv(header, rows,
+      `walkforward_holdings_${tradeModel}_score${score}_${wf.backtestPeriod[0]}_${wf.backtestPeriod[1]}.csv`);
   }
 
   /** 頁籤與下載按鈕只綁一次，透過 current 取得最新結果 */
@@ -385,6 +409,8 @@ RoboAdvisor.portfolioView = (function () {
   });
   const csvBtn = el("tradeCsvBtn");
   if (csvBtn) csvBtn.addEventListener("click", () => current.wf && downloadTradesCsv(current.wf, current.result, current.score));
+  const holdingsBtn = el("holdingsCsvBtn");
+  if (holdingsBtn) holdingsBtn.addEventListener("click", () => current.wf && downloadHoldingsCsv(current.wf, current.result, current.score));
 
   // 4-2. Walk-forward 回測（每年底重新估計）
   /** 多欄比較列：在前 compareCount 欄（三個模型）中標出最佳者；def 有值時加「計算標準與前提假設」 */

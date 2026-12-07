@@ -19,6 +19,7 @@ import os
 
 import paths
 import scipy.optimize as solver  # 支援數學規劃與數值最佳化求解器
+import Risk_Based_Allocation as rba
 
 # 1. 讀取價格資料並計算年化統計量
 # 讀取 CSV 檔案，將第 0 欄設為時間索引 (index_col=0)，並解析為日期時間格式 (parse_dates=True)
@@ -132,7 +133,7 @@ for target in efficient_frontier_return_range:
     efficient_frontier_risk_list.append(result.fun)
 
 # 6. 視覺化繪圖與儲存輸出
-risk_free = 0.02 # 設定無風險利率（例如 2% 定存或美國短期國債利率）
+risk_free = rba.RISK_FREE
 
 fig = plt.figure(figsize=(12, 7))
 ax = fig.add_subplot()

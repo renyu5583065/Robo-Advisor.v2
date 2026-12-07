@@ -342,15 +342,17 @@
 
               <h3>交易紀錄</h3>
               <p class="results__description">建倉、每季再平衡與每年重新估計的逐檔買賣（扣成本後，成本 1 倍），點日期展開明細。
-                決策價為前一交易日收盤價（還原價）；<strong>估計股數</strong> = 交易金額 ÷ 決策價，只供參考：
-                還原價和當時實際成交價不同，回測也允許零股與小數股。成本率超過 1% 的列會標示出來，多半是小額交易被最低手續費 20 元吃掉。</p>
+                成交價為<strong>當日開盤價</strong>（年底收盤後決策、隔天開盤成交；還原價，和當時實際成交價不同）；
+                <strong>股數</strong>為零股整數股（1 股為單位），買不到的零頭留成現金（不計息）。
+                「下載持股明細」可取得每次交易後各檔的股數、市值與現金。成本率超過 1% 的列會標示出來，多半是小額交易被最低手續費吃掉。</p>
               <div class="trade-toolbar">
                 <div class="trade-tabs" role="tablist" aria-label="選擇模型">
                   <button type="button" class="trade-tab is-active" role="tab" aria-selected="true" data-model="mpt">MPT</button>
                   <button type="button" class="trade-tab" role="tab" aria-selected="false" data-model="blPrior">BL（只用均衡）</button>
                   <button type="button" class="trade-tab" role="tab" aria-selected="false" data-model="blViews">BL（動能觀點）</button>
                 </div>
-                <button id="tradeCsvBtn" type="button" class="btn btn--ghost btn--small">下載 CSV</button>
+                <button id="tradeCsvBtn" type="button" class="btn btn--ghost btn--small">下載交易紀錄 CSV</button>
+                <button id="holdingsCsvBtn" type="button" class="btn btn--ghost btn--small">下載持股明細 CSV</button>
               </div>
               <p id="tradeSummary" class="trade-summary"></p>
               <div id="tradeLog" class="trade-log"></div>
