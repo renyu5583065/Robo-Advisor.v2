@@ -1,0 +1,15 @@
+# Pyrefly（編輯器的靜態型別檢查）設定
+# 1. search-path：讓 tests/ 的 import costs、broker/ 的 import sj_login 找得到模組
+#    （和 pytest.ini 的 pythonpath 相同；程式執行時 Python 會自動加入程式所在資料夾，但編輯器不會）
+search-path = ["portfolio", "portfolio/broker"]
+
+# 2. 關閉 pandas／matplotlib 常見的「型別推論誤判」。
+#    這些套件的型別很動態（例如 dict 裡混放數字和表格），Pyrefly 猜錯型別就會畫紅線，
+#    但程式實際執行正常；真正的正確性由 pytest 檢查（app/tests/）。
+[errors]
+bad-index = false
+unsupported-operation = false
+bad-argument-type = false
+no-matching-overload = false
+missing-attribute = false
+missing-argument = false
