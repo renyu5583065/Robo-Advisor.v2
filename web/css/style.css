@@ -1013,8 +1013,11 @@ button {
   cursor: pointer;
 }
 
+.trade-tab + .trade-tab { border-left: 1.5px solid var(--border); }
+.trade-tab:hover:not(.is-active) { background: var(--rose-pale); color: var(--text); }
+/* data-model 是 mpt、blPrior、blViews；^="bl" 表示「以 bl 開頭」，兩個 BL 頁籤都會套用 */
 .trade-tab.is-active[data-model="mpt"] { background: var(--model-mpt); color: #fff; }
-.trade-tab.is-active[data-model="bl"] { background: var(--model-bl); color: #fff; }
+.trade-tab.is-active[data-model^="bl"] { background: var(--model-bl); color: #fff; }
 
 .btn--small {
   padding: 7px 14px;

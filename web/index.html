@@ -344,15 +344,15 @@
               <p class="results__description">建倉、每季再平衡與每年重新估計的逐檔買賣（扣成本後，成本 1 倍），點日期展開明細。
                 成交價為<strong>當日開盤價</strong>（年底收盤後決策、隔天開盤成交；還原價，和當時實際成交價不同）；
                 <strong>股數</strong>為零股整數股（1 股為單位），買不到的零頭留成現金（不計息）。
-                「下載持股明細」可取得每次交易後各檔的股數、市值與現金。成本率超過 1% 的列會標示出來，多半是小額交易被最低手續費吃掉。</p>
+                下載的 Excel 檔內含三個模型，各放在一個工作表；「下載持股明細」可取得每次交易後各檔的股數、市值與現金。成本率超過 1% 的列會標示出來，多半是小額交易被最低手續費吃掉。</p>
               <div class="trade-toolbar">
                 <div class="trade-tabs" role="tablist" aria-label="選擇模型">
                   <button type="button" class="trade-tab is-active" role="tab" aria-selected="true" data-model="mpt">MPT</button>
                   <button type="button" class="trade-tab" role="tab" aria-selected="false" data-model="blPrior">BL（只用均衡）</button>
                   <button type="button" class="trade-tab" role="tab" aria-selected="false" data-model="blViews">BL（動能觀點）</button>
                 </div>
-                <button id="tradeCsvBtn" type="button" class="btn btn--ghost btn--small">下載交易紀錄 CSV</button>
-                <button id="holdingsCsvBtn" type="button" class="btn btn--ghost btn--small">下載持股明細 CSV</button>
+                <button id="tradeXlsxBtn" type="button" class="btn btn--ghost btn--small" title="三個模型各一個工作表">下載交易紀錄 Excel</button>
+                <button id="holdingsXlsxBtn" type="button" class="btn btn--ghost btn--small" title="三個模型各一個工作表">下載持股明細 Excel</button>
               </div>
               <p id="tradeSummary" class="trade-summary"></p>
               <div id="tradeLog" class="trade-log"></div>
@@ -385,6 +385,7 @@
   <script src="js/chart.js"></script>
   <script src="js/app-nickname.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/xlsx-writer.js"></script>
   <script src="js/app-portfolio.js"></script>
   <script src="js/app-phase2.js"></script>
 </body>
