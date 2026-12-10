@@ -36,20 +36,71 @@ import paths
 import views as vw
 
 OUT = paths.OUTPUT_WF
-FIRST_DECISION = 2021      # 第一個決策日所在年份（估計期 2018-01 ~ 2021-12，回測 2022 起）
+FIRST_DECISION = 2021      # 第一個決策日所在年份
 RISK_FREE = blm.RISK_FREE
 TRADING_DAYS = rba.TRADING_DAYS
 MAR = RISK_FREE                            # Sortino 的最低可接受報酬（年化，取無風險利率 1.7%）
 FLOOR_EPS = 1e-9                           # to_shares() 捨去前加的極小值，抵銷浮點數誤差（說明見 to_shares）
 
+# 再平衡規則（
+#   calendar      日曆式：每季第一個交易日調回目標
+#   threshold-abs 門檻式（絕對）：任一檔偏離目標超過 ABS_BAND（百分點）就調
+#   threshold-rel 門檻式（相對）：任一檔偏離超過目標的 REL_BAND 倍就調
+#   hybrid        混合式：每季第一個交易日檢查，偏離超過 ABS_BAND 才調
+REBALANCE_RULES = ("calendar", "threshold-abs", "threshold-rel", "hybrid")
+DEFAULT_RULE = "calendar"
+USE_NO_TRADE = False       # run() 不傳 covs = 不開不交易區間；要開時改 True
+ABS_BAND = 0.05            # ±5 個百分點
+REL_BAND = 0.10            # 目標權重的 ±10%（目標 40% → ±4 個百分點；目標 5% → ±0.5 個百分點）
+NO_TRADE_DELTA = blm.DELTA # 不交易區間：風險趨避係數 δ（和 BL 反推均衡報酬用同一個值）
+NO_TRADE_HORIZON = 0.25    # 不交易區間：調回目標的好處算多久（年）；0.25 = 一季，大約到下一次檢查
 
-# 回測引擎與績效指標（2026-12-07 從 BL_Backtest.py 搬過來，內容不變）
-def rebalance_flags(index):
+
+# 回測引擎與績效指標
+def rebalance_flags(index): #index傳入回測期間所有有開盤的交易日
     """每季第一個交易日（回測首日除外）標記為再平衡日"""
-    q = index.to_period("Q")
-    flags = pd.Series(q != np.roll(q, 1), index=index)
-    flags.iloc[0] = False
+    q = index.to_period("Q")  #日期轉季度
+    flags = pd.Series(q != np.roll(q, 1), index=index)  #把整個季度序列往後平移 1 格（最後一筆資料會繞回排到第一格)，逐日比較「今天」跟「昨天」是不是同一個季度。只要不相等（!=），就代表今天剛好跨進了新的一季（也就是該季的第一個交易日），結果為 True；如果跟昨天同一季，結果就是 False
+    flags.iloc[0] = False     #避免初始建倉日被誤盤成需要再平衡                          
     return flags
+'''
+實際資料運作示意表假設回測從 2026-03-30 開始，跨越到 4 月份（清明連假後 04-07 開盤），資料在每一步的變化如下：
+交易日期 (index)/ 轉成季度 (q) /往右錯位一格 (np.roll(q, 1))/比對是否不同 (q != roll) /修正首日後 (flags 最終結果) /意義說明
+2026-03-30      2026Q1          2026Q4 (最後一格繞回)          True (誤判)                 False               測首日（初始建倉，不執行再平衡）
+2026-03-31      2026Q1          2026Q1                        False                       False               仍在 Q1，維持持股不動
+2026-04-01      2026Q2          2026Q1                        True                        True                Q2 第一個交易日！觸發季度再平衡
+2026-04-02      2026Q2          2026Q2                        False                       False               仍在 Q2，維持持股不動
+'''
+
+def should_rebalance(rule, quarter_start, w_now, target):
+    """
+    今天要不要再平衡（不含建倉與重新估計，那兩種一定會檢查）。
+    rule：REBALANCE_RULES 其中一個
+    quarter_start：今天是不是每季第一個交易日
+    w_now：目前各檔權重（用前一天收盤價算，今天開盤前就知道）
+    target：目標權重
+    """
+    drift = np.abs(w_now - target)                 # 每檔偏離目標多少
+    if rule == "calendar":
+        return quarter_start
+    if rule == "threshold-abs":
+        return bool((drift > ABS_BAND).any())  #.any() 只要有一個是True就回傳True
+    if rule == "threshold-rel":
+        return bool((drift > REL_BAND * target).any())
+    if rule == "hybrid":
+        return quarter_start and bool((drift > ABS_BAND).any())
+    raise ValueError(f"未知的再平衡規則：{rule}，可用 {REBALANCE_RULES}")
+
+
+def no_trade_benefit(w_now, target, cov, nav, delta=NO_TRADE_DELTA, horizon=NO_TRADE_HORIZON):
+    """
+    調回目標權重的「風險改善」換算成金額（元）。
+    偏離 d = w_now − target 讓投資組合多了一塊不想要的風險，變異數是 d'Σd（年化）。
+    用均值-變異數效用 U = μ − δ/2 × σ² 衡量，這塊風險每年讓效用少 δ/2 × d'Σd，
+    持續 horizon 年、乘上總資產，就是「不調回去」的損失 = 調回去的好處。
+    """
+    d = w_now - target
+    return float(delta / 2 * d @ cov @ d * horizon * nav)
 
 
 def to_shares(total, weights, prices):
@@ -96,7 +147,7 @@ def trade_to_target(shares_before, cash_before, weights, prices, codes, multipli
         shares[j] -= 1                                    # 少買 1 股，再算一次
 
 
-def backtest(test_returns, target, prices, opens, cost_multiplier=0.0):
+def backtest(test_returns, target, prices, opens, cost_multiplier=0.0, rule=DEFAULT_RULE, covs=None):
     """
     依股數與現金模擬投資組合（零股整數股，現金不計息）：
     - target：固定目標權重（Series），或逐日目標權重（DataFrame，index 與 test_returns 相同；walk-forward 用）
@@ -106,9 +157,14 @@ def backtest(test_returns, target, prices, opens, cost_multiplier=0.0):
     - 每日淨值 = (Σ 股數 × 當日收盤價 + 現金) ÷ 初始資金（期初 = 1）
     - 單邊換手率 Σ|目標權重 − 調整前權重| / 2，調整前權重 = 各檔市值 ÷ 總資產（含現金）；建倉不算
     - cost_multiplier = 0 為費前（成本為 0，但一樣是整數股）
+    - rule：再平衡規則（REBALANCE_RULES，見 should_rebalance()）；重新估計的那天不論規則都會檢查
+    - covs：逐日共變異數（array，形狀 [天數, 資產數, 資產數]）。給了就啟用「不交易區間」
+      要再平衡時先算成本，風險改善（no_trade_benefit）− 成本 < 0 就不交易；建倉與重新估計不受影響
     回傳 (淨值序列, 統計)；統計含：
       turnovers：每次再平衡的單邊換手率（list）
       rebalances：再平衡次數
+      skipped：觸發了但因不交易區間而沒交易的次數
+      drift：每天收盤後的偏離程度 Σ|實際權重 − 目標權重| / 2（list）
       costs：成本明細（元）
       events：交易紀錄，每次建倉／再平衡／重新估計一筆，內含逐檔交易 trades（股數為整數）、
               交易後現金 cashAfter、交易後各檔持股 holdings（股數、成交價、市值）
@@ -121,11 +177,13 @@ def backtest(test_returns, target, prices, opens, cost_multiplier=0.0):
         targets = np.tile(target.reindex(assets).values, (len(dates), 1))
     if np.isnan(targets).any():
         raise ValueError("目標權重有缺值")
+    if rule not in REBALANCE_RULES:
+        raise ValueError(f"未知的再平衡規則：{rule}，可用 {REBALANCE_RULES}")
     flags = rebalance_flags(dates).values
     closes = prices[assets].loc[dates].values                    # 每天收盤價：算當天淨值
     exec_prices = opens[assets].loc[dates].values                # 當日開盤價：成交價
 
-    stats = {"turnovers": [], "rebalances": 0, "events": [],
+    stats = {"turnovers": [], "rebalances": 0, "skipped": 0, "drift": [], "events": [],
              "costs": {"initial": 0.0, "rebalance": 0.0, "fee": 0.0, "tax": 0.0, "spread": 0.0, "total": 0.0}}
     idx = {a: j for j, a in enumerate(assets)}
 
@@ -134,40 +192,62 @@ def backtest(test_returns, target, prices, opens, cost_multiplier=0.0):
     nav = []
     for i in range(len(dates)):
         changed = i > 0 and not np.allclose(targets[i], targets[i - 1])
-        if i == 0 or flags[i] or changed:
+        if i == 0:
+            trigger = True                                    # 建倉
+        else:
+            # 開盤前只知道昨天收盤價，用它算目前權重（決策不偷看今天）
+            value_prev = shares * closes[i - 1]
+            w_prev = value_prev / (cash + value_prev.sum())
+            trigger = changed or should_rebalance(rule, flags[i], w_prev, targets[i])
+        if trigger:
             kind = "建倉" if i == 0 else ("重新估計" if changed else "再平衡")
             p = exec_prices[i]
             total_before = cash + (shares * p).sum()          # 調整前總資產
             w_before = shares * p / total_before  # 調整前各檔權重
-            turnover = None
-            if i > 0:                                         # 建倉不算換手率
-                turnover = float(np.abs(targets[i] - w_before).sum() / 2)
-                stats["turnovers"].append(turnover)
 
             new_shares, new_cash, items = trade_to_target(shares, cash, targets[i], p, assets, cost_multiplier)
-
             cost = sum(it["total"] for it in items)
-            for k in ("fee", "tax", "spread", "total"):
-                stats["costs"][k] += sum(it[k] for it in items)
-            stats["costs"]["initial" if i == 0 else "rebalance"] += cost
-            stats["events"].append({
-                "date": str(dates[i].date()), "type": kind, "turnover": turnover,
-                "navBefore": total_before, "cost": cost, "navAfter": total_before - cost,
-                "trades": [{
-                    "code": it["code"], "side": "買" if it["amount"] > 0 else "賣",
-                    "weightBefore": float(w_before[idx[it["code"]]]),
-                    "weightTarget": float(targets[i][idx[it["code"]]]),
-                    "amount": abs(it["amount"]), "price": it["price"],
-                    "shares": int(abs(new_shares - shares)[idx[it["code"]]]),
-                    "fee": it["fee"], "tax": it["tax"], "spread": it["spread"], "total": it["total"],
-                } for it in items],
-                "cashAfter": new_cash,                                          # 交易後現金
-                "holdings": [{"code": a, "shares": int(new_shares[j]), "price": float(p[j]),
-                              "value": float(new_shares[j] * p[j])}             # 交易後市值
-                             for j, a in enumerate(assets)],
-            })
-            shares, cash = new_shares, new_cash               # 交易完成，換成新的持股和現金
-        nav.append((cash + (shares * closes[i]).sum()) / costs.CAPITAL)   # 當天收盤後的淨值（期初 = 1）
+
+            # 不交易區間：風險改善 − 成本 < 0 就不交易。只管「再平衡」（把漂移拉回目標）；
+            # 建倉、重新估計是模型換了新權重，好處是新的預期報酬，不是降低偏離風險，一律執行。
+            # 比較時一律用 1 倍成本，費前回測（cost_multiplier = 0）才會和扣成本後做一樣的決定
+            blocked = False                                   # 有沒有被不交易區間擋下
+            if kind == "再平衡" and covs is not None:
+                cost_1x = sum(it["total"] for it in costs.trade_cost_items(
+                    (new_shares - shares) * p, p, assets, 1.0))
+                if no_trade_benefit(w_before, targets[i], covs[i], total_before) - cost_1x < 0:
+                    stats["skipped"] += 1
+                    blocked = True
+            if not blocked:                                   # 沒被擋下才真的交易、記錄
+                turnover = None
+                if i > 0:                                         # 建倉不算換手率
+                    turnover = float(np.abs(targets[i] - w_before).sum() / 2)
+                    stats["turnovers"].append(turnover)
+
+                for k in ("fee", "tax", "spread", "total"):
+                    stats["costs"][k] += sum(it[k] for it in items)
+                stats["costs"]["initial" if i == 0 else "rebalance"] += cost
+                stats["events"].append({
+                    "date": str(dates[i].date()), "type": kind, "turnover": turnover,
+                    "navBefore": total_before, "cost": cost, "navAfter": total_before - cost,
+                    "trades": [{
+                        "code": it["code"], "side": "買" if it["amount"] > 0 else "賣",
+                        "weightBefore": float(w_before[idx[it["code"]]]),
+                        "weightTarget": float(targets[i][idx[it["code"]]]),
+                        "amount": abs(it["amount"]), "price": it["price"],
+                        "shares": int(abs(new_shares - shares)[idx[it["code"]]]),
+                        "fee": it["fee"], "tax": it["tax"], "spread": it["spread"], "total": it["total"],
+                    } for it in items],
+                    "cashAfter": new_cash,                                          # 交易後現金
+                    "holdings": [{"code": a, "shares": int(new_shares[j]), "price": float(p[j]),
+                                  "value": float(new_shares[j] * p[j])}             # 交易後市值
+                                 for j, a in enumerate(assets)],
+                })
+                shares, cash = new_shares, new_cash               # 交易完成，換成新的持股和現金
+        value = shares * closes[i]
+        total = cash + value.sum()
+        stats["drift"].append(float(np.abs(value / total - targets[i]).sum() / 2))   # 收盤後偏離目標多少
+        nav.append(total / costs.CAPITAL)                     # 當天收盤後的淨值（期初 = 1）
     stats["rebalances"] = len(stats["turnovers"])
     return pd.Series(nav, index=dates), stats
 
@@ -402,6 +482,16 @@ def plot_nav(path, navs, plans):
     plt.close(fig)
 
 
+def cov_schedule(test_index, plans):
+    """逐日共變異數（不交易區間用）：決策日之後的交易日用該決策日估計的 Σ；形狀 [天數, 資產數, 資產數]"""
+    out = np.empty((len(test_index), len(plans[0]["cov"]), len(plans[0]["cov"])))
+    for k, plan in enumerate(plans):
+        end = plans[k + 1]["as_of"] if k + 1 < len(plans) else test_index[-1]
+        mask = (test_index > plan["as_of"]) & (test_index <= end)
+        out[mask] = plan["cov"].values
+    return out
+
+
 def run(score=55, view_provider="momentum", first_year=FIRST_DECISION, prices=None):
     """執行 walk-forward；回傳各策略淨值、統計與每個決策日的計畫（供網頁或其他腳本使用）"""
     if prices is None:
@@ -410,11 +500,13 @@ def run(score=55, view_provider="momentum", first_year=FIRST_DECISION, prices=No
     plans = [estimate_at(prices, d, score, view_provider) for d in decision_dates(prices, first_year)]
     test_returns = prices.loc[plans[0]["as_of"]:].pct_change().dropna()
     results = {}
+    covs = cov_schedule(test_returns.index, plans) if USE_NO_TRADE else None
+    rb = {"rule": DEFAULT_RULE, "covs": covs}          # 再平衡設定（引擎定版：每季、不開不交易區間）
     for name in plans[0]["weights"]:
         schedule = target_schedule(test_returns.index, plans, name)
-        gross, g = backtest(test_returns, schedule, prices, opens)
-        net, n = backtest(test_returns, schedule, prices, opens, cost_multiplier=1.0)
-        net2, _ = backtest(test_returns, schedule, prices, opens, cost_multiplier=2.0)
+        gross, g = backtest(test_returns, schedule, prices, opens, **rb)
+        net, n = backtest(test_returns, schedule, prices, opens, cost_multiplier=1.0, **rb)
+        net2, _ = backtest(test_returns, schedule, prices, opens, cost_multiplier=2.0, **rb)
         results[name] = {"gross": gross, "net": net, "grossStats": g, "netStats": n,
                          "net2AnnualizedReturn": metrics(net2)["Annualized Return"]}
     return {"prices": prices, "plans": plans, "testReturns": test_returns, "results": results}
