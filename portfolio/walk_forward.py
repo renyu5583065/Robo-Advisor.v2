@@ -504,7 +504,7 @@ def run(score=55, view_provider="momentum", first_year=FIRST_DECISION, prices=No
     rb = {"rule": DEFAULT_RULE, "covs": covs}          # 再平衡設定（引擎定版：每季、不開不交易區間）
     for name in plans[0]["weights"]:
         schedule = target_schedule(test_returns.index, plans, name)
-        gross, g = backtest(test_returns, schedule, prices, opens, **rb)
+        gross, g = backtest(test_returns, schedule, prices, opens, **rb)   #**rb : 把字典拆開當成參數傳進去
         net, n = backtest(test_returns, schedule, prices, opens, cost_multiplier=1.0, **rb)
         net2, _ = backtest(test_returns, schedule, prices, opens, cost_multiplier=2.0, **rb)
         results[name] = {"gross": gross, "net": net, "grossStats": g, "netStats": n,
