@@ -27,6 +27,7 @@ dates = panel.index.get_level_values("date")         # 每一列的日期（每�
 
 # ---- 2. 每一折：訓練 → 預測驗證期 → 算指標 ----
 rows = []                                            # 每一折的結果（字典）收集在這裡
+models = {}                                      # 空字典：key = 驗證年、value = 那一折訓練好的模型
 for fold in folds:
     train = panel[dates.isin(fold["train"])]         # isin：日期在訓練期名單內的列（每天 8 檔都會被選到）
     val = panel[dates.isin(fold["val"])]             # 驗證期的列
@@ -38,7 +39,7 @@ for fold in folds:
     model.fit(train[feats], train["label"])          # fit(X, y)：X = 特徵表、y = 答案
     # predict 回傳 numpy 陣列（沒有 index），包成 Series 並接上驗證期的 (date, asset) index 才能和 label 對齊
     pred = pd.Series(model.predict(val[feats]), index=val.index)
-
+    models[fold["year"]] = model                              # 用驗證年當 key
     m = ml_cv.oos_metrics(val["label"], pred)        # 樣本外指標（字典）
     rows.append({
         "year": fold["year"],                                  # 驗證年
@@ -66,9 +67,10 @@ print(f"Ridge（alpha = {ALPHA}，{len(feats)} 個特徵）每年一折的樣本
 print(result.round(4).to_string())                   # to_string：整張表完整印出（NaN 會印成 NaN）
 
 # ---- 4. 最後一折的係數：看模型最依賴哪些特徵 ----
-ridge = model.named_steps["ridge"]                   # 從 pipeline 取出 Ridge 那一步（名字是類別名小寫）
-coef = pd.Series(ridge.coef_, index=feats).sort_values()   # coef_：每個特徵一個係數（已標準化，可以互相比大小）
-print(f"\n{fold['year']} 折（訓練到 {fold['train'][-1].date()}）的係數，由小到大：")
+last = folds[-1]                                    # 最後一折
+ridge = models[last["year"]].named_steps["ridge"]    # 從字典拿出最後一折的模型，再取出 Ridge 那一步
+coef = pd.Series(ridge.coef_, index=feats).sort_values()   # 每個特徵一個係數，由小到大排
+print(f"\n{last['year']} 折（訓練到 {last['train'][-1].date()}）的係數，由小到大：")
 print(coef.round(4).to_string())
 
 # ---- 5. 存檔 ----

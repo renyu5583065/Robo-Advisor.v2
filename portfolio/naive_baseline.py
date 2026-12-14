@@ -1,11 +1,11 @@
 """
-naive_baseline.py（第 4 課）
+naive_baseline.py
 最笨的預測：每一檔的預測 = 它在「練習期間」label 的平均（不看任何特徵，只記得誰以前比較強）。
 用和 Ridge 一模一樣的 6 折、一樣的打分方式，比較 Ridge 有沒有比這個笨方法好。
 """
 import pandas as pd                                  # 表格處理
 import features as ft                                # 特徵 panel
-import ml_cv                                         # 第 1 課的切折、第 2 課的打分數
+import ml_cv                                         # 切折（yearly_folds）、樣本外指標（oos_metrics）
 import paths                                         # 輸出資料夾位置
 
 # ---- 1. 準備資料（和 ml_ridge.py 完全一樣）----
@@ -29,7 +29,7 @@ for fold in folds:
     # 包成 Series 並接上考試題的 index，才能和 label 對齊
     pred = pd.Series(val_assets.map(asset_mean), index=val.index)
 
-    m = ml_cv.oos_metrics(val["label"], pred)        # 用第 2 課的函式打分數
+    m = ml_cv.oos_metrics(val["label"], pred)        # 樣本外指標（和 Ridge 同一套）
     rows.append({"year": str(fold["year"]),          # str：年份轉文字，等一下才能和 ridge_cv.csv 的 index 對齊
                  "naive_ic": m["ic"],                # 笨方法的 IC
                  "naive_hit": m["hit"]})             # 笨方法的命中率

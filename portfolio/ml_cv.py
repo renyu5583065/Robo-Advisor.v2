@@ -76,26 +76,3 @@ def oos_metrics(y_true, y_pred):
         "mse": ((df["p"] - df["y"]) ** 2).mean(),            # ** 2 是平方
         "mse_zero": (df["y"] ** 2).mean(),                   # 預測全部是 0 時，誤差就是 y 本身
     }
-
-
-# 只有直接執行 python ml_cv.py 時才會跑；被 ml_ridge.py import 時不會跑
-if __name__ == "__main__":
-    import features as ft                              # 只有這裡用到 build_panel，所以在這裡才 import
-    full = ft.build_panel(ft.load_prices())            # 完整 panel（含最後 63 天沒有 label 的列，數交易日要用）
-    for f in yearly_folds(full):              # 每一折（字典）印一行
-        print(f["year"],                                                            # 驗證年
-              "| 訓練", f["train"][0].date(), "~", f["train"][-1].date(),  # 訓練期第一天 ~ 最後一天
-              "| 驗證", f["val"][0].date(), "~", f["val"][-1].date(),               # 驗證期第一天 ~ 最後一天
-              "| 中間空", f["gap"], "個交易日",                                       # purge + embargo
-              "| 訓練天數", len(f["train"]))                                          # len：有幾個交易日
-    # ---- 第 2 課：用 1 天 × 4 檔的假資料試算 oos_metrics ----
-    # MultiIndex.from_product：把兩個清單「每個配每個」組合成兩層 index → (2024-01-02, A)、(2024-01-02, B)…共 4 組
-    idx = pd.MultiIndex.from_product(
-        [pd.to_datetime(["2024-01-02"]), ["A", "B", "C", "D"]],   # 第一層：日期（只有 1 天）；第二層：4 檔
-        names=["date", "asset"])                                  # 兩層的名字，oos_metrics 裡 groupby(level="date") 要用
-    y = pd.Series([0.10, 0.02, -0.04, -0.08], index=idx)          # 真正的答案（label）
-    p = pd.Series([0.03, 0.05, -0.01, -0.02], index=idx)          # 模型的預測
-    print("\n第 2 課試算：", oos_metrics(y, p))   # 印出 5 個分數（字典）
-
-
-
