@@ -5,3 +5,4 @@ scikit-learn>=1.5
 matplotlib>=3.8
 python-dotenv>=1.0
 shioaji>=1.8
+lightgbm>=4.0

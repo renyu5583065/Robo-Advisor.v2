@@ -91,8 +91,9 @@ def training_rows(panel, decision_date, days=LABEL_DAYS):
     return panel[panel.index.get_level_values("date").isin(ok)]
 
 
-def build_panel(prices):
-    """算出所有特徵，疊成長表：index 是 (date, asset)，每欄一個特徵；刪掉還湊不滿視窗的日子"""
+def build_panel(prices, label_days=LABEL_DAYS):
+    """算出所有特徵，疊成長表：index 是 (date, asset)，每欄一個特徵；刪掉還湊不滿視窗的日子
+    label_days：標籤看未來幾個交易日（預設 63；12/13 微調時試 21）"""
     # 字典推導式：對 MOMENTUM_WINDOWS 的每一組 (欄名, 天數) 算一張動能寬表
     # 結果 feats = {"mom_1m": 寬表, "mom_3m": 寬表, ...}
     feats = {name: momentum(prices, d) for name, d in MOMENTUM_WINDOWS.items()}
@@ -108,7 +109,7 @@ def build_panel(prices):
     panel = panel.dropna()            # 先刪掉湊不滿視窗的日子，排名才是 8 檔互比
     panel = add_ranks(panel)                      # 加 8 個 _rank 欄
     panel = add_class_dummies(panel)              # 加 3 個 cls_ 欄
-    label = relative_label(prices).stack()        # 標籤寬表 → 長條 Series
+    label = relative_label(prices, label_days).stack()   # 標籤寬表 → 長條 Series
     label.index.names = ["date", "asset"]         # index 名字要和 panel 一樣才能對齊
     # rename("label")：Series 取名 label，join 後就是欄名
     # join：依 (date, asset) 把 label 接到右邊；預設保留 panel 所有列，對不到的就是 NaN
