@@ -29,7 +29,7 @@ def target_weights(prices):
     as_of = prices.index[-1]                         # TEJ 資料的最後一天
     # ---- 填空 1：呼叫 walk-forward 的 estimate_at，算出這一天的計畫 ----
     # 提示：wf.estimate_at(價格, 決策日, 風險分數, 觀點來源)；觀點來源是字串 "ml"
-    plan = ___
+    plan = wf.estimate_at(prices, as_of, SCORE, "ml")
     print(f"決策日 {as_of:%Y-%m-%d}，ML 觀點：")
     for v in plan["views"]:                          # 印出這次的觀點和信心
         print(f"  {v['label']}（信心 {v['confidence']:.1%}）")
@@ -49,15 +49,14 @@ def make_plan(weights, quotes):
     codes = list(weights.index)                      # 8 檔代號（順序和權重一樣）
     price = quotes.loc[codes].to_numpy()             # 報價排成同樣順序
     # ---- 填空 2：影子組合從「空手」開始，每檔目前都是 0 股 ----
-    # 提示：np.zeros(幾個, int) 會做出一個全部是 0 的整數陣列
-    shares_before = ___
+    shares_before = np.zeros(len(codes), int)
     shares, cash, items = wf.trade_to_target(shares_before, CAPITAL, weights.to_numpy(), price, codes)
     cost = {it["code"]: it["total"] for it in items}  # 代號 → 這筆交易的預估成本（手續費＋稅＋半個價差）
 
     plan = pd.DataFrame({"code": codes, "target_weight": weights.to_numpy(), "price": price, "shares": shares})
     plan["amount"] = plan["shares"] * plan["price"]  # 預計花多少錢
     # ---- 填空 3：實際權重 = 花的錢 ÷ 總資金 ----
-    plan["actual_weight"] = ___
+    plan["actual_weight"] = plan["amount"] / CAPITAL
     plan["diff_pp"] = (plan["actual_weight"] - plan["target_weight"]) * 100   # 差幾個百分點（pp）
     plan["est_cost"] = plan["code"].map(cost).fillna(0.0)   # 沒交易的那檔成本是 0
     plan["action"] = np.where(plan["shares"] > 0, "Buy", "-")   # 有股數才要買
@@ -69,7 +68,7 @@ def check(plan):
     ok = True
     # ---- 填空 4：找出股數超過盤中零股上限的列 ----
     # 提示：plan[條件] 可以篩出符合條件的列；條件是「plan["shares"] 和 ODD_LOT_MAX 比大小」，比較符號要用哪一個？
-    too_many = ___
+    too_many = plan[plan["shares"] > ODD_LOT_MAX] 
     for _, r in too_many.iterrows():
         print(f"！！ {r['code']} 要買 {r['shares']} 股，超過零股上限 {ODD_LOT_MAX}，要拆成整張＋零股")
         ok = False

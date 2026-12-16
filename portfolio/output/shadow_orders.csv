@@ -1,0 +1,8 @@
+﻿date,code,action,order_price,quantity,status,deal_quantity,avg_deal_price,decision_price,order_id,seqno,msg
+2026-12-16,00662,Action.Buy,21.99,779,OrderStatus.Submitted,0,,21.955,0E91A8,0E91A8,
+2026-12-16,0050,Action.Buy,84.75,417,OrderStatus.Submitted,0,,84.57499999999999,0E91A6,0E91A6,
+2026-12-16,00712,Action.Buy,6.68,542,OrderStatus.PartFilled,518,6.68,6.665,0E91AA,0E91AA,
+2026-12-16,00635U,Action.Buy,37.67,222,OrderStatus.Submitted,0,,37.69,0E91A7,0E91A7,
+2026-12-16,2330,Action.Buy,2005.0,5,OrderStatus.Submitted,0,,1997.5,0E91AB,0E91AB,
+2026-12-16,2882,Action.Buy,88.6,97,OrderStatus.Submitted,0,,88.25,0E91AC,0E91AC,
+2026-12-16,00679B,Action.Buy,26.94,628,OrderStatus.Filled,628,26.898789808917197,26.925,0E91A9,0E91A9,
