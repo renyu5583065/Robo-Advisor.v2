@@ -1579,6 +1579,22 @@ body:has(.page--wide:not(.hidden)) .hero__inner {
   display: none;
 }
 
+/* 可收合子區塊清單：只在試驗版主題的寬螢幕左側導覽顯示，橫的分頁列隱藏且不佔排版 */
+.main-tab-group,
+.main-tab-head {
+  display: contents;
+}
+
+.main-tab__toggle,
+.main-tab-sub {
+  display: none;
+}
+
+/* 點選導覽捷徑捲動到標題時，上方預留空間避免被固定分頁列擋住 */
+.section-anchor {
+  scroll-margin-top: 76px;
+}
+
 .main-tab__num {
   display: inline-grid;
   place-items: center;

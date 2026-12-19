@@ -32,10 +32,30 @@
   </header>
 
   <!-- 分頁標籤：五個分頁依專案流程排列，捲動時固定在畫面上方（app-tabs.js 負責切換）。
-       每個分頁附一行說明（.main-tab__desc）：試驗版主題在寬螢幕把這排改成左側「專案流程」導覽時才顯示 -->
+       每個分頁附一行說明（.main-tab__desc）：試驗版主題在寬螢幕把這排改成左側「專案流程」導覽時才顯示；
+       「建議配置」下方附可收合的頁面區塊清單，點選可快速跳到對應標題區塊 -->
   <nav class="main-tabs" role="tablist" aria-label="專案內容">
     <button type="button" class="main-tab" role="tab" data-tab="assess" aria-controls="panel-assess"><span class="main-tab__num">1</span><span class="main-tab__text"><span class="main-tab__label">風險評估</span><span class="main-tab__desc">回答問卷，算出你能承受多少投資風險</span></span></button>
-    <button type="button" class="main-tab" role="tab" data-tab="portfolio" aria-controls="panel-portfolio"><span class="main-tab__num">2</span><span class="main-tab__text"><span class="main-tab__label">建議配置</span><span class="main-tab__desc">依你的風險程度，用兩種方法算出該買哪些、各買多少</span></span></button>
+    <div class="main-tab-group" data-tab-group="portfolio" role="none">
+      <div class="main-tab-head" role="none">
+        <button type="button" class="main-tab" role="tab" data-tab="portfolio" aria-controls="panel-portfolio"><span class="main-tab__num">2</span><span class="main-tab__text"><span class="main-tab__label">建議配置</span><span class="main-tab__desc">依你的風險程度，用兩種方法算出該買哪些、各買多少</span></span></button>
+        <button type="button" class="main-tab__toggle" data-toggle-sub="portfolioSubnav" aria-expanded="false" aria-controls="portfolioSubnav" aria-label="展開或收合建議配置區塊清單" title="展開／收合區塊清單">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div id="portfolioSubnav" class="main-tab-sub is-collapsed">
+        <ul class="main-tab-sub__list" aria-label="建議配置頁面區塊">
+          <li><a class="main-tab-sub__link" href="#portfolio-compare" data-section="portfolio-compare">兩種模型的建議配置</a></li>
+          <li><a class="main-tab-sub__link" href="#portfolio-weights" data-section="portfolio-weights">各標的權重與預期報酬</a></li>
+          <li><a class="main-tab-sub__link" href="#viewsTitle" data-section="viewsTitle">BL 投資觀點</a></li>
+          <li><a class="main-tab-sub__link" href="#portfolio-wf" data-section="portfolio-wf">Walk-forward 回測</a></li>
+          <li><a class="main-tab-sub__link" href="#portfolio-yearly" data-section="portfolio-yearly">各年度報酬</a></li>
+          <li><a class="main-tab-sub__link" href="#portfolio-cost" data-section="portfolio-cost">交易成本</a></li>
+          <li><a class="main-tab-sub__link" href="#portfolio-decisions" data-section="portfolio-decisions">每年的決策：權重與觀點</a></li>
+          <li><a class="main-tab-sub__link" href="#portfolio-trades" data-section="portfolio-trades">交易紀錄</a></li>
+        </ul>
+      </div>
+    </div>
     <button type="button" class="main-tab" role="tab" data-tab="ml" aria-controls="panel-ml"><span class="main-tab__num">3</span><span class="main-tab__text"><span class="main-tab__label">ML 觀點</span><span class="main-tab__desc">用機器學習預測下一季哪些標的表現比較好</span></span></button>
     <button type="button" class="main-tab" role="tab" data-tab="backtest" aria-controls="panel-backtest"><span class="main-tab__num">4</span><span class="main-tab__text"><span class="main-tab__label">回測驗證</span><span class="main-tab__desc">用過去幾年的資料模擬，檢查這套方法是不是真的有用</span></span></button>
     <button type="button" class="main-tab" role="tab" data-tab="shioaji" aria-controls="panel-shioaji"><span class="main-tab__num">5</span><span class="main-tab__text"><span class="main-tab__label">實際下單</span><span class="main-tab__desc">透過券商 API，在模擬帳號裡真的把股票買進來</span></span></button>
@@ -263,7 +283,7 @@
       <p class="card__stage">建議投資組合・MPT vs Black–Litterman</p>
 
       <div id="portfolioBlock" class="results__block">
-        <h2 class="results__title">兩種模型的建議配置</h2>
+        <h2 id="portfolio-compare" class="results__title section-anchor">兩種模型的建議配置</h2>
 
         <!-- 風險類型切換：用三種類型的代表分數（區間中點）重算配置，看不同風險承受度的差別 -->
         <div class="risk-switch" role="group" aria-labelledby="riskSwitchLabel">
@@ -343,7 +363,7 @@
 
           <!-- 每檔標的的權重與預期報酬對照 -->
           <div class="results__breakdown">
-            <h3>各標的權重與預期報酬</h3>
+            <h3 id="portfolio-weights" class="section-anchor">各標的權重與預期報酬</h3>
             <div class="table-scroll">
               <table class="compare-table">
                 <thead>
@@ -363,7 +383,7 @@
 
           <!-- 投資觀點（自動產生） -->
           <div class="results__breakdown">
-            <h3 id="viewsTitle">BL 投資觀點</h3>
+            <h3 id="viewsTitle" class="section-anchor">BL 投資觀點</h3>
             <p id="viewsIntro" class="results__description"></p>
             <ul id="viewList" class="view-list"></ul>
             <p id="viewsWhatIf" class="results__note views-whatif"></p>
@@ -371,7 +391,7 @@
 
           <!-- 歷史驗證：Walk-forward 回測（每年底重新估計） -->
           <div class="results__breakdown wf">
-            <h3>歷史驗證：Walk-forward 回測（每年重新估計）</h3>
+            <h3 id="portfolio-wf" class="section-anchor">歷史驗證：Walk-forward 回測（每年重新估計）</h3>
             <p class="results__description">上面的建議用到最新的資料，無法直接驗證。這裡用<strong>同一套方法</strong>回到過去：
               每年底只用當時以前的資料重新估計（估計期從 2018 年起逐年拉長），隔年照新權重持有、每季再平衡，連續檢驗多年，
               並扣除交易成本。BL 分兩種：只用市場均衡（目前採用），以及加上自動產生的動能觀點（參考）。</p>
@@ -396,7 +416,7 @@
                 </table>
               </div>
 
-              <h3>各年度報酬（扣成本後）</h3>
+              <h3 id="portfolio-yearly" class="section-anchor">各年度報酬（扣成本後）</h3>
               <div class="table-scroll">
                 <table class="compare-table compare-table--metrics">
                   <thead>
@@ -413,7 +433,7 @@
               </div>
               <p id="wfYearlyNote" class="trade-summary"></p>
 
-              <h3>交易成本</h3>
+              <h3 id="portfolio-cost" class="section-anchor">交易成本</h3>
               <div class="table-scroll">
                 <table class="compare-table compare-table--metrics">
                   <thead>
@@ -430,12 +450,12 @@
               </div>
               <p id="costAssumptions" class="results__description cost-assumptions"></p>
 
-              <h3>每年的決策：權重與觀點</h3>
+              <h3 id="portfolio-decisions" class="section-anchor">每年的決策：權重與觀點</h3>
               <p class="results__description">點年份展開：當年用來建模的資料期間、目標波動度、三個模型的權重，
                 以及動能訊號產生的觀點（預期差距 Q、信心）和持有期結束後的實際結果。觀點的信心決定 BL 的不確定性 Ω，信心 0 等於不採用。</p>
               <div id="wfDecisions" class="trade-log"></div>
 
-              <h3>交易紀錄</h3>
+              <h3 id="portfolio-trades" class="section-anchor">交易紀錄</h3>
               <p class="results__description">建倉、每季再平衡與每年重新估計的逐檔買賣（扣成本後，成本 1 倍），點日期展開明細。
                 成交價為<strong>當日開盤價</strong>（年底收盤後決策、隔天開盤成交；還原價，和當時實際成交價不同）；
                 <strong>股數</strong>為零股整數股（1 股為單位），買不到的零頭留成現金（不計息）。

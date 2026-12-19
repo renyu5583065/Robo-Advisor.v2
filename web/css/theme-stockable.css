@@ -282,7 +282,8 @@ main {
   }
 
   /* 兩步之間的直線：從這一步的圓圈下緣連到下一步的圓圈 */
-  .main-tab:not(:last-child)::after {
+  .main-tabs > .main-tab:not(:last-child)::after,
+  .main-tabs > .main-tab-group:not(:last-child)::after {
     content: "";
     position: absolute;
     left: 23px;                         /* 12px 內距＋圓圈半徑 12px，再減一半線寬 */
@@ -290,6 +291,153 @@ main {
     bottom: -12px;
     width: 2px;
     background: var(--border-1);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* 含可收合子區塊清單的步驟群組（建議配置） */
+  .main-tab-group {
+    display: block;
+    position: relative;
+    width: 100%;
+    flex-shrink: 0;
+  }
+
+  .main-tab-head {
+    display: block;
+    position: relative;
+    z-index: 1;
+  }
+
+  .main-tab-head .main-tab {
+    padding-right: 36px;                /* 右側留給收合箭頭按鈕，不和文字重疊 */
+  }
+
+  /* 收合／展開子區塊的箭頭按鈕 */
+  .main-tab__toggle {
+    position: absolute;
+    top: 9px;
+    right: 8px;
+    z-index: 2;
+    display: inline-grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .main-tab__toggle:hover {
+    background: rgb(169 82 76 / 0.12);
+    color: var(--text-1);
+  }
+
+  .main-tab__toggle svg {
+    transition: transform var(--motion-fast) ease-out;
+  }
+
+  .main-tab__toggle[aria-expanded="false"] svg {
+    transform: rotate(-90deg);
+  }
+
+  .main-tab-head:has(.main-tab.is-active) .main-tab__toggle {
+    color: rgb(255 255 255 / 0.88);
+  }
+
+  .main-tab-head:has(.main-tab.is-active) .main-tab__toggle:hover {
+    background: rgb(255 255 255 / 0.18);
+    color: #fff;
+  }
+
+  /* 建議配置的子區塊清單（可收合）：沿左側流程線展開，點選快速跳至對應標題 */
+  .main-tab-sub {
+    display: grid;
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transition: grid-template-rows 180ms ease-out, opacity 150ms ease-out;
+  }
+
+  .main-tab-sub.is-collapsed {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .main-tab-sub__list {
+    list-style: none;
+    margin: 0;
+    padding: 4px 0 6px;
+    overflow: hidden;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .main-tab-sub.is-collapsed .main-tab-sub__list {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .main-tab-sub__list li {
+    position: relative;
+  }
+
+  /* 每個子區塊在左側流程線上的小圓點（中心對齊 left: 24px 的直線） */
+  .main-tab-sub__list li::before {
+    content: "";
+    position: absolute;
+    left: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--surface-1);
+    border: 1.5px solid var(--border-2);
+    z-index: 1;
+    transition: background-color var(--motion-fast) ease-out, border-color var(--motion-fast) ease-out;
+  }
+
+  .main-tab-sub__list li:has(.main-tab-sub__link:hover)::before {
+    border-color: var(--brand-line);
+    background: var(--brand-soft);
+  }
+
+  .main-tab-sub__list li:has(.main-tab-sub__link.is-current)::before {
+    border-color: var(--brand);
+    background: var(--brand);
+  }
+
+  .main-tab-sub__link {
+    display: block;
+    margin-left: 34px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--text-2);
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .main-tab-sub__link:hover {
+    background: var(--surface-3);
+    color: var(--text-1);
+  }
+
+  .main-tab-sub__link.is-current {
+    background: var(--brand-soft);
+    color: var(--brand-ink);
+    font-weight: 700;
   }
 
   .main-tab__text {
@@ -333,6 +481,11 @@ main {
 /* 分頁說明預設不顯示（手機底部分頁列放不下），只有寬螢幕左側導覽顯示 */
 .main-tab__desc {
   display: none;
+}
+
+/* 點選左側區塊捷徑時，捲動位置避開固定頂欄（52px）並留一點呼吸空間 */
+.section-anchor {
+  scroll-margin-top: calc(var(--topnav-h) + 24px);
 }
 
 /* 導覽前面的數字：小一號的等寬數字，不再用色塊圓圈 */
