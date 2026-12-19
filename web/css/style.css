@@ -115,6 +115,15 @@ button {
   margin: 0;
 }
 
+/* 首頁 hero 的「研究成果」入口按鈕 */
+.hero__cta {
+  display: inline-block;
+  margin-top: 20px;
+  background: #fff;
+  color: var(--rose-deep);
+  text-decoration: none;
+}
+
 /* ---------- Page / cards ---------- */
 /* .page 是置中的內容容器（向上蓋住 hero 一小段）；.card 是白色圓角卡片；.hidden 用來切換顯示階段 */
 

@@ -38,13 +38,16 @@ const NICKNAME_MAX = 20;
 const ANALYZE_LIMIT = { max: 10, windowMs: 60_000 }; // 每個 IP 每分鐘最多幾次，避免額度被刷
 
 // 只公開前端會用到的檔案，避免 server/、data/、.git 被讀走
-const PUBLIC_PATHS = [/^\/$/, /^\/index\.html$/, /^\/(css|js|vendor)\/[\w./-]+$/];
+// research.html 與 data/research.json：研究成果頁（靜態檔，由 portfolio/export_web_data.py 產生）；img/：頁面截圖
+const PUBLIC_PATHS = [/^\/$/, /^\/(index|research)\.html$/, /^\/(css|js|vendor|img)\/[\w./-]+$/, /^\/data\/research\.json$/];
 const MIME = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".md": "text/markdown; charset=utf-8",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
 };
 
 // ---- 儲存 ----

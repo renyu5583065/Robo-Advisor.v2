@@ -10,3 +10,6 @@ __pycache__/
 
 .obsidian/
 .claude/
+
+# Shioaji 原始回報含證券帳號，不提交
+portfolio/output/shadow_events.csv

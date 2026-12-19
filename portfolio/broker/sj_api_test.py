@@ -23,7 +23,7 @@ if __name__ == "__main__":
             order_lot=sj.StockOrderLot.Common,  # 整股（1 張）
             account=api.stock_account,          # 用證券帳戶下單
         ))
-        print("委託狀態：", trade.status.status)
+        print("委託狀態：", trade.status)
     finally:
         api.logout()
         print("已登出")
