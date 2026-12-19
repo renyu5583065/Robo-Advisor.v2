@@ -216,7 +216,7 @@ main {
 @media (min-width: 1024px) {
   body {
     display: grid;
-    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-columns: 248px minmax(0, 1fr);   /* 導覽多了每一步的說明，比規格的 220px 寬一點 */
     grid-template-rows: auto 1fr auto;
     grid-template-areas:
       "top  top"
@@ -245,26 +245,74 @@ main {
     overflow-y: auto;
   }
 
-  /* 分組標題（規格：10px 大寫英文） */
+  /* 分組標題：左側導覽同時就是「專案流程」 */
   .main-tabs::before {
-    content: "PROJECT";
-    padding: 6px 12px 4px;
+    content: "專案流程";
+    padding: 6px 12px 6px;
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--text-muted);
   }
 
+  /* 每一步：左邊圓圈數字，右邊名稱＋一行說明；多行所以用圓角卡而不是膠囊 */
   .main-tab {
+    position: relative;
     width: 100%;
+    flex-shrink: 0;
+    align-items: flex-start;
     justify-content: flex-start;
     gap: 10px;
-    padding: 7px 12px;
+    padding: 10px 12px;
     border: 0;
-    border-radius: var(--radius-pill);
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--text-2);
+    border-radius: 14px;
+    text-align: left;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-1);
+  }
+
+  .main-tabs .main-tab__num {            /* 多一層選擇器：要贏過下方共用的 20px 設定 */
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    margin-top: 1px;
+    position: relative;
+    z-index: 1;                         /* 蓋在連接線上面 */
+  }
+
+  /* 兩步之間的直線：從這一步的圓圈下緣連到下一步的圓圈 */
+  .main-tab:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: 23px;                         /* 12px 內距＋圓圈半徑 12px，再減一半線寬 */
+    top: 36px;
+    bottom: -12px;
+    width: 2px;
+    background: var(--border-1);
+  }
+
+  .main-tab__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .main-tab__label {
+    line-height: 24px;                  /* 和圓圈同高，名稱對齊圓圈中心 */
+  }
+
+  .main-tabs .main-tab__desc {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--text-muted);
+  }
+
+  .main-tab.is-active .main-tab__desc {
+    color: #fff;
   }
 
   .main-tab:hover {
@@ -282,6 +330,11 @@ main {
   }
 }
 
+/* 分頁說明預設不顯示（手機底部分頁列放不下），只有寬螢幕左側導覽顯示 */
+.main-tab__desc {
+  display: none;
+}
+
 /* 導覽前面的數字：小一號的等寬數字，不再用色塊圓圈 */
 .main-tab__num {
   width: 20px;
@@ -295,6 +348,41 @@ main {
 .main-tab.is-active .main-tab__num {
   background: rgb(255 255 255 / 0.9);
   color: var(--brand-ink);
+}
+
+/* 頂欄的標題與學號不換行：手機放不下時標題縮小、太長就以「…」截斷，學號完整保留 */
+.hero__title,
+.hero__stage {
+  white-space: nowrap;
+}
+
+.hero__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hero__stage {
+  flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+  .hero__inner,
+  body:has(.page--wide:not(.hidden)) .hero__inner,
+  body:has(.page--split:not(.hidden)) .hero__inner {
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .hero__title {
+    font-size: 14px;
+    gap: 8px;
+  }
+
+  .hero__stage {
+    padding-left: 8px;
+    font-size: 11px;
+  }
 }
 
 /* ---------- 2b. 寬 1024px 以下：底部分頁列 ---------- */
@@ -818,3 +906,17 @@ main {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* ---------- 5. 寬螢幕：專案流程已經在左側導覽，風險評估分頁不再重複顯示 ---------- */
+@media (min-width: 1024px) {
+  #panel-assess .flow {
+    display: none;
+  }
+
+  /* 少了左欄流程圖，步驟條與問卷改成單欄置中 */
+  .page--split {
+    display: block;
+    max-width: 880px;
+  }
+}
+

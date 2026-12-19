@@ -31,13 +31,14 @@
     </div>
   </header>
 
-  <!-- 分頁標籤：五個分頁依專案流程排列，捲動時固定在畫面上方（app-tabs.js 負責切換） -->
+  <!-- 分頁標籤：五個分頁依專案流程排列，捲動時固定在畫面上方（app-tabs.js 負責切換）。
+       每個分頁附一行說明（.main-tab__desc）：試驗版主題在寬螢幕把這排改成左側「專案流程」導覽時才顯示 -->
   <nav class="main-tabs" role="tablist" aria-label="專案內容">
-    <button type="button" class="main-tab" role="tab" data-tab="assess" aria-controls="panel-assess"><span class="main-tab__num">1</span>風險評估</button>
-    <button type="button" class="main-tab" role="tab" data-tab="portfolio" aria-controls="panel-portfolio"><span class="main-tab__num">2</span>建議配置</button>
-    <button type="button" class="main-tab" role="tab" data-tab="ml" aria-controls="panel-ml"><span class="main-tab__num">3</span>ML 觀點</button>
-    <button type="button" class="main-tab" role="tab" data-tab="backtest" aria-controls="panel-backtest"><span class="main-tab__num">4</span>回測驗證</button>
-    <button type="button" class="main-tab" role="tab" data-tab="shioaji" aria-controls="panel-shioaji"><span class="main-tab__num">5</span>實際下單</button>
+    <button type="button" class="main-tab" role="tab" data-tab="assess" aria-controls="panel-assess"><span class="main-tab__num">1</span><span class="main-tab__text"><span class="main-tab__label">風險評估</span><span class="main-tab__desc">回答問卷，算出你能承受多少投資風險</span></span></button>
+    <button type="button" class="main-tab" role="tab" data-tab="portfolio" aria-controls="panel-portfolio"><span class="main-tab__num">2</span><span class="main-tab__text"><span class="main-tab__label">建議配置</span><span class="main-tab__desc">依你的風險程度，用兩種方法算出該買哪些、各買多少</span></span></button>
+    <button type="button" class="main-tab" role="tab" data-tab="ml" aria-controls="panel-ml"><span class="main-tab__num">3</span><span class="main-tab__text"><span class="main-tab__label">ML 觀點</span><span class="main-tab__desc">用機器學習預測下一季哪些標的表現比較好</span></span></button>
+    <button type="button" class="main-tab" role="tab" data-tab="backtest" aria-controls="panel-backtest"><span class="main-tab__num">4</span><span class="main-tab__text"><span class="main-tab__label">回測驗證</span><span class="main-tab__desc">用過去幾年的資料模擬，檢查這套方法是不是真的有用</span></span></button>
+    <button type="button" class="main-tab" role="tab" data-tab="shioaji" aria-controls="panel-shioaji"><span class="main-tab__num">5</span><span class="main-tab__text"><span class="main-tab__label">實際下單</span><span class="main-tab__desc">透過券商 API，在模擬帳號裡真的把股票買進來</span></span></button>
   </nav>
 
   <main>

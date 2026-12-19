@@ -1574,6 +1574,11 @@ body:has(.page--wide:not(.hidden)) .hero__inner {
 }
 
 /* 分頁前面的小圓圈數字：提示五個分頁是依專案流程排序 */
+/* 分頁名稱與說明：橫的分頁列只顯示名稱，說明留給試驗版主題的左側導覽 */
+.main-tab__desc {
+  display: none;
+}
+
 .main-tab__num {
   display: inline-grid;
   place-items: center;
