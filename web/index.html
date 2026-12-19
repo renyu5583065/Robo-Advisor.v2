@@ -33,7 +33,7 @@
 
   <!-- 分頁標籤：五個分頁依專案流程排列，捲動時固定在畫面上方（app-tabs.js 負責切換）。
        每個分頁附一行說明（.main-tab__desc）：試驗版主題在寬螢幕把這排改成左側「專案流程」導覽時才顯示；
-       「建議配置」「ML 觀點」「回測驗證」下方附可收合的頁面區塊清單，點選可快速跳到對應標題區塊（app-tabs.js 依 .main-tab-group 自動處理） -->
+       「建議配置」「ML 觀點」「回測驗證」「實際下單」下方附可收合的頁面區塊清單，點選可快速跳到對應標題區塊（app-tabs.js 依 .main-tab-group 自動處理） -->
   <nav class="main-tabs" role="tablist" aria-label="專案內容">
     <button type="button" class="main-tab" role="tab" data-tab="assess" aria-controls="panel-assess"><span class="main-tab__num">1</span><span class="main-tab__text"><span class="main-tab__label">風險評估</span><span class="main-tab__desc">回答問卷，算出你能承受多少投資風險</span></span></button>
     <div class="main-tab-group" data-tab-group="portfolio" role="none">
@@ -91,7 +91,25 @@
         </ul>
       </div>
     </div>
-    <button type="button" class="main-tab" role="tab" data-tab="shioaji" aria-controls="panel-shioaji"><span class="main-tab__num">5</span><span class="main-tab__text"><span class="main-tab__label">實際下單</span><span class="main-tab__desc">透過券商 API，在模擬帳號裡真的把股票買進來</span></span></button>
+    <div class="main-tab-group" data-tab-group="shioaji" role="none">
+      <div class="main-tab-head" role="none">
+        <button type="button" class="main-tab" role="tab" data-tab="shioaji" aria-controls="panel-shioaji"><span class="main-tab__num">5</span><span class="main-tab__text"><span class="main-tab__label">實際下單</span><span class="main-tab__desc">透過券商 API，在模擬帳號裡真的把股票買進來</span></span></button>
+        <button type="button" class="main-tab__toggle" data-toggle-sub="shioajiSubnav" aria-expanded="false" aria-controls="shioajiSubnav" aria-label="展開或收合實際下單區塊清單" title="展開／收合區塊清單">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div id="shioajiSubnav" class="main-tab-sub is-collapsed">
+        <ul class="main-tab-sub__list" aria-label="實際下單頁面區塊">
+          <li><a class="main-tab-sub__link" href="#sj-overview" data-section="sj-overview">做法與重點數字</a></li>
+          <li><a class="main-tab-sub__link" href="#sj-timeline" data-section="sj-timeline">下單時間軸</a></li>
+          <li><a class="main-tab-sub__link" href="#sj-orders" data-section="sj-orders">委託與成交紀錄</a></li>
+          <li><a class="main-tab-sub__link" href="#sj-weights" data-section="sj-weights">權重與實施差額</a></li>
+          <li><a class="main-tab-sub__link" href="#sj-costs" data-section="sj-costs">每檔的成交與成本</a></li>
+          <li><a class="main-tab-sub__link" href="#sj-spread" data-section="sj-spread">買賣價差：假設 vs 實測</a></li>
+          <li><a class="main-tab-sub__link" href="#sj-findings" data-section="sj-findings">發現</a></li>
+        </ul>
+      </div>
+    </div>
   </nav>
 
   <main>
@@ -719,7 +737,7 @@
   <div id="panel-shioaji" class="tab-panel page page--wide research-page hidden" role="tabpanel" aria-label="實際下單">
     <section id="shioaji" class="card research-card research-card--highlight">
       <p class="card__stage">C・Shioaji 實際下單（影子交易）</p>
-      <h2 class="research-title">把模型配置真的送到市場：10 萬元、盤中零股、永豐模擬帳號</h2>
+      <h2 id="sj-overview" class="research-title section-anchor">把模型配置真的送到市場：10 萬元、盤中零股、永豐模擬帳號</h2>
       <p class="results__description">用永豐金證券的 <strong>Shioaji API</strong> 把 ML 觀點的 BL 配置換成零股整數股數，
         送出盤中零股限價委託，再用成交回報算出實際持倉和執行成本。委託在永豐的交易終端（Shioaji Pro）也看得到。</p>
 
@@ -729,7 +747,7 @@
         <div class="kpi"><span class="kpi__label">實施差額</span><strong class="kpi__value" id="kpiIS">—</strong><span class="kpi__sub">成交價 vs 決策價，扣掉的報酬</span></div>
       </div>
 
-      <ol class="timeline">
+      <ol id="sj-timeline" class="timeline section-anchor">
         <li><span class="timeline__date">12/15</span><strong>量測價差</strong>
           用快照與零股五檔量測 8 檔的買賣價差，排程每天 10:00／11:00／13:00 自動累積</li>
         <li><span class="timeline__date">12/16</span><strong>產生下單清單</strong>
@@ -744,7 +762,7 @@
           目標 vs 實際持倉、實施差額拆解</li>
       </ol>
 
-      <h3>委託與成交紀錄</h3>
+      <h3 id="sj-orders" class="section-anchor">委託與成交紀錄</h3>
       <div class="table-scroll">
         <table class="compare-table research-table">
           <thead>
@@ -771,7 +789,7 @@
 
       <div class="research-grid">
         <div>
-          <h3>目標權重 vs 實際權重</h3>
+          <h3 id="sj-weights" class="section-anchor">目標權重 vs 實際權重</h3>
           <div class="chart-box"><canvas id="weightChart" role="img" aria-label="各檔目標與實際權重"></canvas></div>
         </div>
         <div>
@@ -783,7 +801,7 @@
         </div>
       </div>
 
-      <h3>每檔的成交與成本</h3>
+      <h3 id="sj-costs" class="section-anchor">每檔的成交與成本</h3>
       <div class="table-scroll">
         <table class="compare-table research-table">
           <thead>
@@ -802,7 +820,7 @@
         </table>
       </div>
 
-      <h3>買賣價差：回測假設 vs 實際量測</h3>
+      <h3 id="sj-spread" class="section-anchor">買賣價差：回測假設 vs 實際量測</h3>
       <p class="results__description">回測假設每次交易付出半個價差、價差 = 1 個升降單位（tick）。下表是盤中實際量測的平均值
         （<span id="spreadDays"></span>），格數大於 1 的代表回測低估了成本。</p>
       <div class="table-scroll">
@@ -822,7 +840,7 @@
         </table>
       </div>
 
-      <h3>發現</h3>
+      <h3 id="sj-findings" class="section-anchor">發現</h3>
       <div class="finding-row finding-row--2">
         <div class="finding"><strong>成本幾乎都來自「第一天沒買到」</strong>12/16 限價掛在當下賣價，遇到上漲日只成交 2 檔；
           隔天補單時 0050 已從 84.75 漲到 89.55。對小額零股投資人，<em>有沒有成交</em>比價差大小重要得多。</div>

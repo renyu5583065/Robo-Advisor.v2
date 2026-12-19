@@ -5,7 +5,7 @@
  * 1. 分頁標籤：頁首下方五個分頁（風險評估、建議配置、ML 觀點、回測驗證、實際下單），一次只顯示一個分頁。
  *    - 網址的 #hash 會跟著分頁改變（例如 #ml），重新整理或直接分享網址都會停在同一個分頁。
  *    - 頁首的重點數字與頁面內的 <a href="#..."> 連結，點了也會切到對應分頁。
- *    - 子清單：左側專案流程裡「建議配置」「ML 觀點」「回測驗證」底下可收合的標題清單，點了跳到該段落，捲動時亮起目前段落。
+ *    - 子清單：左側專案流程裡「建議配置」「ML 觀點」「回測驗證」「實際下單」底下可收合的標題清單，點了跳到該段落，捲動時亮起目前段落。
  *      要幫其他分頁加子清單，只要在 index.html 照同樣結構加一組 .main-tab-group，並在標題加上 id 與 section-anchor。
  * 2. 步驟條：在「風險評估」分頁裡，標示目前在暱稱、風險問卷、行為問卷、評估結果哪一步。
  *    - 不用改原本的問卷程式：用 MutationObserver 監看四個區塊的 hidden class，哪一個顯示就是目前步驟。
@@ -73,8 +73,12 @@
     });
   }
 
+  let scrollSpyUnlockTimer = null;
   function lockScrollSpy(ms) {
     scrollSpyLockedUntil = Date.now() + ms;
+    // 暫停結束時再算一次：平滑捲動停下來之後不一定還有 scroll 事件，不補算的話亮起的項目可能停在舊的
+    clearTimeout(scrollSpyUnlockTimer);
+    scrollSpyUnlockTimer = setTimeout(updateScrollSpy, ms + 50);
   }
 
   /** 跳轉到指定標題區塊（會先切到它所屬的分頁）；若區塊還在計算（例如建議配置的回測），先記住、載入後自動捲過去 */
