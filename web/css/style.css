@@ -1259,15 +1259,16 @@ button {
 /* ---------- 建議投資組合頁：寬版版面 ---------- */
 /* 最後一頁資料多（圓環圖、對照表、觀點、回測走勢圖、多張績效表、交易紀錄），
    顯示這一頁時把內容容器從 720px 放寬到螢幕寬度的 92%（最寬 1440px），並放大圖表與表格字級，讓資料攤開、好閱讀。
-   用 :has() 判斷這一頁是否顯示，其他頁面維持原本 720px 的閱讀寬度。 */
-.page:has(#portfolioPage:not(.hidden)),
-body:has(#portfolioPage:not(.hidden)) .hero__inner {
+   建議配置與研究成果三個分頁都加上 .page--wide；顯示寬版分頁時，頁首也一起放寬，標題才會和內容對齊。
+   「風險評估」分頁維持原本 720px 的閱讀寬度。 */
+.page--wide,
+body:has(.page--wide:not(.hidden)) .hero__inner {
   max-width: min(1440px, 92vw);
 }
 
 /* 文字隨視窗寬度縮放：這一頁的字級都以 rem 為單位，所以調整根字級即可整頁一起變大／變小。
    手機維持 16px，寬螢幕逐步放大，最大 20px（約 1700px 寬以上）。 */
-html:has(#portfolioPage:not(.hidden)) {
+html:has(#panel-portfolio:not(.hidden)) {
   font-size: clamp(16px, 0.6rem + 0.6vw, 20px);
 }
 
@@ -1373,5 +1374,291 @@ html:has(#portfolioPage:not(.hidden)) {
 
   #portfolioPage .compare-table--defs-inline .metric-def-toggle {
     max-width: 36vw;
+  }
+}
+
+/* ---------- 10. 分頁標籤與步驟條 ---------- */
+/* 分頁標籤：頁首下方一排五個分頁，捲動時固定在畫面最上方（app-tabs.js 負責切換） */
+.main-tabs {
+  position: sticky;                     /* 捲動時黏在畫面上方 */
+  top: 0;
+  z-index: 20;                          /* 蓋在圖表與表格上面 */
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 12px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(6px);           /* 後面的內容捲過去時稍微模糊 */
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;                     /* 手機放不下時可以左右滑 */
+}
+
+.main-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;                       /* 不要被擠扁，放不下就讓外層捲動 */
+  padding: 14px 18px 12px;
+  border: 0;
+  border-bottom: 3px solid transparent; /* 選取時這條底線變成玫瑰紅 */
+  background: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.98rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.main-tab:hover {
+  color: var(--text);
+}
+
+.main-tab.is-active {
+  color: var(--rose-deep);
+  border-bottom-color: var(--rose-deep);
+}
+
+/* 分頁前面的小圓圈數字：提示五個分頁是依專案流程排序 */
+.main-tab__num {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 0.78rem;
+  background: var(--rose-pale);
+  color: var(--rose-deep);
+}
+
+.main-tab.is-active .main-tab__num {
+  background: var(--rose-deep);
+  color: #fff;
+}
+
+/* 分頁內容：原本 .page 往上蓋住頁首 28px，中間多了分頁列，改成往下留空 */
+.tab-panel.page {
+  margin-top: 28px;
+}
+
+/* 步驟條：風險評估分頁最上方，四個圓點用線連起來 */
+.stepper {
+  list-style: none;
+  display: flex;
+  margin: 0 0 20px;
+  padding: 0;
+}
+
+.stepper__item {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+/* 兩個步驟之間的連接線：畫在每一步（第一步除外）的左半邊 */
+.stepper__item + .stepper__item::before {
+  content: "";
+  position: absolute;
+  top: 15px;                            /* 對齊圓點的垂直中心（圓點高 30px） */
+  right: calc(50% + 20px);
+  left: calc(-50% + 20px);
+  height: 2px;
+  background: var(--border);
+}
+
+.stepper__dot {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: #fff;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+/* 目前步驟：玫瑰紅實心圓、文字加粗 */
+.stepper__item.is-current {
+  color: var(--rose-deep);
+  font-weight: 700;
+}
+
+.stepper__item.is-current .stepper__dot {
+  background: var(--rose-deep);
+  border-color: var(--rose-deep);
+  color: #fff;
+}
+
+/* 已完成：青綠色打勾，前面的連接線也變青綠 */
+.stepper__item.is-done {
+  color: var(--teal-dark);
+}
+
+.stepper__item.is-done .stepper__dot {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: transparent;                   /* 藏起數字，改顯示下面的 ✓ */
+  position: relative;
+}
+
+.stepper__item.is-done .stepper__dot::after {
+  content: "✓";
+  position: absolute;
+  color: #fff;
+}
+
+.stepper__item.is-done + .stepper__item::before,
+.stepper__item.is-current::before {
+  background: var(--teal);
+}
+
+@media (max-width: 560px) {
+  .main-tabs {
+    justify-content: flex-start;        /* 手機靠左排，才滑得到最後一個分頁 */
+  }
+
+  .main-tab {
+    padding: 12px 12px 10px;
+    font-size: 0.9rem;
+  }
+
+  .stepper__item {
+    font-size: 0.78rem;
+  }
+}
+
+/* ---------- 11. 風險評估分頁：左欄專案流程圖 ---------- */
+/* 左欄流程圖、右欄問卷；頁首寬度跟著放寬，標題才會和內容左邊對齊 */
+.page--split,
+body:has(.page--split:not(.hidden)) .hero__inner {
+  max-width: 1080px;
+}
+
+.page--split {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr); /* 左欄固定 250px，右欄吃剩下的寬度 */
+  gap: 32px;
+  align-items: start;
+}
+
+.flow {
+  position: sticky;                     /* 往下捲時流程圖跟著，停在分頁列下方 */
+  top: 72px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px 18px;
+}
+
+.flow__title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  color: var(--rose-deep);
+  margin: 0 0 12px;
+}
+
+.flow__list {
+  list-style: none;
+  counter-reset: flow;                  /* 用 CSS 計數器自動編號 1～6 */
+  margin: 0;
+  padding: 0;
+}
+
+.flow__item {
+  counter-increment: flow;
+  position: relative;
+  padding: 0 0 16px 40px;               /* 左邊留位置給圓圈數字 */
+}
+
+/* 圓圈數字 */
+.flow__item::before {
+  content: counter(flow);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--rose-pale);
+  color: var(--rose-deep);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.8rem;
+}
+
+/* 兩步之間的直線（最後一步不畫） */
+.flow__item:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: 30px;
+  bottom: 4px;
+  width: 2px;
+  background: var(--border);
+}
+
+.flow__item a {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+
+.flow__item a:hover strong {
+  color: var(--rose-deep);
+  text-decoration: underline;
+}
+
+.flow__item strong {
+  display: block;
+  font-size: 0.95rem;
+  line-height: 26px;                    /* 和圓圈同高，標題對齊圓圈中心 */
+}
+
+.flow__item span {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* 目前所在的步驟（風險評估）：圓圈實心、標題玫瑰紅 */
+.flow__item.is-here::before {
+  background: var(--rose-deep);
+  color: #fff;
+}
+
+.flow__item.is-here strong {
+  color: var(--rose-deep);
+}
+
+/* 窄螢幕：流程圖移到問卷上方，改成兩欄排列，不黏住 */
+@media (max-width: 900px) {
+  .page--split {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    max-width: 720px;
+  }
+
+  .flow {
+    position: static;
+  }
+
+  .flow__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+  }
+
+  .flow__item:not(:last-child)::after {
+    display: none;                      /* 兩欄時直線會連錯，拿掉 */
   }
 }

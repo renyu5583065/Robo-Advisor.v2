@@ -238,7 +238,7 @@
     RoboAdvisor.phase2.reset(); // 清空第二階段狀態
 
     resultsEl.classList.add("hidden");
-    document.getElementById("portfolioPage").classList.add("hidden");
+    RoboAdvisor.tabs.select("assess"); // 「重新測驗」按鈕在建議配置分頁，先切回風險評估分頁
     renderQuestion(0);
     RoboAdvisor.nickname.show(); // 呼叫暱稱模組重新顯示輸入步驟
   }

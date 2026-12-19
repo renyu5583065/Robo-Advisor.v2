@@ -1,102 +1,57 @@
 /*
  * research.css
- * 研究成果頁（research.html）專用樣式；共用的色彩、卡片、表格沿用 style.css。
- *   1. 寬版版面與頁首重點數字
- *   2. 區塊導覽
+ * 研究成果三個分頁（ML 觀點、回測驗證、實際下單）與頁首重點數字的樣式；共用的色彩、卡片、表格沿用 style.css。
+ *   1. 頁首重點數字
+ *   2. 研究成果分頁
  *   3. 卡片內排版（流程、兩欄／三欄、圖表框）
  *   4. 發現卡片、限制、時間軸、狀態標籤
  */
 
-/* ---------- 1. 寬版版面與頁首重點數字 ---------- */
-.research .hero__inner,
-.research-page {
-  max-width: min(1200px, 94vw);
-}
-
-.hero__back {
-  color: #fff;
-  text-decoration: none;
-  opacity: 0.85;
-}
-
-.hero__back:hover {
-  opacity: 1;
-  text-decoration: underline;
-}
-
-/* 四個重點數字：寬螢幕一排四個，手機兩兩一排 */
+/* ---------- 1. 重點數字 ---------- */
+/* 每個研究分頁的標題下方放兩個重點數字，並排；手機改成一欄 */
 .kpi-row {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
-  margin: 28px 0 0;
+  margin: 0 0 20px;
 }
 
 .kpi {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  display: flex;
+  flex-direction: column;
+  background: var(--rose-pale);
   border-radius: var(--radius-md);
-  padding: 14px 16px;
+  padding: 14px 18px;
 }
 
-.kpi dt {
-  font-size: 0.82rem;
-  opacity: 0.9;
+.kpi__label {
+  font-size: 0.85rem;
+  color: var(--muted);
 }
 
-.kpi dd {
+.kpi__value {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 1.9rem;
+  font-size: 2rem;
+  line-height: 1.2;
+  color: var(--rose-deep);
   margin: 2px 0;
 }
 
-.kpi p {
-  font-size: 0.78rem;
-  opacity: 0.85;
-  margin: 0;
+.kpi__sub {
+  font-size: 0.8rem;
+  color: var(--muted);
 }
 
-/* ---------- 2. 區塊導覽（捲動時固定在上方） ---------- */
-.section-nav {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 10px 16px;
-  background: rgba(253, 241, 244, 0.95);
-  backdrop-filter: blur(6px);
-  border-bottom: 1px solid var(--border);
-}
-
-.section-nav a {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 0.9rem;
-  color: var(--rose-deep);
-  text-decoration: none;
-  padding: 6px 14px;
-  border-radius: 999px;
-  border: 1.5px solid var(--border);
-  background: #fff;
-}
-
-.section-nav a:hover {
-  border-color: var(--rose);
+/* ---------- 2. 研究成果分頁 ---------- */
+.research-page .portfolio-status {
+  margin-bottom: 16px;
 }
 
 /* ---------- 3. 卡片內排版 ---------- */
-.research-page {
-  margin-top: 24px;
-}
-
 .research-card {
   margin-bottom: 28px;
   padding: clamp(22px, 3vw, 40px);
-  scroll-margin-top: 64px;           /* 點導覽跳過來時，不要被固定的導覽列蓋住 */
 }
 
 .research-card--highlight {

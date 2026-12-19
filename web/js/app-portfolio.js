@@ -689,23 +689,22 @@ RoboAdvisor.portfolioView = (function () {
     renderViews(result);
     save(score, result);
     loadWalkForward(score, result);
+    renderedScore = score; // 記住這次畫的是哪個分數，切回這個分頁時不用重算
   }
 
-  // 7. 頁面切換：評估結果頁 ↔ 建議投資組合頁
-  function show(pageId) {
-    const results = el("results");
-    const page = el("portfolioPage");
-    // 一次只顯示一頁：暱稱與兩階段問卷一律隱藏，模型結果頁只會出現在流程最後
-    ["nicknameStep", "wizard", "wizard2"].forEach((id) => el(id) && el(id).classList.add("hidden"));
-    results.classList.toggle("hidden", pageId !== "results");
-    page.classList.toggle("hidden", pageId !== "portfolio");
-    // 頁面解除隱藏後 Chart.js 才量得到容器尺寸，所以先切換再 render
-    if (pageId === "portfolio") render();
-    (pageId === "portfolio" ? page : results).scrollIntoView({ behavior: "smooth", block: "start" });
+  // 已經畫好的風險分數；null 代表還沒畫過（或上次失敗）
+  let renderedScore = null;
+
+  /** 切到「建議配置」分頁時呼叫：分數和上次一樣就沿用畫好的畫面，分數變了（重新測驗）才重算 */
+  function renderIfChanged() {
+    const score = readEffectiveScore();
+    // 還沒做問卷（score 是 null）也要呼叫 render，才會顯示「請先完成問卷」的提示
+    if (score === null || Number.isNaN(score) || score !== renderedScore) render();
   }
 
-  el("toPortfolioBtn").addEventListener("click", () => show("portfolio"));
-  el("backToResultsBtn").addEventListener("click", () => show("results"));
+  // 7. 頁面切換：「評估結果」與「建議配置」分屬兩個分頁，交給 app-tabs.js 切換
+  el("toPortfolioBtn").addEventListener("click", () => RoboAdvisor.tabs.select("portfolio"));
+  el("backToResultsBtn").addEventListener("click", () => RoboAdvisor.tabs.select("assess"));
 
-  return { render };
+  return { render, renderIfChanged };
 })();

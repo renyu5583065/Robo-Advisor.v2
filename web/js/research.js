@@ -43,8 +43,16 @@
     new Chart(el(id), config);
   }
 
-  // ---------- 2. 頁首重點數字 ----------
+  // ---------- 2. 各分頁最上方的重點數字 ----------
   function renderKpi(d) {
+    // ML 觀點分頁：Ridge 的交叉驗證 IC、觀點方向猜對幾次
+    const ridge = d.ml.models.find((m) => m.name.startsWith("Ridge"));
+    const lgbm = d.ml.models.find((m) => m.name.startsWith("LightGBM"));
+    el("kpiIC").textContent = ridge.ic.toFixed(3);
+    el("kpiICSub").textContent = `LightGBM ${lgbm.ic.toFixed(3)}；0 代表沒有預測力`;
+    el("kpiHit").textContent = `${d.ml.views.filter((v) => v.correct).length} / ${d.ml.views.length}`;
+
+    // 回測驗證、實際下單分頁
     const perf = Object.fromEntries(d.backtest.performance.map((r) => [r.strategy, r]));
     el("kpiSharpe").textContent = perf["BL (ml views)"]["Sharpe Ratio"].toFixed(3);
     el("kpiSharpeSub").textContent = `不下觀點 ${perf["BL (none views)"]["Sharpe Ratio"].toFixed(3)}、MPT ${perf.MPT["Sharpe Ratio"].toFixed(3)}`;
