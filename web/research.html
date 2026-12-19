@@ -231,12 +231,14 @@
         <li><span class="timeline__date">12/15</span><strong>量測價差</strong>
           用快照與零股五檔量測 8 檔的買賣價差，排程每天 10:00／11:00／13:00 自動累積</li>
         <li><span class="timeline__date">12/16</span><strong>產生下單清單</strong>
-          決策日 2026-11-30、資金 10 萬元 → 7 檔零股股數</li>
+          決策日 2026-11-30、資金 10 萬元 → 7 檔零股股數（2412 中華電的最適權重是 0%，不買）</li>
         <li><span class="timeline__date">12/16</span><strong>第一次下單</strong>
           限價 = 當下零股賣價；當天一路上漲，7 筆只成交 2 筆</li>
         <li><span class="timeline__date">12/17</span><strong>補單</strong>
           限價 = 賣價 + 2 個升降單位（可成交限價單）；5 筆成交 4 筆</li>
-        <li><span class="timeline__date">12/17</span><strong>執行分析</strong>
+        <li><span class="timeline__date">12/18</span><strong>第二次補單</strong>
+          只剩 00662：限價 = 賣價 + 2 格，779 股分多次撮合，收盤前全部成交，7 檔買齊</li>
+        <li><span class="timeline__date">12/18</span><strong>執行分析</strong>
           目標 vs 實際持倉、實施差額拆解</li>
       </ol>
 
@@ -318,7 +320,7 @@
         <div class="finding"><strong>掛高 2 格，不等於多付 2 格</strong>盤中零股是集合競價，成交在撮合價，限價只是上限。
           補單的成交價都不高於下單當下的賣價（0050 限價 89.65、成交 89.50），執行成本是負的。</div>
         <div class="finding"><strong>零股流動性差的 ETF 很難一次買齊</strong>00662 要買 779 股，但零股最佳賣價只掛 106 股，
-          兩天都沒成交，17% 的目標部位變成現金。股價低、股數多、掛單少的標的最難買。</div>
+          前兩天都沒成交；第三天掛單後分多次撮合才在收盤前買齊，均價 23.03，比決策價高 4.9%。股價低、股數多、掛單少的標的最難買。</div>
         <div class="finding"><strong>回測的價差假設大致成立，但不是每檔</strong>0050、00712、2330 整股零股都穩定 1 格；
           00635U 平均 3 格以上、最多 9 格，回測低估了它的交易成本。</div>
       </div>

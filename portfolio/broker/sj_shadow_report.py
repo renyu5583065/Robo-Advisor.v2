@@ -16,8 +16,8 @@ import pandas as pd                                  # 表格處理
 from sj_spread import costs, paths                   # 升降單位、輸出資料夾
 
 CAPITAL = 100_000                                    # 和 sj_shadow_plan.py 一樣的資金
-# 每一天下單時，限價比「當下賣價」高幾格：12/16 掛在賣價、12/17 補單掛賣價 + 2 格
-EXTRA_TICKS = {"2026-12-16": 0, "2026-12-17": 2}
+# 每一天下單時，限價比「當下賣價」高幾格：12/16 掛在賣價、12/17、12/18 補單掛賣價 + 2 格
+EXTRA_TICKS = {"2026-12-16": 0, "2026-12-17": 2, "2026-12-18": 2}
 
 
 def arrival_price(row):
