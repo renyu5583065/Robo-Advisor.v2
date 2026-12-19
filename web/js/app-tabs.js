@@ -19,6 +19,12 @@
   const navEl = document.querySelector(".main-tabs");                // 分頁列本身（固定在畫面上方）
   let current = null;                                                // 目前顯示的分頁代號
 
+  /** 分頁列不是「頁首下方橫的一排」時（theme-stockable.css 改成左側導覽或手機底部分頁列），捲動方式不同 */
+  function isSideOrBottomNav() {
+    const style = getComputedStyle(navEl);
+    return style.position === "fixed" || style.flexDirection === "column";
+  }
+
   /**
    * 切換到指定分頁
    * @param {string} name 分頁代號（TABS 其中一個）
@@ -50,9 +56,11 @@
       history.replaceState(null, "", `#${name}`);
     }
 
-    // 換分頁時，如果分頁列已經被捲到上面，就捲回分頁列，讓新分頁從頭開始看
-    if (scroll && current !== null && current !== name && navEl.getBoundingClientRect().top <= 1) {
-      navEl.scrollIntoView({ block: "start" });
+    // 換分頁時讓新分頁從頭開始看：
+    // 分頁列在頁首下方（橫的）→ 已經捲過頁首才捲回分頁列；分頁列是側邊導覽或手機底部列 → 直接回到頁面最上方
+    if (scroll && current !== null && current !== name) {
+      if (isSideOrBottomNav()) window.scrollTo({ top: 0 });
+      else if (navEl.getBoundingClientRect().top <= 1) navEl.scrollIntoView({ block: "start" });
     }
 
     current = name;                                                  // 記住目前分頁
@@ -80,7 +88,8 @@
     if (!TABS.includes(name)) return;                                  // 不是分頁代號的錨點，照瀏覽器原本行為
     event.preventDefault();
     select(name);
-    navEl.scrollIntoView({ behavior: "smooth", block: "start" });      // 從頁首點過來，捲到分頁列
+    if (isSideOrBottomNav()) window.scrollTo({ top: 0, behavior: "smooth" });
+    else navEl.scrollIntoView({ behavior: "smooth", block: "start" });  // 從頁首點過來，捲到分頁列
   });
 
   // 使用者按瀏覽器的上一頁 / 下一頁、或手動改網址的 #hash 時，同步切換分頁

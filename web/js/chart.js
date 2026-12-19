@@ -107,11 +107,11 @@ RoboAdvisor.renderRadarChart = function (canvasId, breakdown, colorHex, label) {
               stepSize: 1,             // 刻度間隔為 1
               showLabelBackdrop: false // 隱藏刻度數字後方的背景白色方塊，使畫面更清爽
             },
-            grid: { color: "#DDD2C3" },        // 蜘蛛網同心圓格線顏色
-            angleLines: { color: "#DDD2C3" },  // 從中心向外放射線顏色
+            grid: { color: "#E7E6DF" },        // 蜘蛛網同心圓格線顏色
+            angleLines: { color: "#E7E6DF" },  // 從中心向外放射線顏色
             pointLabels: {
               font: { size: 11 },   // 頂點構面文字大小
-              color: "#6B6055",     // 頂點構面文字顏色
+              color: "#636A77",     // 頂點構面文字顏色
             },
           },
         },
