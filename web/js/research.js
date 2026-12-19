@@ -17,12 +17,12 @@
 
   // 策略名稱（後端英文 → 網頁中文）與顏色（沿用 app-portfolio.js 的配色）
   const STRATEGY = {
-    MPT: { label: "MPT", color: "#18181B" },
-    "BL (none views)": { label: "BL（只用均衡）", color: "#1F7A29" },
-    "BL (momentum views)": { label: "BL（動能觀點）", color: "#0E7490" },
-    "BL (ml views)": { label: "BL（ML 觀點）", color: "#7C3AED" },
+    MPT: { label: "MPT", color: "#A9524C" },
+    "BL (none views)": { label: "BL（只用均衡）", color: "#55654A" },
+    "BL (momentum views)": { label: "BL（動能觀點）", color: "#B8AFA3" },
+    "BL (ml views)": { label: "BL（ML 觀點）", color: "#B8834A" },
   };
-  const NAV_COLORS = { MPT: "#18181B", "BL（只用均衡）": "#1F7A29", "BL（ML 觀點）": "#7C3AED", 策略基準: "#8A94A6" };
+  const NAV_COLORS = { MPT: "#A9524C", "BL（只用均衡）": "#55654A", "BL（ML 觀點）": "#B8834A", 策略基準: "#B8AFA3" };
   const label = (k) => (STRATEGY[k] ? STRATEGY[k].label : k);
 
   /** 把一列資料（字串陣列）加到 tbody；cls 是每格的 class（可省略） */
@@ -74,7 +74,7 @@
       type: "bar",
       data: {
         labels: ml.models.map((m) => m.name),
-        datasets: [{ data: ml.models.map((m) => m.ic), backgroundColor: ["#8A94A6", "#7C3AED", "#A78BFA"] }],
+        datasets: [{ data: ml.models.map((m) => m.ic), backgroundColor: ["#B8AFA3", "#B8834A", "#6F8A93"] }],
       },
       options: {
         indexAxis: "y",
@@ -87,8 +87,8 @@
       data: {
         labels: ml.folds.map((f) => f.year),
         datasets: [
-          { label: "Ridge", data: ml.folds.map((f) => f.ridge), backgroundColor: "#7C3AED" },
-          { label: "LightGBM", data: ml.folds.map((f) => f.lgbm), backgroundColor: "#A78BFA" },
+          { label: "Ridge", data: ml.folds.map((f) => f.ridge), backgroundColor: "#B8834A" },
+          { label: "LightGBM", data: ml.folds.map((f) => f.lgbm), backgroundColor: "#6F8A93" },
         ],
       },
       options: { scales: { y: { title: { display: true, text: "IC" } } } },
@@ -194,8 +194,8 @@
       data: {
         labels: ex.map((r) => r.code),
         datasets: [
-          { label: "目標權重", data: ex.map((r) => +(r.target_weight * 100).toFixed(1)), backgroundColor: "#D6D4CB" },
-          { label: "實際權重", data: ex.map((r) => +(r.actual_weight * 100).toFixed(1)), backgroundColor: "#18181B" },
+          { label: "目標權重", data: ex.map((r) => +(r.target_weight * 100).toFixed(1)), backgroundColor: "#E8C3B9" },
+          { label: "實際權重", data: ex.map((r) => +(r.actual_weight * 100).toFixed(1)), backgroundColor: "#55654A" },
         ],
       },
       options: {
@@ -214,7 +214,7 @@
         labels: [...parts.map(([n]) => n), "合計"],
         datasets: [{
           data: [...bps, bps.reduce((a, b) => a + b, 0)].map((v) => +v.toFixed(1)),
-          backgroundColor: ["#8A94A6", "#18181B", "#1F7A29", "#7C3AED", "#4B5563"],
+          backgroundColor: ["#B8AFA3", "#A9524C", "#55654A", "#B8834A", "#4A4238"],
         }],
       },
       options: {

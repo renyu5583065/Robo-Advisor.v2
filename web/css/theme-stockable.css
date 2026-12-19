@@ -1,6 +1,7 @@
 /*
  * theme-stockable.css
- * 試驗版主題：依 stockable-ui-design-system.md 的規格重新呈現整個網站（分支 feature/ui-stockable-style）。
+ * 試驗版主題：依 stockable-ui-design-system.md 的規格重新呈現整個網站的「版面」，顏色沿用粉色版色票
+ * （分支 feature/ui-stockable-pink；原本綠／黑配色的版本在 feature/ui-stockable-style）。
  * 只「覆寫」style.css 與 research.css，不改原檔：拿掉 index.html 裡這一行 <link> 就回到原本的粉色版。
  *
  * 對照規格的重點：
@@ -15,37 +16,41 @@
 /* ---------- 1. Design tokens ---------- */
 :root {
   /* 規格的 token 名稱 */
-  --surface-0: #f4f3ee;   /* 頁面底（暖米白） */
-  --surface-1: #ffffff;   /* 卡片 */
-  --surface-2: #f9f9f7;   /* hover、輕底、分段膠囊容器 */
-  --surface-3: #ebeae4;   /* 軌道、進度條底、badge 底 */
-  --border-1: #e7e6df;    /* 髮絲線 */
-  --border-2: #d6d4cb;    /* 按鈕／輸入框邊框 */
-  --text-1: #111827;
-  --text-2: #4b5563;
-  /* 規格是 #8e95a5，但在白底上對比只有 3.0、米白底更低，達不到 WCAG AA；改深到 4.5 以上 */
-  --text-muted: #636a77;
-  --c-up: #e02424;        /* 台股：漲／買＝紅 */
-  --c-down: #16a34a;      /* 台股：跌／賣＝綠 */
-  --c-flat: #8a94a6;
-  --brand: #48c74e;       /* 品牌春草綠：目前所在的導覽、focus、主要強調 */
-  --brand-ink: #1f7a29;   /* 春草綠要當「文字」時用的深色版（原色當字對比不足） */
-  --brand-soft: #e8f8ec;
-  --accent-ai: #7c3aed;   /* 只給模型輸出（ML 觀點） */
-  --accent-ai-soft: #f3eeff;
-  --ok: #16a34a;
-  --warn: #d97706;
-  --danger: #dc2626;
-  --obsidian: #18181b;    /* 曜石黑：主要 CTA */
+  --surface-0: #F7EDEA;   /* 頁面底：腮紅亞麻（粉色版 --bg） */
+  --surface-1: #FFFAF8;   /* 卡片：粉白（粉色版 --card） */
+  --surface-2: #FBF3F0;   /* hover、輕底、分段膠囊容器 */
+  --surface-3: #F2DCD6;   /* 軌道、進度條底、badge 底：霧粉（粉色版 --surface） */
+  --border-1: #EBD3CC;    /* 髮絲線（粉色版 --border） */
+  --border-2: #E0C2B8;    /* 按鈕／輸入框邊框 */
+  --text-1: #4A4238;      /* 深咖啡，不用純黑 */
+  --text-2: #5C5247;
+  --text-muted: #6B6055;
+  --c-up: #A8402F;        /* 台股：漲／買＝紅（粉色版降低飽和度的紅） */
+  --c-down: #47704F;      /* 台股：跌／賣＝綠 */
+  --c-flat: #B8AFA3;
+  --brand: #A9524C;       /* 深玫瑰：目前所在的導覽、主要按鈕（上面放白字，對比 5.2） */
+  --brand-hover: #8F433E;
+  --brand-ink: #96433E;   /* 強調色當「文字」時用 */
+  --brand-line: #D27D74;  /* 玫瑰：線條、底線、focus */
+  --brand-soft: #FBE3DD;  /* 淺粉底：選取中的選項、目前所在的格子 */
+  --accent-ai: #B8834A;   /* ML 觀點（模型輸出）：粉色版圖表裡 ML 用的赭黃 */
+  --accent-ai-soft: #F6E9DA;
+  --ok: #47704F;
+  --ok-soft: #E3EBDD;
+  --warn: #7A5C26;
+  --warn-soft: #F3E9D6;
+  --danger: #A8402F;
+  --danger-soft: #F5E0DB;
+  --obsidian: #A9524C;    /* 規格的曜石黑主按鈕，粉色版改用深玫瑰 */
   --radius-control: 10px;
   --radius-card: 18px;
   --radius-pill: 9999px;
   --font-sans: "Noto Sans TC", ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-  --glass-bg: rgb(255 255 255 / 0.5);
-  --glass-bg-strong: rgb(255 255 255 / 0.85);
+  --glass-bg: rgb(255 250 248 / 0.5);
+  --glass-bg-strong: rgb(255 250 248 / 0.85);
   --glass-border: rgb(255 255 255 / 0.65);
-  --glass-shadow: 0 6px 18px rgb(15 23 42 / 0.1);
+  --glass-shadow: 0 6px 18px rgb(140 70 60 / 0.14);
   --topnav-h: 52px;
   --tabbar-h: 56px;
   --motion-fast: 150ms;
@@ -55,7 +60,7 @@
   --card: var(--surface-1);
   --surface: var(--surface-2);
   --surface-deep: var(--surface-3);
-  --accent: var(--brand);
+  --accent: var(--brand-line);
   --accent-strong: var(--obsidian);
   --accent-soft: var(--brand-soft);
   --accent-text: var(--text-1);
@@ -64,10 +69,10 @@
   --text-latte: var(--text-2);
   --border: var(--border-1);
   --rose-pale: var(--surface-2);
-  --teal: var(--brand);
+  --teal: var(--surface-deep);
   --teal-dark: var(--text-2);
-  --model-mpt: #18181b;   /* MPT：曜石黑 */
-  --model-bl: #1f7a29;    /* BL：品牌綠深色版 */
+  --model-mpt: #A9524C;   /* MPT：深玫瑰（同粉色版） */
+  --model-bl: #55654A;    /* BL：鼠尾草綠（同粉色版） */
   --radius-lg: var(--radius-card);
   --radius-md: var(--radius-control);
   --radius-sm: 8px;
@@ -88,7 +93,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--brand-line);
   outline-offset: 2px;
 }
 
@@ -121,9 +126,9 @@ a,
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgb(255 255 255 / 0.9);
+  background: rgb(255 250 248 / 0.92);
   backdrop-filter: blur(8px);
-  border-bottom: 1px solid rgb(231 230 223 / 0.6);
+  border-bottom: 1px solid rgb(235 211 204 / 0.8);
   color: var(--text-1);
 }
 
@@ -163,10 +168,10 @@ body:has(.page--split:not(.hidden)) .hero__inner {
   height: 18px;
   border-radius: 5px;
   background:
-    linear-gradient(var(--brand), var(--brand)) 3px 10px / 3px 5px no-repeat,
-    linear-gradient(var(--brand), var(--brand)) 7.5px 6px / 3px 9px no-repeat,
-    linear-gradient(var(--brand), var(--brand)) 12px 3px / 3px 12px no-repeat,
-    var(--obsidian);
+    linear-gradient(#FFFAF8, #FFFAF8) 3px 10px / 3px 5px no-repeat,
+    linear-gradient(#F4C3BA, #F4C3BA) 7.5px 6px / 3px 9px no-repeat,
+    linear-gradient(#F4C3BA, #F4C3BA) 12px 3px / 3px 12px no-repeat,
+    var(--brand);
 }
 
 /* 學號姓名：頂欄右側，用等寬字當「機器值」 */
@@ -201,8 +206,8 @@ main {
 }
 
 .footer {
-  border-top: 1px solid rgb(231 230 223 / 0.6);
-  background: rgb(255 255 255 / 0.9);
+  border-top: 1px solid rgb(235 211 204 / 0.8);
+  background: rgb(255 250 248 / 0.92);
   font-size: 11px;
   color: var(--text-muted);
 }
@@ -233,10 +238,10 @@ main {
     justify-content: flex-start;
     gap: 2px;
     padding: 10px;
-    background: rgb(255 255 255 / 0.9);
+    background: rgb(255 250 248 / 0.92);
     backdrop-filter: blur(8px);
     border-bottom: 0;
-    border-right: 1px solid rgb(231 230 223 / 0.6);
+    border-right: 1px solid rgb(235 211 204 / 0.8);
     overflow-y: auto;
   }
 
@@ -263,17 +268,17 @@ main {
   }
 
   .main-tab:hover {
-    background: rgb(0 0 0 / 0.04);
+    background: var(--surface-3);
     color: var(--text-1);
   }
 
-  /* 目前所在：春草綠膠囊。規格是綠底白字，但白字在 #48c74e 上對比只有 2.3，改用深色字（7.9） */
+  /* 目前所在：深玫瑰膠囊配白字（對比 5.2） */
   .main-tab.is-active {
     background: var(--brand);
-    color: var(--text-1);
+    color: #fff;
     font-weight: 700;
     border: 0;
-    box-shadow: 0 1px 2px rgb(15 23 42 / 0.08);
+    box-shadow: 0 1px 2px rgb(140 70 60 / 0.12);
   }
 }
 
@@ -288,8 +293,8 @@ main {
 }
 
 .main-tab.is-active .main-tab__num {
-  background: rgb(255 255 255 / 0.55);
-  color: var(--text-1);
+  background: rgb(255 255 255 / 0.9);
+  color: var(--brand-ink);
 }
 
 /* ---------- 2b. 寬 1024px 以下：底部分頁列 ---------- */
@@ -312,7 +317,7 @@ main {
     gap: 0;
     height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
     padding: 0 0 env(safe-area-inset-bottom);
-    background: rgb(255 255 255 / 0.95);
+    background: rgb(255 250 248 / 0.96);
     backdrop-filter: blur(8px);
     border-top: 1px solid var(--border-1);
     border-bottom: 0;
@@ -346,7 +351,7 @@ main {
   }
 
   .main-tab.is-active .main-tab__num {
-    background: rgb(72 199 78 / 0.15);
+    background: var(--brand-soft);
     color: var(--brand-ink);
   }
 }
@@ -369,7 +374,7 @@ main {
 
 .research-card--highlight {
   border: 1px solid var(--border-1);
-  box-shadow: inset 2px 0 0 var(--brand);   /* rail：左 2px 色條，只在整塊有特殊狀態時用 */
+  box-shadow: inset 2px 0 0 var(--brand-line);   /* rail：左 2px 色條，只在整塊有特殊狀態時用 */
 }
 
 .card__stage {
@@ -447,11 +452,11 @@ main {
 .btn--primary {
   background: var(--obsidian);
   color: #fff;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.08);
+  box-shadow: 0 1px 2px rgb(140 70 60 / 0.12);
 }
 
 .btn--primary:hover:not(:disabled) {
-  background: #000;
+  background: var(--brand-hover);
 }
 
 .btn--primary:disabled {
@@ -524,7 +529,7 @@ main {
 }
 
 .risk-switch__btn.is-mine-type::after {
-  background: var(--brand);
+  background: #F4C3BA;                 /* 淺桃粉小標籤「你」 */
   color: var(--text-1);
   top: -6px;
   right: -4px;
@@ -562,7 +567,7 @@ main {
 }
 
 .option.is-selected {
-  border-color: var(--brand);
+  border-color: var(--brand-line);
   background: var(--brand-soft);
 }
 
@@ -589,8 +594,8 @@ main {
 
 .wizard__textarea:focus-visible,
 .wizard__input:focus-visible {
-  border-color: var(--brand);
-  outline: 2px solid rgb(72 199 78 / 0.3);
+  border-color: var(--brand-line);
+  outline: 2px solid rgb(210 125 116 / 0.3);
 }
 
 /* 步驟條：目前步驟用曜石黑實心，完成用品牌綠打勾 */
@@ -606,8 +611,8 @@ main {
 }
 
 .stepper__item.is-done .stepper__dot {
-  background: var(--brand);
-  border-color: var(--brand);
+  background: var(--surface-deep);
+  border-color: var(--surface-deep);
 }
 
 .stepper__item.is-done .stepper__dot::after {
@@ -616,7 +621,7 @@ main {
 
 .stepper__item.is-done + .stepper__item::before,
 .stepper__item.is-current::before {
-  background: var(--brand);
+  background: var(--brand-line);
 }
 
 /* 專案流程（左側卡片）：寬螢幕已經有左側導覽，流程圖改成精簡的 Panel */
@@ -688,11 +693,11 @@ main {
 }
 
 .compare-table tbody tr + tr td {
-  border-top: 1px solid rgb(231 230 223 / 0.5);
+  border-top: 1px solid rgb(235 211 204 / 0.6);
 }
 
 .compare-table tbody tr:hover td {
-  background: rgb(249 249 247 / 0.8);
+  background: rgb(251 243 240 / 0.9);
 }
 
 .compare-table .col-mpt {
@@ -708,13 +713,13 @@ main {
 /* 發現／重點框：B 層「Insight 橫幅」風格 */
 .finding {
   border-radius: 16px;
-  border: 1px solid #d1f2d9;
-  background: #e8f8ec;
-  color: #13662a;
+  border: 1px solid #F0D0C6;
+  background: var(--brand-soft);
+  color: var(--text-1);
 }
 
 .finding strong {
-  color: #0f5122;
+  color: var(--brand-ink);
 }
 
 /* 狀態膠囊（Chip）：每個 chip 陳述一件事實 */
@@ -727,36 +732,36 @@ main {
 
 .status--filled,
 .wf-view--hit .wf-view__badge {
-  background: #ecfdf3;
-  color: #067647;
+  background: var(--ok-soft);
+  color: var(--ok);
 }
 
 .status--part {
-  background: #fffaeb;
-  color: #b54708;
+  background: var(--warn-soft);
+  color: var(--warn);
 }
 
 .wf-view--miss .wf-view__badge {
-  background: #fef3f2;
-  color: #b42318;
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .wf-view--hit { border-left-color: var(--ok); }
 .wf-view--miss { border-left-color: var(--danger); }
-.tag-ok { color: #067647; }
+.tag-ok { color: var(--ok); }
 .tag-bad,
-.warn { color: #b42318; }
+.warn { color: var(--danger); }
 
 /* 漲跌（買賣）：台股紅買綠賣，只用語意色 */
 .trade-side--buy { color: var(--c-up); }
-.trade-side--sell { color: #15803d; }   /* 規格的 --c-down #16a34a 當小字在白底上對比只有 3.3，文字改深一階（5.0） */
+.trade-side--sell { color: var(--c-down); }
 
 .trade-event__type--init { background: var(--surface-3); color: var(--text-1); }
 .trade-event__type--rebal { background: var(--surface-2); color: var(--text-2); }
 .trade-event__type--reest { background: var(--surface-3); color: var(--text-2); }
 
 .trade-row--high-cost td {
-  background: #fffaeb;
+  background: var(--warn-soft);
 }
 
 /* 原本寫死的粉色底：改成中性輕底 */
@@ -774,7 +779,7 @@ main {
 }
 
 .portfolio-status--error {
-  background: #fef3f2;
+  background: var(--danger-soft);
 }
 
 .portfolio-status {

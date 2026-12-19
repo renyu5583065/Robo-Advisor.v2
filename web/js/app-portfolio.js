@@ -18,14 +18,14 @@ RoboAdvisor.portfolioView = (function () {
   // 1. 常數與色盤設定
   const STORAGE_KEY = "roboAdvisorProfile";
   // 每檔標的固定一個顏色（依後端回傳的資產順序），兩張圓環圖的同一檔顏色才會一致
-  // 試驗版（stockable 規格）：曜石黑、品牌綠、青、赭、靛、石板灰、莓紅、淺灰；紫色保留給 ML 模型輸出
-  const PALETTE = ["#18181B", "#2F9E44", "#0E7490", "#A16207", "#6366F1", "#64748B", "#BE185D", "#94A3B8"];
+  // 低飽和大地色系：乾燥玫瑰深、鼠尾草綠、赭黃、霧藍、灰紫、駝色、可可、暖灰
+  const PALETTE = ["#A9524C", "#55654A", "#B8834A", "#6F8A93", "#9C7A8E", "#A38B6E", "#6E5A4C", "#B8AFA3"];
   // walk-forward 四條線：MPT、BL（只用均衡）、BL（動能觀點）、策略基準
   const WF_SERIES = [
-    { key: "mpt", label: "MPT", color: "#18181B", dash: [] },
-    { key: "blPrior", label: "BL（只用均衡）", color: "#1F7A29", dash: [] },
-    { key: "blViews", label: "BL（動能觀點）", color: "#0E7490", dash: [6, 3] },
-    { key: "benchmark", label: "策略基準", color: "#8A94A6", dash: [2, 3] },
+    { key: "mpt", label: "MPT", color: "#A9524C", dash: [] },
+    { key: "blPrior", label: "BL（只用均衡）", color: "#55654A", dash: [] },
+    { key: "blViews", label: "BL（動能觀點）", color: "#6F8A93", dash: [6, 3] },
+    { key: "benchmark", label: "策略基準", color: "#B8AFA3", dash: [2, 3] },
   ];
 
   // 2. 輔助函式
@@ -108,7 +108,7 @@ RoboAdvisor.portfolioView = (function () {
 
   // 圓環圖外側標籤：每一塊旁邊直接寫標的名稱與權重，不用把滑鼠移上去看 tooltip
   const LABEL_NAME_FONT = '700 12px "Noto Sans TC", "Manrope", sans-serif';
-  const LABEL_PCT_FONT = '500 11px ui-monospace, Menlo, Consolas, monospace';   // 權重用等寬字
+  const LABEL_PCT_FONT = '500 11px "Manrope", "Noto Sans TC", sans-serif';
   const LABEL_LINE_H = 30;   // 一個標籤兩行（名稱＋權重）的高度；相鄰標籤至少隔這麼遠才不會重疊
   const LABEL_GAP = 22;      // 標籤文字離圓環外緣的距離
   const LABEL_MIN_WIDTH = 360;  // 畫布比這窄（手機）就不畫外側標籤，改用圖下方的清單（.donut-legend）
@@ -180,10 +180,10 @@ RoboAdvisor.portfolioView = (function () {
 
         ctx.textAlign = it.right ? "left" : "right";
         ctx.textBaseline = "middle";
-        ctx.fillStyle = "#111827";
+        ctx.fillStyle = "#4A4238";
         ctx.font = LABEL_NAME_FONT;
         ctx.fillText(names[it.i], textX, it.labelY - 7);
-        ctx.fillStyle = "#636A77";
+        ctx.fillStyle = "#6B6055";
         ctx.font = LABEL_PCT_FONT;
         ctx.fillText(`${dataset.data[it.i].toFixed(1)}%`, textX, it.labelY + 8);
       }
@@ -217,7 +217,7 @@ RoboAdvisor.portfolioView = (function () {
           data: holdings.map((h) => Number((h.weight * 100).toFixed(2))),
           names,                           // 給 sliceLabels 外掛用的短名稱
           backgroundColor: holdings.map((h) => colorOf(h.code)),
-          borderColor: "#FFFFFF",          // 扇形之間的分隔線用卡片的白色
+          borderColor: "#FFFAF8",          // 扇形之間的分隔線用卡片的粉白
           borderWidth: 2,
         }],
       },
