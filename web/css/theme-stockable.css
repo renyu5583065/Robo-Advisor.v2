@@ -295,7 +295,20 @@ main {
     z-index: 0;
   }
 
-  /* 含可收合子區塊清單的步驟群組（建議配置） */
+  /* 最後一步（實際下單）沒有下一步可以連，但子清單展開時，線要穿過子清單的小圓點、停在最後一個圓點 */
+  .main-tabs > .main-tab-group:last-child:has(.main-tab-sub:not(.is-collapsed))::after {
+    content: "";
+    position: absolute;
+    left: 23px;
+    top: 36px;
+    bottom: 20px;                       /* 最後一個子項目的圓點中心，距離群組底部約 20px（見下方實際量測的對齊） */
+    width: 2px;
+    background: var(--border-1);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* 含可收合子區塊清單的步驟群組（建議配置、ML 觀點、回測驗證、實際下單） */
   .main-tab-group {
     display: block;
     position: relative;
