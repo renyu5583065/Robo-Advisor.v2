@@ -4,7 +4,7 @@
  * 【功能說明】
  * 建議投資組合視圖模組：MPT vs Black–Litterman（BL）
  * 1. 目前建議（/api/compare）：用到最新一天的全部資料，在同一個目標波動度下求 MPT 與 BL 的配置；
- *    BL 目前只用市場均衡報酬，自動產生的觀點（views.py）列出供參考、標明「若採用」的效果。
+ *    BL 目前只用市場均衡報酬；自動產生的觀點（views.py）不在畫面上列出，只存進匯出報告，並在歷史驗證中當對照組。
  * 2. 歷史驗證（/api/walkforward）：同一套方法每年底重新估計的 walk-forward 回測，比較結果畫完後才載入：
  *    累積報酬圖、整段績效（每個指標附計算標準與前提假設）、逐年報酬、交易成本、每年的權重與觀點、
  *    交易紀錄（可切換模型並下載 CSV）。
@@ -18,13 +18,14 @@ RoboAdvisor.portfolioView = (function () {
   // 1. 常數與色盤設定
   const STORAGE_KEY = "roboAdvisorProfile";
   // 每檔標的固定一個顏色（依後端回傳的資產順序），兩張圓環圖的同一檔顏色才會一致
-  const PALETTE = ["#1d2e5c", "#14b8a6", "#c97c13", "#6d5bd0", "#d1495b", "#3b8ea5", "#8a9a5b", "#9aa3b5"];
+  // 低飽和大地色系：乾燥玫瑰深、鼠尾草綠、赭黃、霧藍、灰紫、駝色、可可、暖灰
+  const PALETTE = ["#A9524C", "#55654A", "#B8834A", "#6F8A93", "#9C7A8E", "#A38B6E", "#6E5A4C", "#B8AFA3"];
   // walk-forward 四條線：MPT、BL（只用均衡）、BL（動能觀點）、策略基準
   const WF_SERIES = [
-    { key: "mpt", label: "MPT", color: "#91203e", dash: [] },
-    { key: "blPrior", label: "BL（只用均衡）", color: "#1f7f8a", dash: [] },
-    { key: "blViews", label: "BL（動能觀點）", color: "#1d2e5c", dash: [6, 3] },
-    { key: "benchmark", label: "策略基準", color: "#9aa3b5", dash: [2, 3] },
+    { key: "mpt", label: "MPT", color: "#A9524C", dash: [] },
+    { key: "blPrior", label: "BL（只用均衡）", color: "#55654A", dash: [] },
+    { key: "blViews", label: "BL（動能觀點）", color: "#6F8A93", dash: [6, 3] },
+    { key: "benchmark", label: "策略基準", color: "#B8AFA3", dash: [2, 3] },
   ];
 
   // 2. 輔助函式
@@ -105,24 +106,129 @@ RoboAdvisor.portfolioView = (function () {
     }
   }
 
-  /** 圓環圖：只畫權重 > 0 的標的，顏色依 colorOf 對應 */
+  // 圓環圖外側標籤：每一塊旁邊直接寫標的名稱與權重，不用把滑鼠移上去看 tooltip
+  const LABEL_NAME_FONT = '700 12px "Noto Sans TC", "Manrope", sans-serif';
+  const LABEL_PCT_FONT = '500 11px "Manrope", "Noto Sans TC", sans-serif';
+  const LABEL_LINE_H = 30;   // 一個標籤兩行（名稱＋權重）的高度；相鄰標籤至少隔這麼遠才不會重疊
+  const LABEL_GAP = 22;      // 標籤文字離圓環外緣的距離
+  const LABEL_MIN_WIDTH = 360;  // 畫布比這窄（手機）就不畫外側標籤，改用圖下方的清單（.donut-legend）
+
+  /** 量出最長的標的名稱有多寬，決定圓環左右要留多少空間給標籤 */
+  function labelSpace(names) {
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.font = LABEL_NAME_FONT;
+    const widest = Math.max(...names.map((n) => ctx.measureText(n).width), 40);
+    return Math.ceil(widest) + LABEL_GAP + 8;
+  }
+
+  /**
+   * Chart.js 外掛：圓環畫完後，在每一塊的外側畫「引線＋名稱＋權重」。
+   * 左右兩邊各自由上到下排序，太近就往下推、超出畫布就往上推，避免小塊標籤擠在一起。
+   */
+  const sliceLabels = {
+    id: "sliceLabels",
+    afterDatasetsDraw(chart) {
+      // 同一個條件決定「畫外側標籤」或「顯示下方清單」，兩者剛好一個出現
+      const narrow = chart.width < LABEL_MIN_WIDTH;
+      const legend = chart.canvas.closest(".compare-col")?.querySelector(".donut-legend");
+      if (legend) legend.hidden = !narrow;
+      if (narrow) return;
+      const dataset = chart.data.datasets[0];
+      const names = dataset.names || [];
+      const items = chart.getDatasetMeta(0).data.map((arc, i) => {
+        const { x, y, startAngle, endAngle, outerRadius } =
+          arc.getProps(["x", "y", "startAngle", "endAngle", "outerRadius"], true);
+        const mid = (startAngle + endAngle) / 2;   // 這一塊的中間角度
+        const cos = Math.cos(mid);
+        const sin = Math.sin(mid);
+        return { i, x, y, r: outerRadius, cos, sin, right: cos >= 0, labelY: y + sin * (outerRadius + 12) };
+      });
+
+      const top = LABEL_LINE_H / 2;
+      const bottom = chart.height - LABEL_LINE_H / 2;
+      for (const side of [true, false]) {
+        const group = items.filter((it) => it.right === side).sort((a, b) => a.labelY - b.labelY);
+        // 由上往下：和上一個太近就往下推
+        for (let k = 0; k < group.length; k++) {
+          const min = k === 0 ? top : group[k - 1].labelY + LABEL_LINE_H;
+          group[k].labelY = Math.max(group[k].labelY, min);
+        }
+        // 由下往上：超出畫布底部就往上推
+        for (let k = group.length - 1; k >= 0; k--) {
+          const max = k === group.length - 1 ? bottom : group[k + 1].labelY - LABEL_LINE_H;
+          group[k].labelY = Math.min(group[k].labelY, max);
+        }
+      }
+
+      const { ctx } = chart;
+      ctx.save();
+      for (const it of items) {
+        const dir = it.right ? 1 : -1;
+        const edgeX = it.x + it.cos * it.r;              // 引線起點：圓環外緣
+        const edgeY = it.y + it.sin * it.r;
+        const elbowX = it.x + it.cos * (it.r + 8);       // 往外延伸一小段
+        const elbowY = it.y + it.sin * (it.r + 8);
+        const textX = it.x + dir * (it.r + LABEL_GAP);   // 標籤文字的水平位置（左右兩欄對齊）
+
+        ctx.strokeStyle = dataset.backgroundColor[it.i];
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(edgeX, edgeY);
+        ctx.lineTo(elbowX, elbowY);
+        ctx.lineTo(textX - dir * 4, it.labelY);
+        ctx.stroke();
+
+        ctx.textAlign = it.right ? "left" : "right";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#4A4238";
+        ctx.font = LABEL_NAME_FONT;
+        ctx.fillText(names[it.i], textX, it.labelY - 7);
+        ctx.fillStyle = "#6B6055";
+        ctx.font = LABEL_PCT_FONT;
+        ctx.fillText(`${dataset.data[it.i].toFixed(1)}%`, textX, it.labelY + 8);
+      }
+      ctx.restore();
+    },
+  };
+
+  /** 圓環圖：只畫權重 > 0 的標的，顏色依 colorOf 對應；每一塊旁邊直接標出名稱與權重 */
   function drawDoughnut(canvasId, holdings, colorOf) {
+    const names = holdings.map((h) => h.name);
+    const side = labelSpace(names);
+    // 螢幕報讀器讀不到畫在畫布上的字，所以把完整配置也寫進 aria-label
+    const canvas = el(canvasId);
+    if (canvas) {
+      const title = canvasId.startsWith("mpt") ? "MPT" : "Black–Litterman";
+      canvas.setAttribute("aria-label",
+        `${title} 配置：` + holdings.map((h) => `${h.name} ${(h.weight * 100).toFixed(1)}%`).join("、"));
+    }
+    // 手機用的名稱清單（CSS 只在窄螢幕顯示），依權重由大到小，和圓環圖同色
+    const legend = el(canvasId.replace("Canvas", "Legend"));
+    if (legend) {
+      legend.innerHTML = holdings.map((h) =>
+        `<li><span class="donut-legend__dot" style="background:${colorOf(h.code)}"></span>` +
+        `<span>${escapeHtml(h.name)}</span><span>${(h.weight * 100).toFixed(1)}%</span></li>`).join("");
+    }
     makeChart(canvasId, {
       type: "doughnut",
       data: {
         labels: holdings.map((h) => `${h.name}（${h.code}）`),
         datasets: [{
           data: holdings.map((h) => Number((h.weight * 100).toFixed(2))),
+          names,                           // 給 sliceLabels 外掛用的短名稱
           backgroundColor: holdings.map((h) => colorOf(h.code)),
-          borderColor: "#fff",
+          borderColor: "#FFFAF8",          // 扇形之間的分隔線用卡片的粉白
           borderWidth: 2,
         }],
       },
+      plugins: [sliceLabels],
       options: {
         // 尺寸由 CSS 容器（.compare-col__chart 的 aspect-ratio）決定，避免圖表越縮越小
         responsive: true,
         maintainAspectRatio: false,
-        cutout: "58%",
+        cutout: "55%",
+        // 左右留給外側標籤；畫布太窄（手機）不畫標籤，也就不用留
+        layout: { padding: ({ chart }) => (chart.width < LABEL_MIN_WIDTH ? 4 : { left: side, right: side, top: 14, bottom: 14 }) },
         plugins: {
           legend: { display: false },
           tooltip: { callbacks: { label: (c) => `${c.label}：${c.parsed.toFixed(1)}%` } },
@@ -159,56 +265,6 @@ RoboAdvisor.portfolioView = (function () {
       name.after(cls);
       body.appendChild(tr);
     });
-  }
-
-  /** 把後端的觀點轉成中文敘述 */
-  function viewTitle(v, nameOf) {
-    const [a, b] = v.assets.map(nameOf);
-    return v.type === "absolute"
-      ? `${a} 年化報酬約 ${pct(v.q, 1)}`
-      : `${a} 未來一年報酬比 ${b} 高 ${pct(v.q, 1)}`;
-  }
-
-  function renderViews(result) {
-    const nameOf = (code) => (result.assets.find((a) => a.code === code) || { name: code }).name;
-    const applied = result.viewsApplied;
-    el("viewsTitle").textContent = applied ? "BL 採用的投資觀點（自動產生）" : "BL 投資觀點（自動產生，目前未採用）";
-    el("viewsIntro").textContent =
-      `觀點由動能訊號在 ${result.asOf} 自動產生：比較各標的過去 12 個月（跳過最近 1 個月）的漲幅，預測強勢標的未來一年勝過弱勢標的；` +
-      "預期差距與信心用過去同一訊號的實際結果校準，信心決定 BL 的不確定性 Ω。" +
-      (applied ? "" : "下方 walk-forward 顯示這類觀點過去沒有改善績效，所以目前的 BL 配置只用市場均衡，觀點僅供參考；之後改用機器學習產生的觀點，驗證有效後再採用。");
-    const list = el("viewList");
-    list.innerHTML = "";
-    if (!result.views.length) {
-      const li = document.createElement("li");
-      li.className = "view-item";
-      li.textContent = "目前沒有觀點：訊號在歷史資料中無效（命中率未超過 50%）。";
-      list.appendChild(li);
-    }
-    result.views.forEach((v) => {
-      const li = document.createElement("li");
-      li.className = "view-item";
-      li.innerHTML = `
-        <p class="view-item__title"></p>
-        <p class="view-item__reason"></p>
-        <div class="view-item__meta">
-          <span class="view-item__conf">信心 ${pct(v.confidence, 0)}
-            <span class="view-item__conf-track"><span class="view-item__conf-fill" style="width:${v.confidence * 100}%"></span></span>
-          </span>
-          <span class="view-item__flow">市場均衡隱含 <strong>${pct(v.prior)}</strong>
-            → 觀點 <strong>${pct(v.q)}</strong> → ${applied ? "BL 後驗" : "若採用，BL 後驗"} <strong>${pct(v.posterior)}</strong></span>
-        </div>
-      `;
-      li.querySelector(".view-item__title").textContent = viewTitle(v, nameOf);
-      li.querySelector(".view-item__reason").textContent = v.reason;
-      list.appendChild(li);
-    });
-    const other = applied ? null : result.blWithViews;
-    el("viewsWhatIf").textContent = other
-      ? "若採用這些觀點，BL 配置會變成：" +
-      other.holdings.map((h) => `${h.name} ${pct(h.weight)}`).join("、") +
-      `（預期報酬 ${pct(other.expectedReturn)}，波動 ${pct(other.volatility)}）。`
-      : "";
   }
 
   /** 表頭上方的共同前提：資料頻率、期間、年化因子、無風險利率、MAR、初始資金、再平衡規則 */
@@ -577,10 +633,11 @@ RoboAdvisor.portfolioView = (function () {
     }
   }
 
-  let wfCache = { score: null, result: null };
+  // 每個分數算過一次就記住，切換風險類型再切回來時不用重算
+  const wfCache = new Map();
 
   async function fetchWalkForward(score) {
-    if (wfCache.score === score && wfCache.result) return wfCache.result;
+    if (wfCache.has(score)) return wfCache.get(score);
     const res = await fetch("/api/walkforward", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -588,12 +645,12 @@ RoboAdvisor.portfolioView = (function () {
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const result = await res.json();
-    wfCache = { score, result };
+    wfCache.set(score, result);
     return result;
   }
 
   /** 比較頁畫完後再載入 walk-forward（約需數秒），失敗時只影響這一區塊 */
-  async function loadWalkForward(score, result) {
+  async function loadWalkForward(score, result, token, isMine) {
     const status = el("wfStatus");
     const content = el("wfContent");
     if (!status || !content) return;
@@ -603,7 +660,9 @@ RoboAdvisor.portfolioView = (function () {
     let wf;
     try {
       wf = await fetchWalkForward(score);
+      if (token !== renderToken) return;   // 等待中使用者又切了別的類型，這份結果已經過時
     } catch (e) {
+      if (token !== renderToken) return;
       console.error("取得 walk-forward 回測失敗", e);
       status.textContent = "暫時無法計算 walk-forward 回測，請稍後再試。";
       status.classList.add("portfolio-status--error");
@@ -619,14 +678,14 @@ RoboAdvisor.portfolioView = (function () {
     renderWfDecisions(wf, result);
     current = { score, result, wf };
     renderTrades(wf, result);
-    saveWalkForward(wf);
+    if (isMine) saveWalkForward(wf);      // 只有自己的分數才存進評估報告
   }
 
   // 5. 向後端取得比較結果（同一分數只算一次）
-  let cache = { score: null, result: null };
+  const cache = new Map();
 
   async function fetchCompare(score) {
-    if (cache.score === score && cache.result) return cache.result;
+    if (cache.has(score)) return cache.get(score);
     const res = await fetch("/api/compare", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -634,7 +693,7 @@ RoboAdvisor.portfolioView = (function () {
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const result = await res.json();
-    cache = { score, result };
+    cache.set(score, result);
     return result;
   }
 
@@ -647,31 +706,98 @@ RoboAdvisor.portfolioView = (function () {
     el("portfolioContent").classList.toggle("hidden", Boolean(message));
   }
 
-  // 6. 畫面渲染主函式
+  // 6. 風險類型切換
+  // selected：目前選的按鈕（mine = 自己的分數；其他 = 三種類型的代表分數，見 index.html 的 data-score）
+  let selected = "mine";
+  const riskButtons = Array.from(document.querySelectorAll(".risk-switch__btn"));
+  const TYPE_NAMES = { conservative: "保守型", moderate: "穩健型", aggressive: "積極型" };
+
+  /** 讀問卷結果的投資人類型（conservative / moderate / aggressive），沒做過問卷回傳 null */
+  function readInvestorType() {
+    try {
+      const profile = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+      return profile.phase1 ? profile.phase1.investorType : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /** 更新按鈕外觀：哪顆被選、「我的分數」顯示多少、哪一型是使用者自己的類型 */
+  function updateRiskButtons(myScore) {
+    const hasMine = myScore !== null && !Number.isNaN(myScore);
+    const myType = readInvestorType();
+    for (const btn of riskButtons) {
+      const key = btn.dataset.risk;
+      btn.setAttribute("aria-pressed", String(key === selected));
+      btn.classList.toggle("is-mine-type", key === myType);   // 使用者自己的類型加一個小標記
+      if (key === "mine") btn.disabled = !hasMine;            // 沒做問卷就不能選「我的分數」
+    }
+    el("riskMineScore").textContent = hasMine ? `分數 ${myScore}` : "未作答";
+  }
+
+  /** 依目前選的按鈕決定要用哪個分數；回傳 { score, isMine, label } */
+  function currentChoice(myScore) {
+    if (selected === "mine") return { score: myScore, isMine: true, label: "你的風險分數" };
+    const btn = riskButtons.find((b) => b.dataset.risk === selected);
+    return { score: Number(btn.dataset.score), isMine: false, label: `${TYPE_NAMES[selected]}的代表分數` };
+  }
+
+  /** 切換按鈕下方的提醒：看的不是自己的分數時，說清楚這只是示範、不會存進報告 */
+  function updateNote(choice, hasMine) {
+    const note = el("riskSwitchNote");
+    let text = "";
+    if (!choice.isMine) {
+      text = `目前看的是${TYPE_NAMES[selected]}的代表分數（取該類型分數區間的中點），` +
+        (hasMine ? "不是你的問卷結果，也不會存進你的評估報告。" : "你還沒做問卷，先看示範。");
+    }
+    note.textContent = text;
+    note.classList.toggle("hidden", !text);
+  }
+
+  riskButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (btn.disabled || btn.dataset.risk === selected) return;
+      selected = btn.dataset.risk;
+      render();
+    });
+  });
+
+  // 7. 畫面渲染主函式
+  // renderToken：每次 render 加一；非同步結果回來時若 token 已經變了，代表使用者又切了別的類型，丟掉舊結果
+  let renderToken = 0;
+
   async function render() {
     if (!el("portfolioBlock")) return;
+    const token = ++renderToken;
 
-    const score = readEffectiveScore();
-    if (score === null || Number.isNaN(score)) {
-      setStatus("找不到風險分數，請先完成問卷。", true);
-      return;
-    }
+    const myScore = readEffectiveScore();
+    const hasMine = myScore !== null && !Number.isNaN(myScore);
+    if (!hasMine && selected === "mine") selected = "moderate";   // 沒做問卷：先顯示穩健型當示範
+    updateRiskButtons(myScore);
+    const choice = currentChoice(myScore);
+    updateNote(choice, hasMine);
+    const score = choice.score;
 
-    setStatus("正在由 Python 計算 MPT 與 Black–Litterman 兩種配置…", false);
+    setStatus(`正在由 Python 計算${choice.isMine ? "" : TYPE_NAMES[selected]}的 MPT 與 Black–Litterman 兩種配置…`, false);
     let result;
     try {
       result = await fetchCompare(score);
     } catch (e) {
+      if (token !== renderToken) return;
       console.error("取得投資組合比較失敗", e);
       setStatus("暫時無法計算建議投資組合，請稍後再試。", true);
       return;
     }
+    if (token !== renderToken) return;   // 等待中又切換了，不畫這份過時的結果
     setStatus("", false);
 
     const colorIndex = Object.fromEntries(result.assets.map((a, i) => [a.code, i]));
     const colorOf = (code) => PALETTE[(colorIndex[code] ?? 0) % PALETTE.length];
 
-    el("portfolioScore").textContent = score;
+    el("portfolioScoreLabel").textContent = choice.label;
+    el("portfolioScore").textContent = Number.isInteger(score) ? score : score.toFixed(1);
+    // 保守型（分數 < 33.5）後端另外限制股票類合計 ≤ 50%（Risk_Based_Allocation.py 的 CONSERVATIVE_STOCK_CAP）
+    el("portfolioClassCap").textContent = score < 33.5 ? "；保守型另限股票類合計不超過 50%" : "";
     el("portfolioTarget").textContent = pct(result.targetVolatility);
     for (const key of ["mpt", "bl"]) {
       const m = result[key];
@@ -686,26 +812,25 @@ RoboAdvisor.portfolioView = (function () {
     el("blSub").textContent = result.viewsApplied ? "預期報酬＝市場均衡＋自動產生的觀點" : "預期報酬＝市場均衡（目前不採用觀點）";
 
     renderAssetTable(result, colorOf);
-    renderViews(result);
-    save(score, result);
-    loadWalkForward(score, result);
+    if (choice.isMine) save(score, result);   // 只有自己的分數才存進評估報告
+    loadWalkForward(score, result, token, choice.isMine);
+    renderedScore = myScore; // 記住這次畫面對應的問卷分數，切回這個分頁時不用重算
   }
 
-  // 7. 頁面切換：評估結果頁 ↔ 建議投資組合頁
-  function show(pageId) {
-    const results = el("results");
-    const page = el("portfolioPage");
-    // 一次只顯示一頁：暱稱與兩階段問卷一律隱藏，模型結果頁只會出現在流程最後
-    ["nicknameStep", "wizard", "wizard2"].forEach((id) => el(id) && el(id).classList.add("hidden"));
-    results.classList.toggle("hidden", pageId !== "results");
-    page.classList.toggle("hidden", pageId !== "portfolio");
-    // 頁面解除隱藏後 Chart.js 才量得到容器尺寸，所以先切換再 render
-    if (pageId === "portfolio") render();
-    (pageId === "portfolio" ? page : results).scrollIntoView({ behavior: "smooth", block: "start" });
+  // 問卷分數；null 代表還沒畫過（或上次失敗）
+  let renderedScore = null;
+
+  /** 切到「建議配置」分頁時呼叫：問卷分數和上次一樣就沿用畫好的畫面；重新測驗後分數變了，切回「我的分數」重算 */
+  function renderIfChanged() {
+    const score = readEffectiveScore();
+    const hasMine = score !== null && !Number.isNaN(score);
+    if (hasMine && score !== renderedScore) selected = "mine";   // 新的問卷結果：先給使用者看自己的
+    if (renderedScore === null || score !== renderedScore) render();
   }
 
-  el("toPortfolioBtn").addEventListener("click", () => show("portfolio"));
-  el("backToResultsBtn").addEventListener("click", () => show("results"));
+  // 8. 頁面切換：「評估結果」與「建議配置」分屬兩個分頁，交給 app-tabs.js 切換
+  el("toPortfolioBtn").addEventListener("click", () => RoboAdvisor.tabs.select("portfolio"));
+  el("backToResultsBtn").addEventListener("click", () => RoboAdvisor.tabs.select("assess"));
 
-  return { render };
+  return { render, renderIfChanged };
 })();

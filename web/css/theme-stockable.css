@@ -1,0 +1,1128 @@
+/*
+ * theme-stockable.css
+ * 試驗版主題：依 stockable-ui-design-system.md 的規格重新呈現整個網站的「版面」，顏色沿用粉色版色票
+ * （分支 feature/ui-stockable-pink；原本綠／黑配色的版本在 feature/ui-stockable-style）。
+ * 只「覆寫」style.css 與 research.css，不改原檔：拿掉 index.html 裡這一行 <link> 就回到原本的粉色版。
+ *
+ * 對照規格的重點：
+ *   1. Design tokens：暖米白頁底、白卡片、髮絲線邊框、春草綠品牌色、曜石黑主按鈕、10／18／膠囊三種圓角
+ *   2. App Shell：頂欄（約 52px，sticky）＋左側導覽 220px（寬 1024px 以上）；以下改成手機底部分頁列
+ *   3. A 層（資料）：卡片無大陰影、無 24px 以上大留白，表格與數字卡用髮絲線切格子，數字 tabular-nums
+ *   4. 元件：分段切換（膠囊）、表單、選項、步驟條、Chip 狀態色
+ *   5. 語意色分離：漲跌（台股紅漲綠跌）≠ 狀態（ok／danger）≠ 品牌（accent）≠ 模型輸出（accent-ai 紫）
+ * 刻意不照規格的地方（為了可讀性），都在該處註解說明。
+ */
+
+/* ---------- 1. Design tokens ---------- */
+:root {
+  /* 規格的 token 名稱 */
+  --surface-0: #F7EDEA;   /* 頁面底：腮紅亞麻（粉色版 --bg） */
+  --surface-1: #FFFAF8;   /* 卡片：粉白（粉色版 --card） */
+  --surface-2: #FBF3F0;   /* hover、輕底、分段膠囊容器 */
+  --surface-3: #F2DCD6;   /* 軌道、進度條底、badge 底：霧粉（粉色版 --surface） */
+  --border-1: #EBD3CC;    /* 髮絲線（粉色版 --border） */
+  --border-2: #E0C2B8;    /* 按鈕／輸入框邊框 */
+  --text-1: #4A4238;      /* 深咖啡，不用純黑 */
+  --text-2: #5C5247;
+  --text-muted: #6B6055;
+  --c-up: #A8402F;        /* 台股：漲／買＝紅（粉色版降低飽和度的紅） */
+  --c-down: #47704F;      /* 台股：跌／賣＝綠 */
+  --c-flat: #B8AFA3;
+  --brand: #A9524C;       /* 深玫瑰：目前所在的導覽、主要按鈕（上面放白字，對比 5.2） */
+  --brand-hover: #8F433E;
+  --brand-ink: #96433E;   /* 強調色當「文字」時用 */
+  --brand-line: #D27D74;  /* 玫瑰：線條、底線、focus */
+  --brand-soft: #FBE3DD;  /* 淺粉底：選取中的選項、目前所在的格子 */
+  --accent-ai: #B8834A;   /* ML 觀點（模型輸出）：粉色版圖表裡 ML 用的赭黃 */
+  --accent-ai-soft: #F6E9DA;
+  --ok: #47704F;
+  --ok-soft: #E3EBDD;
+  --warn: #7A5C26;
+  --warn-soft: #F3E9D6;
+  --danger: #A8402F;
+  --danger-soft: #F5E0DB;
+  --obsidian: #A9524C;    /* 規格的曜石黑主按鈕，粉色版改用深玫瑰 */
+  --radius-control: 10px;
+  --radius-card: 18px;
+  --radius-pill: 9999px;
+  --font-sans: "Noto Sans TC", ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --glass-bg: rgb(255 250 248 / 0.5);
+  --glass-bg-strong: rgb(255 250 248 / 0.85);
+  --glass-border: rgb(255 255 255 / 0.65);
+  --glass-shadow: 0 6px 18px rgb(140 70 60 / 0.14);
+  --topnav-h: 52px;
+  --tabbar-h: 56px;
+  --motion-fast: 150ms;
+
+  /* 把原本 style.css 用的變數名稱對照到新 token，原檔的規則就會自動換色 */
+  --bg: var(--surface-0);
+  --card: var(--surface-1);
+  --surface: var(--surface-2);
+  --surface-deep: var(--surface-3);
+  --accent: var(--brand-line);
+  --accent-strong: var(--obsidian);
+  --accent-soft: var(--brand-soft);
+  --accent-text: var(--text-1);
+  --text: var(--text-1);
+  --muted: var(--text-muted);
+  --text-latte: var(--text-2);
+  --border: var(--border-1);
+  --rose-pale: var(--surface-2);
+  --teal: var(--surface-deep);
+  --teal-dark: var(--text-2);
+  --model-mpt: #A9524C;   /* MPT：深玫瑰（同粉色版） */
+  --model-bl: #55654A;    /* BL：鼠尾草綠（同粉色版） */
+  --radius-lg: var(--radius-card);
+  --radius-md: var(--radius-control);
+  --radius-sm: 8px;
+  --font-display: var(--font-sans);
+  --font-body: var(--font-sans);
+}
+
+/* body 14px、line-height 1.5；全站字都用 rem，根字級改 14px 整站一起變密 */
+html,
+html:has(#panel-portfolio:not(.hidden)) {
+  font-size: 14px;
+}
+
+html,
+body {
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;   /* 所有數字等寬，欄位才對得齊 */
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-line);
+  outline-offset: 2px;
+}
+
+/* 只有 hover／狀態會動，150ms */
+button,
+a,
+[role="button"] {
+  transition: background-color var(--motion-fast) ease-out, border-color var(--motion-fast) ease-out,
+    color var(--motion-fast) ease-out;
+}
+
+/* 共用小工具：標籤（比數字小一階）、等寬機器值 */
+.card__stage,
+.kpi__label,
+.compare-stats dt,
+.risk-switch__label,
+.flow__title,
+.timeline__date {
+  font-size: 11px !important;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--text-muted) !important;
+  text-transform: none;
+}
+
+/* ---------- 2. App Shell：頂欄＋左側導覽（寬 1024px 以上） ---------- */
+
+/* 頂欄：原本的大頁首壓成一列，只留品牌（標題）與學號 */
+.hero {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgb(255 250 248 / 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgb(235 211 204 / 0.8);
+  color: var(--text-1);
+}
+
+.hero__spectrum,
+.hero__subtitle,
+.hero__lede {
+  display: none;
+}
+
+.hero__inner,
+body:has(.page--wide:not(.hidden)) .hero__inner,
+body:has(.page--split:not(.hidden)) .hero__inner {
+  max-width: none;
+  height: var(--topnav-h);
+  margin: 0;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* 品牌字：左邊一個小方塊 logo（純 CSS），右邊標題 */
+.hero__title {
+  order: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.hero__title::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background:
+    linear-gradient(#FFFAF8, #FFFAF8) 3px 10px / 3px 5px no-repeat,
+    linear-gradient(#F4C3BA, #F4C3BA) 7.5px 6px / 3px 9px no-repeat,
+    linear-gradient(#F4C3BA, #F4C3BA) 12px 3px / 3px 12px no-repeat,
+    var(--brand);
+}
+
+/* 學號姓名：頂欄右側，用等寬字當「機器值」 */
+.hero__stage {
+  order: 2;
+  margin: 0 0 0 auto;
+  padding-left: 12px;
+  border-left: 1px solid var(--border-1);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+/* 主內容區 */
+main {
+  padding: 20px 32px 32px;
+}
+
+.page,
+.tab-panel.page {
+  margin: 0 auto;
+  padding: 0;
+}
+
+.page--wide {
+  max-width: 1280px;
+}
+
+.page--split {
+  max-width: 1120px;
+}
+
+.footer {
+  border-top: 1px solid rgb(235 211 204 / 0.8);
+  background: rgb(255 250 248 / 0.92);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* 左側導覽：原本的分頁列改成直向膠囊清單，黏在頂欄下方 */
+@media (min-width: 1024px) {
+  body {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);   /* 導覽多了每一步的說明，比規格的 220px 寬一點 */
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+      "top  top"
+      "side main"
+      "side foot";
+    min-height: 100dvh;
+  }
+
+  .hero { grid-area: top; }
+  main { grid-area: main; min-width: 0; }
+  .footer { grid-area: foot; }
+
+  .main-tabs {
+    grid-area: side;
+    position: sticky;
+    top: var(--topnav-h);
+    height: calc(100dvh - var(--topnav-h));
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 2px;
+    padding: 10px;
+    background: rgb(255 250 248 / 0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 0;
+    border-right: 1px solid rgb(235 211 204 / 0.8);
+    overflow-y: auto;
+  }
+
+  /* 分組標題：左側導覽同時就是「專案流程」 */
+  .main-tabs::before {
+    content: "專案流程";
+    padding: 6px 12px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+  }
+
+  /* 每一步：左邊圓圈數字，右邊名稱＋一行說明；多行所以用圓角卡而不是膠囊 */
+  .main-tab {
+    position: relative;
+    width: 100%;
+    flex-shrink: 0;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 14px;
+    text-align: left;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-1);
+  }
+
+  .main-tabs .main-tab__num {            /* 多一層選擇器：要贏過下方共用的 20px 設定 */
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    margin-top: 1px;
+    position: relative;
+    z-index: 1;                         /* 蓋在連接線上面 */
+  }
+
+  /* 兩步之間的直線：從這一步的圓圈下緣連到下一步的圓圈 */
+  .main-tabs > .main-tab:not(:last-child)::after,
+  .main-tabs > .main-tab-group:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: 23px;                         /* 12px 內距＋圓圈半徑 12px，再減一半線寬 */
+    top: 36px;
+    bottom: -12px;
+    width: 2px;
+    background: var(--border-1);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* 最後一步（實際下單）沒有下一步可以連，但子清單展開時，線要穿過子清單的小圓點、停在最後一個圓點 */
+  .main-tabs > .main-tab-group:last-child:has(.main-tab-sub:not(.is-collapsed))::after {
+    content: "";
+    position: absolute;
+    left: 23px;
+    top: 36px;
+    bottom: 20px;                       /* 最後一個子項目的圓點中心，距離群組底部約 20px（見下方實際量測的對齊） */
+    width: 2px;
+    background: var(--border-1);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* 含可收合子區塊清單的步驟群組（建議配置、ML 觀點、回測驗證、實際下單） */
+  .main-tab-group {
+    display: block;
+    position: relative;
+    width: 100%;
+    flex-shrink: 0;
+  }
+
+  .main-tab-head {
+    display: block;
+    position: relative;
+    z-index: 1;
+  }
+
+  .main-tab-head .main-tab {
+    padding-right: 36px;                /* 右側留給收合箭頭按鈕，不和文字重疊 */
+  }
+
+  /* 收合／展開子區塊的箭頭按鈕 */
+  .main-tab__toggle {
+    position: absolute;
+    top: 9px;
+    right: 8px;
+    z-index: 2;
+    display: inline-grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .main-tab__toggle:hover {
+    background: rgb(169 82 76 / 0.12);
+    color: var(--text-1);
+  }
+
+  .main-tab__toggle svg {
+    transition: transform var(--motion-fast) ease-out;
+  }
+
+  .main-tab__toggle[aria-expanded="false"] svg {
+    transform: rotate(-90deg);
+  }
+
+  .main-tab-head:has(.main-tab.is-active) .main-tab__toggle {
+    color: rgb(255 255 255 / 0.88);
+  }
+
+  .main-tab-head:has(.main-tab.is-active) .main-tab__toggle:hover {
+    background: rgb(255 255 255 / 0.18);
+    color: #fff;
+  }
+
+  /* 建議配置的子區塊清單（可收合）：沿左側流程線展開，點選快速跳至對應標題 */
+  .main-tab-sub {
+    display: grid;
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transition: grid-template-rows 180ms ease-out, opacity 150ms ease-out;
+  }
+
+  .main-tab-sub.is-collapsed {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .main-tab-sub__list {
+    list-style: none;
+    margin: 0;
+    padding: 4px 0 6px;
+    overflow: hidden;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .main-tab-sub.is-collapsed .main-tab-sub__list {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .main-tab-sub__list li {
+    position: relative;
+  }
+
+  /* 每個子區塊在左側流程線上的小圓點（中心對齊 left: 24px 的直線） */
+  .main-tab-sub__list li::before {
+    content: "";
+    position: absolute;
+    left: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--surface-1);
+    border: 1.5px solid var(--border-2);
+    z-index: 1;
+    transition: background-color var(--motion-fast) ease-out, border-color var(--motion-fast) ease-out;
+  }
+
+  .main-tab-sub__list li:has(.main-tab-sub__link:hover)::before {
+    border-color: var(--brand-line);
+    background: var(--brand-soft);
+  }
+
+  .main-tab-sub__list li:has(.main-tab-sub__link.is-current)::before {
+    border-color: var(--brand);
+    background: var(--brand);
+  }
+
+  .main-tab-sub__link {
+    display: block;
+    margin-left: 34px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--text-2);
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .main-tab-sub__link:hover {
+    background: var(--surface-3);
+    color: var(--text-1);
+  }
+
+  .main-tab-sub__link.is-current {
+    background: var(--brand-soft);
+    color: var(--brand-ink);
+    font-weight: 700;
+  }
+
+  .main-tab__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .main-tab__label {
+    line-height: 24px;                  /* 和圓圈同高，名稱對齊圓圈中心 */
+  }
+
+  .main-tabs .main-tab__desc {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--text-muted);
+  }
+
+  .main-tab.is-active .main-tab__desc {
+    color: #fff;
+  }
+
+  .main-tab:hover {
+    background: var(--surface-3);
+    color: var(--text-1);
+  }
+
+  /* 目前所在：深玫瑰膠囊配白字（對比 5.2） */
+  .main-tab.is-active {
+    background: var(--brand);
+    color: #fff;
+    font-weight: 700;
+    border: 0;
+    box-shadow: 0 1px 2px rgb(140 70 60 / 0.12);
+  }
+}
+
+/* 分頁說明預設不顯示（手機底部分頁列放不下），只有寬螢幕左側導覽顯示 */
+.main-tab__desc {
+  display: none;
+}
+
+/* 點選左側區塊捷徑時，捲動位置避開固定頂欄（52px）並留一點呼吸空間 */
+.section-anchor {
+  scroll-margin-top: calc(var(--topnav-h) + 24px);
+}
+
+/* 導覽前面的數字：小一號的等寬數字，不再用色塊圓圈 */
+.main-tab__num {
+  width: 20px;
+  height: 20px;
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.main-tab.is-active .main-tab__num {
+  background: rgb(255 255 255 / 0.9);
+  color: var(--brand-ink);
+}
+
+/* 頂欄的標題與學號不換行：手機放不下時標題縮小、太長就以「…」截斷，學號完整保留 */
+.hero__title,
+.hero__stage {
+  white-space: nowrap;
+}
+
+.hero__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hero__stage {
+  flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+  .hero__inner,
+  body:has(.page--wide:not(.hidden)) .hero__inner,
+  body:has(.page--split:not(.hidden)) .hero__inner {
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .hero__title {
+    font-size: 14px;
+    gap: 8px;
+  }
+
+  .hero__stage {
+    padding-left: 8px;
+    font-size: 11px;
+  }
+}
+
+/* ---------- 2b. 寬 1024px 以下：底部分頁列 ---------- */
+@media (max-width: 1023.98px) {
+  body {
+    padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  }
+
+  main {
+    padding: 12px 12px 24px;
+  }
+
+  .main-tabs {
+    position: fixed;
+    inset: auto 0 0 0;
+    top: auto;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0;
+    height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+    padding: 0 0 env(safe-area-inset-bottom);
+    background: rgb(255 250 248 / 0.96);
+    backdrop-filter: blur(8px);
+    border-top: 1px solid var(--border-1);
+    border-bottom: 0;
+    overflow: visible;
+  }
+
+  .main-tab {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px 0;
+    border: 0;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-2);
+    min-height: 44px;                   /* 觸控目標至少 44px */
+  }
+
+  .main-tab.is-active {
+    color: var(--brand-ink);
+    border: 0;
+    font-weight: 700;
+  }
+
+  /* 數字包在膠囊裡（規格：icon 包在 h-7 w-12 膠囊，active 綠色淡底） */
+  .main-tab__num {
+    width: 48px;
+    height: 26px;
+    border-radius: var(--radius-pill);
+    background: transparent;
+  }
+
+  .main-tab.is-active .main-tab__num {
+    background: var(--brand-soft);
+    color: var(--brand-ink);
+  }
+}
+
+/* ---------- 3. A 層：卡片、標題、數字卡 ---------- */
+
+/* 卡片（Panel）：18px 圓角＋髮絲線，沒有大陰影、沒有 24px 以上留白 */
+.card,
+#portfolioPage {
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-1);
+  background: var(--surface-1);
+  box-shadow: none;
+  padding: 16px 20px;
+}
+
+.research-card {
+  margin-bottom: 16px;
+}
+
+.research-card--highlight {
+  border: 1px solid var(--border-1);
+  box-shadow: inset 2px 0 0 var(--brand-line);   /* rail：左 2px 色條，只在整塊有特殊狀態時用 */
+}
+
+.card__stage {
+  margin: 0 0 4px !important;
+}
+
+.results__title,
+.research-title {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-1);
+  margin: 0 0 12px;
+}
+
+.research-card h3,
+#portfolioPage .results__breakdown h3,
+.results__block h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-1);
+  margin: 18px 0 6px;
+}
+
+.results__description,
+.research-card p {
+  color: var(--text-2);
+}
+
+/* KPI 列：髮絲線切格子（hairgrid），auto-fit 不留空格 */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 1px;
+  background: var(--border-1);
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  margin: 0 0 16px;
+}
+
+.kpi {
+  background: var(--surface-1);
+  border-radius: 0;
+  padding: 12px 14px;
+}
+
+/* 大數字：等寬字、28px、粗體 */
+.kpi__value,
+.score-readout__number {
+  font-family: var(--font-mono);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--text-1);
+  margin: 4px 0 2px;
+}
+
+.kpi__sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* ---------- 4. 元件 ---------- */
+
+/* 按鈕：主要＝曜石黑膠囊、次要＝玻璃、ghost＝細框 */
+.btn {
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 16px;
+}
+
+.btn--primary {
+  background: var(--obsidian);
+  color: #fff;
+  box-shadow: 0 1px 2px rgb(140 70 60 / 0.12);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--brand-hover);
+}
+
+.btn--primary:disabled {
+  opacity: 0.6;
+}
+
+.btn--secondary {
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--border-2);
+  color: var(--text-1);
+  backdrop-filter: blur(10px) saturate(1.4);
+}
+
+.btn--ghost {
+  border: 1px solid var(--border-2);
+  color: var(--text-1);
+}
+
+.btn--ghost:hover,
+.btn--secondary:hover {
+  background: var(--surface-2);
+  border-color: var(--border-2);
+}
+
+/* 分段切換（風險類型）：玻璃膠囊容器，選中的那格變亮 */
+.risk-switch__options {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  border: 1px solid var(--border-1);
+}
+
+.risk-switch__btn {
+  flex-direction: row;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.risk-switch__btn small {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.risk-switch__btn:hover:not(:disabled):not([aria-pressed="true"]) {
+  background: rgb(255 255 255 / 0.6);
+  border: 0;
+  color: var(--text-1);
+}
+
+.risk-switch__btn[aria-pressed="true"] {
+  background: var(--surface-1);
+  color: var(--text-1);
+  font-weight: 700;
+  box-shadow: var(--glass-shadow);
+  border: 0;
+}
+
+.risk-switch__btn[aria-pressed="true"] small {
+  color: var(--text-2);
+}
+
+.risk-switch__btn.is-mine-type::after {
+  background: #F4C3BA;                 /* 淺桃粉小標籤「你」 */
+  color: var(--text-1);
+  top: -6px;
+  right: -4px;
+}
+
+.risk-switch__note {
+  font-size: 12px;
+}
+
+@media (max-width: 560px) {
+  .risk-switch__options {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    border-radius: var(--radius-card);
+  }
+
+  .risk-switch__btn {
+    border-radius: var(--radius-control);
+    justify-content: center;
+    min-height: 40px;
+  }
+}
+
+/* 問卷進度條：淺霧粉軌道配深玫瑰填色，讓已作答進度一目了然 */
+.wizard__progress-track {
+  background: var(--surface-3);
+}
+
+.wizard__progress-fill {
+  background: var(--brand);
+}
+
+/* 問卷選項：10px 圓角、細框；選中＝品牌綠框＋淡綠底 */
+.option {
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-2);
+  padding: 10px 14px;
+  font-size: 14px;
+}
+
+.option:hover {
+  border-color: var(--text-muted);
+  background: var(--surface-2);
+}
+
+.option.is-selected {
+  border-color: var(--brand-line);
+  background: var(--brand-soft);
+}
+
+.option__dot {
+  border-color: var(--border-2);
+}
+
+.option.is-selected .option__dot {
+  border-color: var(--brand-ink);
+}
+
+.option.is-selected .option__dot::after {
+  background: var(--brand-ink);
+}
+
+/* 輸入框：不套玻璃，要有清楚的邊界 */
+.wizard__textarea,
+.wizard__input {
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-2);
+  padding: 10px 12px;
+  font-size: 14px;
+}
+
+.wizard__textarea:focus-visible,
+.wizard__input:focus-visible {
+  border-color: var(--brand-line);
+  outline: 2px solid rgb(210 125 116 / 0.3);
+}
+
+/* 步驟條：目前步驟用曜石黑實心，完成用品牌綠打勾 */
+.stepper__item.is-current {
+  color: var(--text-1);
+}
+
+.stepper__item.is-current .stepper__dot {
+  background: var(--obsidian);
+  border-color: var(--obsidian);
+  color: #fff;
+  box-shadow: 0 0 0 4px var(--surface-3);
+}
+
+.stepper__item.is-done .stepper__dot {
+  background: var(--surface-deep);
+  border-color: var(--surface-deep);
+}
+
+.stepper__item.is-done .stepper__dot::after {
+  color: var(--text-1);
+}
+
+.stepper__item.is-done + .stepper__item::before,
+.stepper__item.is-current::before {
+  background: var(--brand-line);
+}
+
+/* 專案流程（左側卡片）：寬螢幕已經有左側導覽，流程圖改成精簡的 Panel */
+.flow {
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-1);
+  background: var(--surface-1);
+  box-shadow: none;
+  top: calc(var(--topnav-h) + 16px);
+}
+
+.flow__item::before {
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+}
+
+.flow__item.is-here::before {
+  background: var(--obsidian);
+  color: #fff;
+  box-shadow: none;
+}
+
+.flow__item.is-here strong,
+.flow__item a:hover strong {
+  color: var(--text-1);
+}
+
+/* 圓環圖兩欄：Panel 樣式，頂部色條改成 2px rail */
+.compare-col {
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-1);
+  border-top: 2px solid var(--model-color);
+}
+
+.compare-col__title {
+  font-size: 15px;
+  color: var(--text-1);
+}
+
+.compare-stats dd,
+#portfolioPage .compare-stats dd {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-1);
+}
+
+/* 表格：12–13px、表頭 11px 灰字、列之間淡髮絲線、hover 淡底 */
+.compare-table,
+#portfolioPage .compare-table {
+  font-size: 12.5px;
+}
+
+.compare-table th,
+#portfolioPage .compare-table th {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  background: transparent;
+  border-bottom: 1px solid var(--border-1);
+}
+
+.compare-table th,
+.compare-table td,
+#portfolioPage .compare-table th,
+#portfolioPage .compare-table td {
+  padding: 8px 10px;
+}
+
+.compare-table tbody tr + tr td {
+  border-top: 1px solid rgb(235 211 204 / 0.6);
+}
+
+.compare-table tbody tr:hover td {
+  background: rgb(251 243 240 / 0.9);
+}
+
+.compare-table .col-mpt {
+  color: var(--text-1);
+}
+
+/* 圖表外框 */
+.chart-box,
+.results__chart {
+  border-radius: var(--radius-card);
+}
+
+/* 發現／重點框：B 層「Insight 橫幅」風格 */
+.finding {
+  border-radius: 16px;
+  border: 1px solid #F0D0C6;
+  background: var(--brand-soft);
+  color: var(--text-1);
+}
+
+.finding strong {
+  color: var(--brand-ink);
+}
+
+/* 狀態膠囊（Chip）：每個 chip 陳述一件事實 */
+.status,
+.trade-event__type,
+.wf-view__badge {
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+}
+
+.status--filled,
+.wf-view--hit .wf-view__badge {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.status--part {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.wf-view--miss .wf-view__badge {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.wf-view--hit { border-left-color: var(--ok); }
+.wf-view--miss { border-left-color: var(--danger); }
+.tag-ok { color: var(--ok); }
+.tag-bad,
+.warn { color: var(--danger); }
+
+/* 漲跌（買賣）：台股紅買綠賣，只用語意色 */
+.trade-side--buy { color: var(--c-up); }
+.trade-side--sell { color: var(--c-down); }
+
+.trade-event__type--init { background: var(--surface-3); color: var(--text-1); }
+.trade-event__type--rebal { background: var(--surface-2); color: var(--text-2); }
+.trade-event__type--reest { background: var(--surface-3); color: var(--text-2); }
+
+.trade-row--high-cost td {
+  background: var(--warn-soft);
+}
+
+/* 原本寫死的粉色底：改成中性輕底 */
+.cap-notice,
+.alert-item,
+.limits {
+  background: var(--surface-2);
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-card);
+}
+
+.wizard__error,
+.portfolio-status--error {
+  color: var(--danger);
+}
+
+.portfolio-status--error {
+  background: var(--danger-soft);
+}
+
+.portfolio-status {
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+  border: 1px solid var(--border-1);
+  font-size: 13px;
+}
+
+/* 模型輸出（ML 觀點）：左邊 2px 紫色 rail，標明「這是模型算的」 */
+#panel-ml .research-card {
+  box-shadow: inset 2px 0 0 var(--accent-ai);
+}
+
+/* 類型徽章與頂部雙欄結論摘要卡（評估結果） */
+.type-badge {
+  border-radius: var(--radius-pill);
+}
+
+.summary-card {
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-1);
+  background: var(--surface-2);
+}
+
+.summary-card--risk {
+  border-left: 3px solid var(--type-color, var(--brand));
+}
+
+.summary-card__eyebrow {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.summary-card__number {
+  font-family: "Manrope", var(--font-sans);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.summary-card--risk .summary-card__number {
+  font-size: 32px;
+}
+
+.results__split .results__breakdown h3 {
+  margin-top: 0;
+}
+
+/* 研究分頁的時間軸、管線：等寬日期 */
+.timeline__date {
+  font-family: var(--font-mono);
+}
+
+.terminal-shot img {
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-1);
+}
+
+/* 動態減量：使用者系統設定「減少動態」時全部關掉 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- 5. 寬螢幕：專案流程已經在左側導覽，風險評估分頁不再重複顯示 ---------- */
+@media (min-width: 1024px) {
+  #panel-assess .flow {
+    display: none;
+  }
+
+  /* 少了左欄流程圖，步驟條與問卷改成單欄置中 */
+  .page--split {
+    display: block;
+    max-width: 880px;
+  }
+}
+

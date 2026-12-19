@@ -40,7 +40,8 @@
 
   // 結果頁元素（第一階段結果欄位）
   const typeName = document.getElementById("typeName");               // 投資人類型名稱（例如：穩健型）
-  const scoreNumber = document.getElementById("scoreNumber");         // 基準風險分數 (0~100)
+  const scoreNumber = document.getElementById("scoreNumber");         // 風險分數大字（未調降顯示基準分數，調降時顯示有效分數）
+  const scoreLabel = document.getElementById("scoreLabel");           // 風險分數下方說明文字
   const typeDescription = document.getElementById("typeDescription"); // 投資人風格描述說明
   const capNotice = document.getElementById("capNotice");             // 風險上限降級提示區塊
   const capBefore = document.getElementById("capBefore");             // 降級前的原始投資人類型
@@ -49,7 +50,8 @@
   const capBaseline = document.getElementById("capBaseline");         // 降級說明中的基準風險分數
   const capEffective = document.getElementById("capEffective");       // 降級說明中，配置實際採用的有效分數
   const breakdownList = document.getElementById("breakdownList");     // 各構面得分與答題清單 (<ul>)
-  const retakeBtn = document.getElementById("retakeBtn");             // 「重新測驗」按鈕
+  const retakeBtn = document.getElementById("retakeBtn");             // 「重新測驗」按鈕（建議配置頁底部）
+  const retakeResultsBtn = document.getElementById("retakeResultsBtn"); // 「重新測驗」按鈕（評估結果頁底部）
   const downloadBtn = document.getElementById("downloadBtn");         // 「下載評估報告 (JSON)」按鈕
 
   // 4. 題目渲染與選項互動 (Question Rendering & Interaction)
@@ -158,14 +160,19 @@
     const results = latestResults;
     if (!results) return;
 
+    // 若使用者的風險承受意願雖然高，但因財務能力或年齡限制而被規則降級（例如積極型調降為穩健型）
+    const adjusted = results.type !== results.rawType;
+
     // 將投資人類型的代表色彩設為 CSS 變數，供整份結果頁與第二階段進度條共用配色主題
     resultsEl.style.setProperty("--type-color", results.type.color);
     typeName.textContent = results.type.name;
-    scoreNumber.textContent = results.baselineScore;
+    // 觸發上限調降時，右上角大字直接顯示實際採用的有效分數，避免與調整後的類型標籤產生矛盾
+    scoreNumber.textContent = adjusted ? results.effectiveScore : results.baselineScore;
+    scoreLabel.textContent = adjusted
+      ? `原基準分數 ${results.baselineScore}，已依上限調整`
+      : "基準風險分數";
     typeDescription.textContent = results.type.desc;
 
-    // 若使用者的風險承受意願雖然高，但因財務能力或年齡限制而被規則降級（例如積極型調降為穩健型）
-    const adjusted = results.type !== results.rawType;
     capNotice.classList.toggle("hidden", !adjusted); // 控制降級說明區塊的顯示/隱藏
     capReasons.innerHTML = "";
     if (adjusted) {
@@ -238,7 +245,7 @@
     RoboAdvisor.phase2.reset(); // 清空第二階段狀態
 
     resultsEl.classList.add("hidden");
-    document.getElementById("portfolioPage").classList.add("hidden");
+    RoboAdvisor.tabs.select("assess"); // 「重新測驗」按鈕在建議配置分頁，先切回風險評估分頁
     renderQuestion(0);
     RoboAdvisor.nickname.show(); // 呼叫暱稱模組重新顯示輸入步驟
   }
@@ -277,7 +284,8 @@
   // 9. 事件監聽 (Event Listeners)
   nextBtn.addEventListener("click", goNext);         // 點擊「下一題」或「繼續：行為與情緒評估」
   backBtn.addEventListener("click", goBack);         // 點擊「上一題」
-  retakeBtn.addEventListener("click", retake);       // 點擊「重新測驗」
+  retakeBtn.addEventListener("click", retake);       // 點擊建議配置頁「重新測驗」
+  if (retakeResultsBtn) retakeResultsBtn.addEventListener("click", retake); // 點擊結果頁「重新測驗」
   downloadBtn.addEventListener("click", download);   // 點擊「下載評估結果 (JSON)」
 
   // 10. 匯出公開介面與初始化 (Public API & Initialization)

@@ -27,7 +27,7 @@
   const progressLabel2 = document.getElementById("progressLabel2"); // 進度條文字（例如：第 1 題，共 4 題）
 
   // 當前題目內容元素
-  const qIndicatorHint2 = document.getElementById("qIndicatorHint2"); // 本題觀察的心理指標標籤提示
+  const qScenarioTitle2 = document.getElementById("qScenarioTitle2"); // 本題中性的情境標題（作答時不揭露心理指標）
   const qText2 = document.getElementById("qText2");                   // 題目問題內文
   const qAnswer2 = document.getElementById("qAnswer2");               // 使用者文字輸入框 (<textarea>)
   const qExamples2 = document.getElementById("qExamples2");           // 範例回答晶片按鈕容器
@@ -37,14 +37,17 @@
   const nextBtn2 = document.getElementById("nextBtn2"); // 下一題按鈕（最後一題時會變成「查看完整評估結果」）
 
   // 結果頁中的第二階段欄位元素
-  const dominantName2 = document.getElementById("dominantName2");   // 最顯著的行為情緒特徵名稱
-  const lowSignalNote2 = document.getElementById("lowSignalNote2"); // 線索不足（低信號）時的提示區塊
-  const breakdownList2 = document.getElementById("breakdownList2"); // 各指標分數與依據清單 (<ul>)
-  const alertsList2 = document.getElementById("alertsList2");       // 偏誤風險提醒清單 (<ul>)
-  const noAlertsNote2 = document.getElementById("noAlertsNote2");   // 無特殊偏誤警示時的提示文字
-  const analysisSource2 = document.getElementById("analysisSource2"); // 標示分析來源（AI 語意分析 或 本地關鍵字分析）
-  const resultNickname = document.getElementById("resultNickname");   // 結果頁顯示的使用者暱稱
-  const submitStatus = document.getElementById("submitStatus");       // 結果寫入後端的狀態回饋文字
+  const dominantName2 = document.getElementById("dominantName2");         // 最顯著的行為情緒特徵名稱
+  const alertCountNumber2 = document.getElementById("alertCountNumber2"); // 頂部摘要卡：行為提醒則數
+  const alertCountLabel2 = document.getElementById("alertCountLabel2");   // 頂部摘要卡：行為提醒則數說明
+  const lowSignalNote2 = document.getElementById("lowSignalNote2");       // 線索不足（低信號）時的提示區塊
+  const breakdownList2 = document.getElementById("breakdownList2");       // 各指標分數與依據清單 (<ul>)
+  const alertsList2 = document.getElementById("alertsList2");             // 偏誤風險提醒清單 (<ul>)
+  const noAlertsNote2 = document.getElementById("noAlertsNote2");         // 無特殊偏誤警示時的提示文字
+  const scenarioRevealList2 = document.getElementById("scenarioRevealList2"); // 各情境題對應心理指標揭曉清單 (<ul>)
+  const analysisSource2 = document.getElementById("analysisSource2");     // 標示分析來源（AI 語意分析 或 本地關鍵字分析）
+  const resultNickname = document.getElementById("resultNickname");       // 結果頁顯示的使用者暱稱
+  const submitStatus = document.getElementById("submitStatus");           // 結果寫入後端的狀態回饋文字
 
   // 4. 對應字典 (Dictionaries for Display)
   // 將英文的指標鍵值轉為繁體中文標籤
@@ -74,8 +77,8 @@
     progressFill2.style.width = `${((index + 1) / questions.length) * 100}%`;
     progressLabel2.textContent = `第 ${index + 1} 題，共 ${questions.length} 題`;
 
-    // 顯示本題所觀察的指標中文名稱（若有多個以頓號分隔）
-    qIndicatorHint2.textContent = `觀察指標：${q.indicators.map((key) => indicatorLabels[key]).join("、")}`;
+    // 顯示中性的情境標題（避免作答時直接揭露心理指標名稱，影響填答真實度）
+    qScenarioTitle2.textContent = q.title;
     qText2.textContent = q.prompt;
     qAnswer2.placeholder = q.placeholder;
     // 還原使用者先前輸入過的內容（若無則為空字串）
@@ -190,7 +193,10 @@
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     // 使用 sentiment.js 的 fromScores 方法將後端回傳的分數整合成完整指標結果
-    return RoboAdvisor.sentiment.fromScores(data.scores, responses);
+    const results = RoboAdvisor.sentiment.fromScores(data.scores, responses);
+    // 記下後端實際使用的模型名稱，稍後顯示在結果頁的狀態文字
+    results.model = data.model;
+    return results;
   }
 
   /**
@@ -229,14 +235,16 @@
     // 儲存結果到 localStorage、繪製結果畫面、並非同步送出備份至後端
     saveResults(responses, results);
     showAllResults(results);
-    submitToBackend();
+    // 把分析結果傳下去，用來決定狀態文字要不要註明「由 GPT 模型分析」
+    submitToBackend(results);
   }
 
   /**
    * 將暱稱與兩階段的完整問卷資料提交給後端儲存
    * 此操作為非同步背景執行，即使後端沒開（如純靜態開啟檔案）也不會卡死頁面，僅在畫面上顯示提示。
+   * @param {Object} [results] - 第二階段分析結果；source 為 "llm" 代表由 LLM 完成，model 為所用模型名稱
    */
-  async function submitToBackend() {
+  async function submitToBackend(results = {}) {
     const nickname = RoboAdvisor.nickname.get(); // 取得先前輸入的暱稱
     resultNickname.textContent = nickname;
     submitStatus.textContent = "正在記錄結果⋯⋯";
@@ -252,7 +260,13 @@
         const data = await res.json().catch(() => ({}));
         throw new Error(data.error || `HTTP ${res.status}`);
       }
-      submitStatus.textContent = "✓ 結果已記錄到後端";
+      // 依分析來源決定訊息：LLM 分析時註明長庚大學金鑰與 GPT 模型；後端有回傳模型名稱才加上括號
+      if (results.source === "llm") {
+        const modelText = results.model ? `（${results.model}）` : "";
+        submitStatus.textContent = `✓ 本次情緒分析由長庚大學提供的 API 金鑰，透過 GPT 模型${modelText}完成，結果已記錄到後端`;
+      } else {
+        submitStatus.textContent = "✓ 結果已記錄到後端";
+      }
     } catch (e) {
       submitStatus.textContent = `⚠ 結果未能記錄到後端（${e.message}）`;
     }
@@ -328,11 +342,63 @@
     });
     // 若無任何警示提醒，顯示提示說明
     noAlertsNote2.classList.toggle("hidden", results.alerts.length > 0);
+    // 更新頂部結論摘要卡的行為提醒則數
+    if (alertCountNumber2) {
+      alertCountNumber2.textContent = `${results.alerts.length} 則`;
+    }
+    if (alertCountLabel2) {
+      alertCountLabel2.textContent = results.alerts.length > 0 ? "行為提醒" : "無明顯警訊";
+    }
+
+    // 結果頁揭曉各情境題實際對應觀察的心理指標與作答內容
+    renderScenarioReveal();
 
     // 取得當前投資人風格的主題代表顏色，用於繪製雷達圖
     const typeColor = getComputedStyle(resultsEl).getPropertyValue("--type-color").trim() || results.dominant.color;
     // 呼叫圖表模組繪製第二階段的心理指標雷達圖
     RoboAdvisor.renderRadarChart("radarCanvas2", results.breakdown, typeColor, "行為與情緒指標");
+  }
+
+  /**
+   * 在結果頁揭曉每個情境題對應的心理指標，以及使用者在該情境下的作答內容
+   */
+  function renderScenarioReveal() {
+    if (!scenarioRevealList2) return;
+    scenarioRevealList2.innerHTML = "";
+    questions.forEach((q, idx) => {
+      const li = document.createElement("li");
+      li.className = "scenario-reveal-item";
+
+      const head = document.createElement("div");
+      head.className = "scenario-reveal-item__head";
+
+      const title = document.createElement("span");
+      title.className = "scenario-reveal-item__title";
+      title.textContent = `${idx + 1}. ${q.title}`;
+
+      const tags = document.createElement("div");
+      tags.className = "scenario-reveal-item__tags";
+      q.indicators.forEach((key) => {
+        const tag = document.createElement("span");
+        tag.className = "scenario-reveal-item__tag";
+        tag.textContent = indicatorLabels[key] || key;
+        tags.appendChild(tag);
+      });
+
+      head.appendChild(title);
+      head.appendChild(tags);
+      li.appendChild(head);
+
+      const userAnswer = (answers[q.id] || "").trim();
+      if (userAnswer) {
+        const answerEl = document.createElement("p");
+        answerEl.className = "scenario-reveal-item__answer";
+        answerEl.textContent = `你的回答：「${userAnswer}」`;
+        li.appendChild(answerEl);
+      }
+
+      scenarioRevealList2.appendChild(li);
+    });
   }
 
   /**

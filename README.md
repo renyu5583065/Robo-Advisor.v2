@@ -1,4 +1,8 @@
-# Robo-Advisor v2：投資人風險評估 × MPT／Black–Litterman 資產配置
+# Robo-Advisor: KnowToTrade
+
+> 從認識投資人，一路做到真的下單
+
+投資人風險評估 × MPT／Black–Litterman 資產配置 × ML 觀點 × 回測驗證 × 永豐 Shioaji 下單
 
 問卷評出投資人風險類型，再用 Python 最佳化依風險分數產生資產配置，並在同一個風險預算下比較 MPT（歷史平均報酬）與 Black–Litterman（市場均衡＋投資觀點）的建議配置，再用 walk-forward 回測驗證兩種方法過去的表現。選股可隨時更換，流程不變。
 
