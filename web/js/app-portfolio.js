@@ -578,10 +578,11 @@ RoboAdvisor.portfolioView = (function () {
     }
   }
 
-  let wfCache = { score: null, result: null };
+  // 每個分數算過一次就記住，切換風險類型再切回來時不用重算
+  const wfCache = new Map();
 
   async function fetchWalkForward(score) {
-    if (wfCache.score === score && wfCache.result) return wfCache.result;
+    if (wfCache.has(score)) return wfCache.get(score);
     const res = await fetch("/api/walkforward", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -589,12 +590,12 @@ RoboAdvisor.portfolioView = (function () {
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const result = await res.json();
-    wfCache = { score, result };
+    wfCache.set(score, result);
     return result;
   }
 
   /** 比較頁畫完後再載入 walk-forward（約需數秒），失敗時只影響這一區塊 */
-  async function loadWalkForward(score, result) {
+  async function loadWalkForward(score, result, token, isMine) {
     const status = el("wfStatus");
     const content = el("wfContent");
     if (!status || !content) return;
@@ -604,7 +605,9 @@ RoboAdvisor.portfolioView = (function () {
     let wf;
     try {
       wf = await fetchWalkForward(score);
+      if (token !== renderToken) return;   // 等待中使用者又切了別的類型，這份結果已經過時
     } catch (e) {
+      if (token !== renderToken) return;
       console.error("取得 walk-forward 回測失敗", e);
       status.textContent = "暫時無法計算 walk-forward 回測，請稍後再試。";
       status.classList.add("portfolio-status--error");
@@ -620,14 +623,14 @@ RoboAdvisor.portfolioView = (function () {
     renderWfDecisions(wf, result);
     current = { score, result, wf };
     renderTrades(wf, result);
-    saveWalkForward(wf);
+    if (isMine) saveWalkForward(wf);      // 只有自己的分數才存進評估報告
   }
 
   // 5. 向後端取得比較結果（同一分數只算一次）
-  let cache = { score: null, result: null };
+  const cache = new Map();
 
   async function fetchCompare(score) {
-    if (cache.score === score && cache.result) return cache.result;
+    if (cache.has(score)) return cache.get(score);
     const res = await fetch("/api/compare", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -635,7 +638,7 @@ RoboAdvisor.portfolioView = (function () {
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const result = await res.json();
-    cache = { score, result };
+    cache.set(score, result);
     return result;
   }
 
@@ -648,31 +651,98 @@ RoboAdvisor.portfolioView = (function () {
     el("portfolioContent").classList.toggle("hidden", Boolean(message));
   }
 
-  // 6. 畫面渲染主函式
+  // 6. 風險類型切換
+  // selected：目前選的按鈕（mine = 自己的分數；其他 = 三種類型的代表分數，見 index.html 的 data-score）
+  let selected = "mine";
+  const riskButtons = Array.from(document.querySelectorAll(".risk-switch__btn"));
+  const TYPE_NAMES = { conservative: "保守型", moderate: "穩健型", aggressive: "積極型" };
+
+  /** 讀問卷結果的投資人類型（conservative / moderate / aggressive），沒做過問卷回傳 null */
+  function readInvestorType() {
+    try {
+      const profile = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+      return profile.phase1 ? profile.phase1.investorType : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /** 更新按鈕外觀：哪顆被選、「我的分數」顯示多少、哪一型是使用者自己的類型 */
+  function updateRiskButtons(myScore) {
+    const hasMine = myScore !== null && !Number.isNaN(myScore);
+    const myType = readInvestorType();
+    for (const btn of riskButtons) {
+      const key = btn.dataset.risk;
+      btn.setAttribute("aria-pressed", String(key === selected));
+      btn.classList.toggle("is-mine-type", key === myType);   // 使用者自己的類型加一個小標記
+      if (key === "mine") btn.disabled = !hasMine;            // 沒做問卷就不能選「我的分數」
+    }
+    el("riskMineScore").textContent = hasMine ? `分數 ${myScore}` : "未作答";
+  }
+
+  /** 依目前選的按鈕決定要用哪個分數；回傳 { score, isMine, label } */
+  function currentChoice(myScore) {
+    if (selected === "mine") return { score: myScore, isMine: true, label: "你的風險分數" };
+    const btn = riskButtons.find((b) => b.dataset.risk === selected);
+    return { score: Number(btn.dataset.score), isMine: false, label: `${TYPE_NAMES[selected]}的代表分數` };
+  }
+
+  /** 切換按鈕下方的提醒：看的不是自己的分數時，說清楚這只是示範、不會存進報告 */
+  function updateNote(choice, hasMine) {
+    const note = el("riskSwitchNote");
+    let text = "";
+    if (!choice.isMine) {
+      text = `目前看的是${TYPE_NAMES[selected]}的代表分數（取該類型分數區間的中點），` +
+        (hasMine ? "不是你的問卷結果，也不會存進你的評估報告。" : "你還沒做問卷，先看示範。");
+    }
+    note.textContent = text;
+    note.classList.toggle("hidden", !text);
+  }
+
+  riskButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (btn.disabled || btn.dataset.risk === selected) return;
+      selected = btn.dataset.risk;
+      render();
+    });
+  });
+
+  // 7. 畫面渲染主函式
+  // renderToken：每次 render 加一；非同步結果回來時若 token 已經變了，代表使用者又切了別的類型，丟掉舊結果
+  let renderToken = 0;
+
   async function render() {
     if (!el("portfolioBlock")) return;
+    const token = ++renderToken;
 
-    const score = readEffectiveScore();
-    if (score === null || Number.isNaN(score)) {
-      setStatus("找不到風險分數，請先完成問卷。", true);
-      return;
-    }
+    const myScore = readEffectiveScore();
+    const hasMine = myScore !== null && !Number.isNaN(myScore);
+    if (!hasMine && selected === "mine") selected = "moderate";   // 沒做問卷：先顯示穩健型當示範
+    updateRiskButtons(myScore);
+    const choice = currentChoice(myScore);
+    updateNote(choice, hasMine);
+    const score = choice.score;
 
-    setStatus("正在由 Python 計算 MPT 與 Black–Litterman 兩種配置…", false);
+    setStatus(`正在由 Python 計算${choice.isMine ? "" : TYPE_NAMES[selected]}的 MPT 與 Black–Litterman 兩種配置…`, false);
     let result;
     try {
       result = await fetchCompare(score);
     } catch (e) {
+      if (token !== renderToken) return;
       console.error("取得投資組合比較失敗", e);
       setStatus("暫時無法計算建議投資組合，請稍後再試。", true);
       return;
     }
+    if (token !== renderToken) return;   // 等待中又切換了，不畫這份過時的結果
     setStatus("", false);
 
     const colorIndex = Object.fromEntries(result.assets.map((a, i) => [a.code, i]));
     const colorOf = (code) => PALETTE[(colorIndex[code] ?? 0) % PALETTE.length];
 
-    el("portfolioScore").textContent = score;
+    el("portfolioScoreLabel").textContent = choice.label;
+    el("portfolioScore").textContent = Number.isInteger(score) ? score : score.toFixed(1);
+    // 保守型（分數 < 33.5）後端另外限制股票類合計 ≤ 50%（Risk_Based_Allocation.py 的 CONSERVATIVE_STOCK_CAP）
+    el("portfolioClassCap").textContent = score < 33.5 ? "；保守型另限股票類合計不超過 50%" : "";
     el("portfolioTarget").textContent = pct(result.targetVolatility);
     for (const key of ["mpt", "bl"]) {
       const m = result[key];
@@ -688,22 +758,23 @@ RoboAdvisor.portfolioView = (function () {
 
     renderAssetTable(result, colorOf);
     renderViews(result);
-    save(score, result);
-    loadWalkForward(score, result);
-    renderedScore = score; // 記住這次畫的是哪個分數，切回這個分頁時不用重算
+    if (choice.isMine) save(score, result);   // 只有自己的分數才存進評估報告
+    loadWalkForward(score, result, token, choice.isMine);
+    renderedScore = myScore; // 記住這次畫面對應的問卷分數，切回這個分頁時不用重算
   }
 
-  // 已經畫好的風險分數；null 代表還沒畫過（或上次失敗）
+  // 問卷分數；null 代表還沒畫過（或上次失敗）
   let renderedScore = null;
 
-  /** 切到「建議配置」分頁時呼叫：分數和上次一樣就沿用畫好的畫面，分數變了（重新測驗）才重算 */
+  /** 切到「建議配置」分頁時呼叫：問卷分數和上次一樣就沿用畫好的畫面；重新測驗後分數變了，切回「我的分數」重算 */
   function renderIfChanged() {
     const score = readEffectiveScore();
-    // 還沒做問卷（score 是 null）也要呼叫 render，才會顯示「請先完成問卷」的提示
-    if (score === null || Number.isNaN(score) || score !== renderedScore) render();
+    const hasMine = score !== null && !Number.isNaN(score);
+    if (hasMine && score !== renderedScore) selected = "mine";   // 新的問卷結果：先給使用者看自己的
+    if (renderedScore === null || score !== renderedScore) render();
   }
 
-  // 7. 頁面切換：「評估結果」與「建議配置」分屬兩個分頁，交給 app-tabs.js 切換
+  // 8. 頁面切換：「評估結果」與「建議配置」分屬兩個分頁，交給 app-tabs.js 切換
   el("toPortfolioBtn").addEventListener("click", () => RoboAdvisor.tabs.select("portfolio"));
   el("backToResultsBtn").addEventListener("click", () => RoboAdvisor.tabs.select("assess"));
 
