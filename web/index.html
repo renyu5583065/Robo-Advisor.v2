@@ -35,31 +35,48 @@
        每個分頁附一行說明（.main-tab__desc）：試驗版主題在寬螢幕把這排改成左側「專案流程」導覽時才顯示；
        「建議配置」「ML 觀點」「回測驗證」「實際下單」下方附可收合的頁面區塊清單，點選可快速跳到對應標題區塊（app-tabs.js 依 .main-tab-group 自動處理） -->
   <nav class="main-tabs" role="tablist" aria-label="專案內容">
-    <button type="button" class="main-tab" role="tab" data-tab="assess" aria-controls="panel-assess"><span class="main-tab__num">1</span><span class="main-tab__text"><span class="main-tab__label">風險評估</span><span class="main-tab__desc">回答問卷，算出你能承受多少投資風險</span></span></button>
+    <button type="button" class="main-tab" role="tab" data-tab="assess" aria-controls="panel-assess"><span
+        class="main-tab__num">1</span><span class="main-tab__text"><span class="main-tab__label">風險評估</span><span
+          class="main-tab__desc">回答問卷，算出你能承受多少投資風險</span></span></button>
     <div class="main-tab-group" data-tab-group="portfolio" role="none">
       <div class="main-tab-head" role="none">
-        <button type="button" class="main-tab" role="tab" data-tab="portfolio" aria-controls="panel-portfolio"><span class="main-tab__num">2</span><span class="main-tab__text"><span class="main-tab__label">建議配置</span><span class="main-tab__desc">依你的風險程度，用兩種方法算出該買哪些、各買多少</span></span></button>
-        <button type="button" class="main-tab__toggle" data-toggle-sub="portfolioSubnav" aria-expanded="false" aria-controls="portfolioSubnav" aria-label="展開或收合建議配置區塊清單" title="展開／收合區塊清單">
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <button type="button" class="main-tab" role="tab" data-tab="portfolio" aria-controls="panel-portfolio"><span
+            class="main-tab__num">2</span><span class="main-tab__text"><span class="main-tab__label">建議配置</span><span
+              class="main-tab__desc">依你的風險程度，用兩種方法算出該買哪些、各買多少</span></span></button>
+        <button type="button" class="main-tab__toggle" data-toggle-sub="portfolioSubnav" aria-expanded="false"
+          aria-controls="portfolioSubnav" aria-label="展開或收合建議配置區塊清單" title="展開／收合區塊清單">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" />
+          </svg>
         </button>
       </div>
       <div id="portfolioSubnav" class="main-tab-sub is-collapsed">
         <ul class="main-tab-sub__list" aria-label="建議配置頁面區塊">
-          <li><a class="main-tab-sub__link" href="#portfolio-compare" data-section="portfolio-compare">兩種模型的建議配置</a></li>
-          <li><a class="main-tab-sub__link" href="#portfolio-weights" data-section="portfolio-weights">各標的權重與預期報酬</a></li>
+          <li><a class="main-tab-sub__link" href="#portfolio-compare" data-section="portfolio-compare">兩種模型的建議配置</a>
+          </li>
+          <li><a class="main-tab-sub__link" href="#portfolio-weights" data-section="portfolio-weights">各標的權重與預期報酬</a>
+          </li>
           <li><a class="main-tab-sub__link" href="#portfolio-wf" data-section="portfolio-wf">Walk-forward 回測</a></li>
           <li><a class="main-tab-sub__link" href="#portfolio-yearly" data-section="portfolio-yearly">各年度報酬</a></li>
           <li><a class="main-tab-sub__link" href="#portfolio-cost" data-section="portfolio-cost">交易成本</a></li>
-          <li><a class="main-tab-sub__link" href="#portfolio-decisions" data-section="portfolio-decisions">每年的決策：權重與觀點</a></li>
+          <li><a class="main-tab-sub__link" href="#portfolio-decisions"
+              data-section="portfolio-decisions">每年的決策：權重與觀點</a></li>
           <li><a class="main-tab-sub__link" href="#portfolio-trades" data-section="portfolio-trades">交易紀錄</a></li>
         </ul>
       </div>
     </div>
     <div class="main-tab-group" data-tab-group="ml" role="none">
       <div class="main-tab-head" role="none">
-        <button type="button" class="main-tab" role="tab" data-tab="ml" aria-controls="panel-ml"><span class="main-tab__num">3</span><span class="main-tab__text"><span class="main-tab__label">ML 觀點</span><span class="main-tab__desc">用機器學習預測下一季哪些標的表現比較好</span></span></button>
-        <button type="button" class="main-tab__toggle" data-toggle-sub="mlSubnav" aria-expanded="false" aria-controls="mlSubnav" aria-label="展開或收合 ML 觀點區塊清單" title="展開／收合區塊清單">
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <button type="button" class="main-tab" role="tab" data-tab="ml" aria-controls="panel-ml"><span
+            class="main-tab__num">3</span><span class="main-tab__text"><span class="main-tab__label">ML 觀點</span><span
+              class="main-tab__desc">用機器學習預測下一季哪些標的表現比較好</span></span></button>
+        <button type="button" class="main-tab__toggle" data-toggle-sub="mlSubnav" aria-expanded="false"
+          aria-controls="mlSubnav" aria-label="展開或收合 ML 觀點區塊清單" title="展開／收合區塊清單">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" />
+          </svg>
         </button>
       </div>
       <div id="mlSubnav" class="main-tab-sub is-collapsed">
@@ -75,9 +92,15 @@
     </div>
     <div class="main-tab-group" data-tab-group="backtest" role="none">
       <div class="main-tab-head" role="none">
-        <button type="button" class="main-tab" role="tab" data-tab="backtest" aria-controls="panel-backtest"><span class="main-tab__num">4</span><span class="main-tab__text"><span class="main-tab__label">回測驗證</span><span class="main-tab__desc">用過去幾年的資料模擬，檢查這套方法是不是真的有用</span></span></button>
-        <button type="button" class="main-tab__toggle" data-toggle-sub="backtestSubnav" aria-expanded="false" aria-controls="backtestSubnav" aria-label="展開或收合回測驗證區塊清單" title="展開／收合區塊清單">
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <button type="button" class="main-tab" role="tab" data-tab="backtest" aria-controls="panel-backtest"><span
+            class="main-tab__num">4</span><span class="main-tab__text"><span class="main-tab__label">回測驗證</span><span
+              class="main-tab__desc">用過去幾年的資料模擬，檢查這套方法是不是真的有用</span></span></button>
+        <button type="button" class="main-tab__toggle" data-toggle-sub="backtestSubnav" aria-expanded="false"
+          aria-controls="backtestSubnav" aria-label="展開或收合回測驗證區塊清單" title="展開／收合區塊清單">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" />
+          </svg>
         </button>
       </div>
       <div id="backtestSubnav" class="main-tab-sub is-collapsed">
@@ -92,9 +115,15 @@
     </div>
     <div class="main-tab-group" data-tab-group="shioaji" role="none">
       <div class="main-tab-head" role="none">
-        <button type="button" class="main-tab" role="tab" data-tab="shioaji" aria-controls="panel-shioaji"><span class="main-tab__num">5</span><span class="main-tab__text"><span class="main-tab__label">實際下單</span><span class="main-tab__desc">透過券商 API，在模擬帳號裡真的把股票買進來</span></span></button>
-        <button type="button" class="main-tab__toggle" data-toggle-sub="shioajiSubnav" aria-expanded="false" aria-controls="shioajiSubnav" aria-label="展開或收合實際下單區塊清單" title="展開／收合區塊清單">
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <button type="button" class="main-tab" role="tab" data-tab="shioaji" aria-controls="panel-shioaji"><span
+            class="main-tab__num">5</span><span class="main-tab__text"><span class="main-tab__label">實際下單</span><span
+              class="main-tab__desc">透過券商 API，在模擬帳號裡真的把股票買進來</span></span></button>
+        <button type="button" class="main-tab__toggle" data-toggle-sub="shioajiSubnav" aria-expanded="false"
+          aria-controls="shioajiSubnav" aria-label="展開或收合實際下單區塊清單" title="展開／收合區塊清單">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" />
+          </svg>
         </button>
       </div>
       <div id="shioajiSubnav" class="main-tab-sub is-collapsed">
@@ -113,757 +142,817 @@
 
   <main>
 
-  <!-- ===================== 分頁 1：風險評估（暱稱 → 兩階段問卷 → 評估結果） ===================== -->
-  <div id="panel-assess" class="tab-panel page page--split" role="tabpanel" aria-label="風險評估">
+    <!-- ===================== 分頁 1：風險評估（暱稱 → 兩階段問卷 → 評估結果） ===================== -->
+    <div id="panel-assess" class="tab-panel page page--split" role="tabpanel" aria-label="風險評估">
 
-    <!-- 左欄：專案流程圖，從問卷一路到實際下單；每一步可以點，跳到對應分頁 -->
-    <aside class="flow" aria-label="專案流程">
-      <p class="flow__title">專案流程</p>
-      <ol class="flow__list">
-        <li class="flow__item is-here">
-          <a href="#assess">
-            <strong>風險評估</strong>
-            <span>10 題問卷＋6 題行為問答 → 風險分數</span>
-          </a>
-        </li>
-        <li class="flow__item">
-          <a href="#ml">
-            <strong>資料與特徵</strong>
-            <span>TEJ 2018 年起 8 檔還原價，19 個特徵</span>
-          </a>
-        </li>
-        <li class="flow__item">
-          <a href="#ml">
-            <strong>ML 觀點</strong>
-            <span>Ridge 預測下一季強弱 → 相對觀點</span>
-          </a>
-        </li>
-        <li class="flow__item">
-          <a href="#portfolio">
-            <strong>資產配置</strong>
-            <span>MPT vs Black–Litterman，依風險分數控制波動</span>
-          </a>
-        </li>
-        <li class="flow__item">
-          <a href="#backtest">
-            <strong>回測驗證</strong>
-            <span>Walk-forward、扣交易成本、bootstrap 檢定</span>
-          </a>
-        </li>
-        <li class="flow__item">
-          <a href="#shioaji">
-            <strong>實際下單</strong>
-            <span>Shioaji 模擬帳號，盤中零股</span>
-          </a>
-        </li>
-      </ol>
-    </aside>
+      <!-- 左欄：專案流程圖，從問卷一路到實際下單；每一步可以點，跳到對應分頁 -->
+      <aside class="flow" aria-label="專案流程">
+        <p class="flow__title">專案流程</p>
+        <ol class="flow__list">
+          <li class="flow__item is-here">
+            <a href="#assess">
+              <strong>風險評估</strong>
+              <span>10 題問卷＋6 題行為問答 → 風險分數</span>
+            </a>
+          </li>
+          <li class="flow__item">
+            <a href="#ml">
+              <strong>資料與特徵</strong>
+              <span>TEJ 2018 年起 8 檔還原價，19 個特徵</span>
+            </a>
+          </li>
+          <li class="flow__item">
+            <a href="#ml">
+              <strong>ML 觀點</strong>
+              <span>Ridge 預測下一季強弱 → 相對觀點</span>
+            </a>
+          </li>
+          <li class="flow__item">
+            <a href="#portfolio">
+              <strong>資產配置</strong>
+              <span>MPT vs Black–Litterman，依風險分數控制波動</span>
+            </a>
+          </li>
+          <li class="flow__item">
+            <a href="#backtest">
+              <strong>回測驗證</strong>
+              <span>Walk-forward、扣交易成本、bootstrap 檢定</span>
+            </a>
+          </li>
+          <li class="flow__item">
+            <a href="#shioaji">
+              <strong>實際下單</strong>
+              <span>Shioaji 模擬帳號，盤中零股</span>
+            </a>
+          </li>
+        </ol>
+      </aside>
 
-    <!-- 右欄：步驟條＋問卷與評估結果 -->
-    <div class="assess-main">
+      <!-- 右欄：步驟條＋問卷與評估結果 -->
+      <div class="assess-main">
 
-    <!-- 步驟條：哪一步正在顯示由 app-tabs.js 偵測，自動標示目前步驟與已完成步驟 -->
-    <ol class="stepper" aria-label="作答步驟">
-      <li class="stepper__item" data-step="nicknameStep"><span class="stepper__dot">1</span><span class="stepper__label">暱稱</span></li>
-      <li class="stepper__item" data-step="wizard"><span class="stepper__dot">2</span><span class="stepper__label">風險問卷</span></li>
-      <li class="stepper__item" data-step="wizard2"><span class="stepper__dot">3</span><span class="stepper__label">行為問卷</span></li>
-      <li class="stepper__item" data-step="results"><span class="stepper__dot">4</span><span class="stepper__label">評估結果</span></li>
-    </ol>
+        <!-- 步驟條：哪一步正在顯示由 app-tabs.js 偵測，自動標示目前步驟與已完成步驟 -->
+        <ol class="stepper" aria-label="作答步驟">
+          <li class="stepper__item" data-step="nicknameStep"><span class="stepper__dot">1</span><span
+              class="stepper__label">暱稱</span></li>
+          <li class="stepper__item" data-step="wizard"><span class="stepper__dot">2</span><span
+              class="stepper__label">風險問卷</span></li>
+          <li class="stepper__item" data-step="wizard2"><span class="stepper__dot">3</span><span
+              class="stepper__label">行為問卷</span></li>
+          <li class="stepper__item" data-step="results"><span class="stepper__dot">4</span><span
+              class="stepper__label">評估結果</span></li>
+        </ol>
 
-    <section id="nicknameStep" class="card wizard" aria-live="polite">
+        <section id="nicknameStep" class="card wizard" aria-live="polite">
 
-      <p class="card__stage">開始之前</p>
+          <p class="card__stage">開始之前</p>
 
-      <div class="wizard__question">
-        <h2 class="wizard__dimension">你的暱稱</h2>
-        <p class="wizard__text">請先輸入一個你想使用的暱稱，作答結果會以這個暱稱記錄下來。</p>
-        <p class="wizard__note">共兩階段：10 題風險選擇題＋6 題簡答，約 2 分鐘，完成後會產生你的風險輪廓與建議投資組合。</p>
-      </div>
+          <div class="wizard__question">
+            <h2 class="wizard__dimension">你的暱稱</h2>
+            <p class="wizard__text">請先輸入一個你想使用的暱稱，作答結果會以這個暱稱記錄下來。</p>
+            <p class="wizard__note">共兩階段：10 題風險選擇題＋6 題簡答，約 2 分鐘，完成後會產生你的風險輪廓與建議投資組合。</p>
+          </div>
 
-      <form id="nicknameForm" novalidate>
-        <input id="nicknameInput" class="wizard__input" type="text" maxlength="20" autocomplete="off"
-          placeholder="例如：小明（最多 20 個字）" aria-label="暱稱" />
-        <p id="nicknameError" class="wizard__error hidden" role="alert"></p>
-        <div class="wizard__nav">
-          <span></span>
-          <button id="nicknameBtn" class="btn btn--primary" type="submit" disabled>開始作答</button>
-        </div>
-      </form>
-    </section>
+          <form id="nicknameForm" novalidate>
+            <input id="nicknameInput" class="wizard__input" type="text" maxlength="20" autocomplete="off"
+              placeholder="例如：小明（最多 20 個字）" aria-label="暱稱" />
+            <p id="nicknameError" class="wizard__error hidden" role="alert"></p>
+            <div class="wizard__nav">
+              <span></span>
+              <button id="nicknameBtn" class="btn btn--primary" type="submit" disabled>開始作答</button>
+            </div>
+          </form>
+        </section>
 
-    <section id="wizard" class="card wizard hidden" aria-live="polite">
+        <section id="wizard" class="card wizard hidden" aria-live="polite">
 
-      <p class="card__stage">第 1 階段／共 2 階段・傳統風險評估</p>
+          <p class="card__stage">第 1 階段／共 2 階段・傳統風險評估</p>
 
-      <div class="wizard__progress">
-        <div class="wizard__progress-track">
-          <div id="progressFill" class="wizard__progress-fill"></div>
-        </div>
-        <span id="progressLabel" class="wizard__progress-label">第 1 題，共 10 題</span>
-      </div>
+          <div class="wizard__progress">
+            <div class="wizard__progress-track">
+              <div id="progressFill" class="wizard__progress-fill"></div>
+            </div>
+            <span id="progressLabel" class="wizard__progress-label">第 1 題，共 10 題</span>
+          </div>
 
-      <div class="wizard__question">
-        <h2 id="qDimension" class="wizard__dimension"></h2>
-        <p id="qText" class="wizard__text"></p>
-        <p id="qNote" class="wizard__note hidden"></p>
-      </div>
+          <div class="wizard__question">
+            <h2 id="qDimension" class="wizard__dimension"></h2>
+            <p id="qText" class="wizard__text"></p>
+            <p id="qNote" class="wizard__note hidden"></p>
+          </div>
 
-      <div id="qOptions" class="wizard__options" role="radiogroup"></div>
+          <div id="qOptions" class="wizard__options" role="radiogroup"></div>
 
-      <div class="wizard__nav">
-        <button id="backBtn" class="btn btn--ghost" type="button">上一題</button>
-        <button id="nextBtn" class="btn btn--primary" type="button" disabled>下一題</button>
-      </div>
-    </section>
+          <div class="wizard__nav">
+            <button id="backBtn" class="btn btn--ghost" type="button">上一題</button>
+            <button id="nextBtn" class="btn btn--primary" type="button" disabled>下一題</button>
+          </div>
+        </section>
 
-    <section id="wizard2" class="card wizard hidden" aria-live="polite">
+        <section id="wizard2" class="card wizard hidden" aria-live="polite">
 
-      <p class="card__stage">第 2 階段／共 2 階段・行為與情緒評估</p>
+          <p class="card__stage">第 2 階段／共 2 階段・行為與情緒評估</p>
 
-      <div class="wizard__progress">
-        <div class="wizard__progress-track">
-          <div id="progressFill2" class="wizard__progress-fill"></div>
-        </div>
-        <span id="progressLabel2" class="wizard__progress-label">第 1 題，共 6 題</span>
-      </div>
+          <div class="wizard__progress">
+            <div class="wizard__progress-track">
+              <div id="progressFill2" class="wizard__progress-fill"></div>
+            </div>
+            <span id="progressLabel2" class="wizard__progress-label">第 1 題，共 6 題</span>
+          </div>
 
-      <div class="wizard__question">
-        <h2 id="qScenarioTitle2" class="wizard__dimension"></h2>
-        <p id="qText2" class="wizard__text"></p>
-      </div>
+          <div class="wizard__question">
+            <h2 id="qScenarioTitle2" class="wizard__dimension"></h2>
+            <p id="qText2" class="wizard__text"></p>
+          </div>
 
-      <textarea id="qAnswer2" class="wizard__textarea" rows="5" aria-label="請輸入你的回答"></textarea>
+          <textarea id="qAnswer2" class="wizard__textarea" rows="5" aria-label="請輸入你的回答"></textarea>
 
-      <div id="qExamples2" class="wizard__examples"></div>
+          <div id="qExamples2" class="wizard__examples"></div>
 
-      <div class="wizard__nav">
-        <button id="backBtn2" class="btn btn--ghost" type="button">上一題</button>
-        <button id="nextBtn2" class="btn btn--primary" type="button" disabled>下一題</button>
-      </div>
-    </section>
+          <div class="wizard__nav">
+            <button id="backBtn2" class="btn btn--ghost" type="button">上一題</button>
+            <button id="nextBtn2" class="btn btn--primary" type="button" disabled>下一題</button>
+          </div>
+        </section>
 
-    <section id="results" class="card results hidden" aria-live="polite">
+        <section id="results" class="card results hidden" aria-live="polite">
 
-      <p class="card__stage">評估結果・傳統風險評估 ＋ 行為與情緒評估</p>
-      <p class="results__description results__meta">暱稱：<strong id="resultNickname"></strong>　<span id="submitStatus"></span></p>
+          <p class="card__stage">評估結果・傳統風險評估 ＋ 行為與情緒評估</p>
+          <p class="results__description results__meta">暱稱：<strong id="resultNickname"></strong>　<span
+              id="submitStatus"></span></p>
 
-      <!-- 頂部雙欄結論摘要卡：一進結果頁即可同時掌握風險類型與行為訊號全貌 -->
-      <div class="results-summary">
-        <div id="typeBadge" class="summary-card summary-card--risk">
-          <p class="summary-card__eyebrow">傳統風險評估・投資人類型</p>
-          <div class="summary-card__main">
-            <p id="typeName" class="summary-card__title"></p>
-            <div class="summary-card__metric">
-              <p id="scoreNumber" class="summary-card__number"></p>
-              <p id="scoreLabel" class="summary-card__label">基準風險分數</p>
+          <!-- 頂部雙欄結論摘要卡：一進結果頁即可同時掌握風險類型與行為訊號全貌 -->
+          <div class="results-summary">
+            <div id="typeBadge" class="summary-card summary-card--risk">
+              <p class="summary-card__eyebrow">傳統風險評估・投資人類型</p>
+              <div class="summary-card__main">
+                <p id="typeName" class="summary-card__title"></p>
+                <div class="summary-card__metric">
+                  <p id="scoreNumber" class="summary-card__number"></p>
+                  <p id="scoreLabel" class="summary-card__label">基準風險分數</p>
+                </div>
+              </div>
+            </div>
+            <div class="summary-card summary-card--behavior">
+              <p class="summary-card__eyebrow">行為與情緒評估・主要情緒訊號</p>
+              <div class="summary-card__main">
+                <p id="dominantName2" class="summary-card__title"></p>
+                <div class="summary-card__metric">
+                  <p id="alertCountNumber2" class="summary-card__number">0 則</p>
+                  <p id="alertCountLabel2" class="summary-card__label">行為提醒</p>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-        <div class="summary-card summary-card--behavior">
-          <p class="summary-card__eyebrow">行為與情緒評估・主要情緒訊號</p>
-          <div class="summary-card__main">
-            <p id="dominantName2" class="summary-card__title"></p>
-            <div class="summary-card__metric">
-              <p id="alertCountNumber2" class="summary-card__number">0 則</p>
-              <p id="alertCountLabel2" class="summary-card__label">行為提醒</p>
+
+          <div class="results__block">
+            <h2 class="results__title">一、投資人類型（傳統風險評估）</h2>
+
+            <div id="capNotice" class="cap-notice hidden">
+              <p class="cap-notice__title">投資人類型已調整：<span id="capBefore"></span> → <span id="capAfter"></span></p>
+              <ul id="capReasons" class="cap-notice__list"></ul>
+              <p class="cap-notice__score">基準風險分數 <strong id="capBaseline"></strong>，建議投資組合改採 <strong
+                  id="capEffective"></strong> 分計算。</p>
+            </div>
+
+            <p id="typeDescription" class="results__description"></p>
+
+            <div class="results__split">
+              <div class="results__chart">
+                <canvas id="radarCanvas" width="480" height="420" role="img" aria-label="十個風險構面的雷達圖"></canvas>
+              </div>
+
+              <div class="results__breakdown">
+                <h3>你的作答</h3>
+                <ul id="breakdownList" class="breakdown-list"></ul>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
 
-      <div class="results__block">
-        <h2 class="results__title">一、投資人類型（傳統風險評估）</h2>
+          <hr class="results__divider">
 
-        <div id="capNotice" class="cap-notice hidden">
-          <p class="cap-notice__title">投資人類型已調整：<span id="capBefore"></span> → <span id="capAfter"></span></p>
-          <ul id="capReasons" class="cap-notice__list"></ul>
-          <p class="cap-notice__score">基準風險分數 <strong id="capBaseline"></strong>，建議投資組合改採 <strong
-              id="capEffective"></strong> 分計算。</p>
-        </div>
+          <div class="results__block">
+            <h2 class="results__title">二、行為與情緒指標</h2>
 
-        <p id="typeDescription" class="results__description"></p>
+            <p id="analysisSource2" class="results__description"></p>
 
-        <div class="results__split">
-          <div class="results__chart">
-            <canvas id="radarCanvas" width="480" height="420" role="img" aria-label="十個風險構面的雷達圖"></canvas>
+            <p id="lowSignalNote2" class="results__description hidden">你的回答較簡短，分析結果僅供參考——文字越詳細，分析越準確。</p>
+
+            <div class="results__split">
+              <div class="results__chart">
+                <canvas id="radarCanvas2" width="480" height="420" role="img" aria-label="七個行為情緒指標的雷達圖"></canvas>
+              </div>
+
+              <div class="results__breakdown">
+                <h3>行為 / 情緒指標</h3>
+                <ul id="breakdownList2" class="breakdown-list"></ul>
+              </div>
+            </div>
+
+            <div class="results__breakdown">
+              <h3>行為提醒</h3>
+              <ul id="alertsList2" class="alert-list"></ul>
+              <p id="noAlertsNote2" class="results__description">目前未偵測到明顯的行為警訊。</p>
+            </div>
+
+            <div class="results__breakdown">
+              <h3>各題對應的心理指標</h3>
+              <p class="results__note scenario-reveal__note">（實際分析會綜合全部回答判讀）。</p>
+              <ul id="scenarioRevealList2" class="scenario-reveal-list"></ul>
+            </div>
           </div>
 
-          <div class="results__breakdown">
-            <h3>你的作答</h3>
-            <ul id="breakdownList" class="breakdown-list"></ul>
-          </div>
-        </div>
-      </div>
-
-      <hr class="results__divider">
-
-      <div class="results__block">
-        <h2 class="results__title">二、行為與情緒指標</h2>
-
-        <p id="analysisSource2" class="results__description"></p>
-
-        <p id="lowSignalNote2" class="results__description hidden">你的回答較簡短，分析結果僅供參考——文字越詳細，分析越準確。</p>
-
-        <div class="results__split">
-          <div class="results__chart">
-            <canvas id="radarCanvas2" width="480" height="420" role="img" aria-label="七個行為情緒指標的雷達圖"></canvas>
+          <div class="results__actions">
+            <button id="downloadBtn" class="btn btn--secondary" type="button">下載結果（JSON）</button>
+            <button id="toPortfolioBtn" class="btn btn--primary" type="button">查看建議投資組合 →</button>
+            <button id="retakeResultsBtn" class="btn btn--ghost btn--retake" type="button">重新測驗</button>
           </div>
 
-          <div class="results__breakdown">
-            <h3>行為 / 情緒指標</h3>
-            <ul id="breakdownList2" class="breakdown-list"></ul>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- ===================== 分頁 2：建議配置（MPT vs BL，依風險分數計算） ===================== -->
+    <div id="panel-portfolio" class="tab-panel page page--wide hidden" role="tabpanel" aria-label="建議配置">
+
+      <section id="portfolioPage" class="card results" aria-live="polite">
+
+        <p class="card__stage">建議投資組合・MPT vs Black–Litterman</p>
+
+        <div id="portfolioBlock" class="results__block">
+          <h2 id="portfolio-compare" class="results__title section-anchor">兩種模型的建議配置</h2>
+
+          <!-- 風險類型切換：用三種類型的代表分數（區間中點）重算配置，看不同風險承受度的差別 -->
+          <div class="risk-switch" role="group" aria-labelledby="riskSwitchLabel">
+            <span id="riskSwitchLabel" class="risk-switch__label">用哪個風險分數算</span>
+            <div class="risk-switch__options">
+              <button type="button" class="risk-switch__btn" data-risk="mine" aria-pressed="true">
+                我的分數<small id="riskMineScore">未作答</small></button>
+              <button type="button" class="risk-switch__btn" data-risk="conservative" data-score="17"
+                aria-pressed="false">
+                保守型<small>代表分數 17</small></button>
+              <button type="button" class="risk-switch__btn" data-risk="moderate" data-score="50" aria-pressed="false">
+                穩健型<small>代表分數 50</small></button>
+              <button type="button" class="risk-switch__btn" data-risk="aggressive" data-score="84"
+                aria-pressed="false">
+                積極型<small>代表分數 84</small></button>
+            </div>
+            <p id="riskSwitchNote" class="risk-switch__note hidden"></p>
+          </div>
+
+          <p id="portfolioStatus" class="portfolio-status hidden" role="status"></p>
+
+          <div id="portfolioContent">
+
+            <p class="results__description">用 <strong id="estPeriod"></strong> 的全部資料（資料截至 <span id="asOf"></span>）建模。
+              依<span id="portfolioScoreLabel">你的風險分數</span> <strong id="portfolioScore"></strong>，
+              兩種模型都把年化波動控制在 <strong id="portfolioTarget"></strong> 以內（個股不超過 10%、ETF 不超過 40%、不放空<span
+                id="portfolioClassCap"></span>），
+              只差在<strong>怎麼估計未來報酬</strong>：MPT 直接用過去的平均報酬，Black–Litterman 從市場均衡出發，可再加入投資觀點。</p>
+
+            <!-- 兩欄並排：MPT / BL 各自的圓環圖與三項指標 -->
+            <div class="compare-grid">
+              <div class="compare-col compare-col--mpt">
+                <h3 class="compare-col__title">MPT</h3>
+                <p class="compare-col__sub">預期報酬＝歷史平均</p>
+                <div class="compare-col__chart">
+                  <canvas id="mptCanvas" width="240" height="240" role="img" aria-label="MPT 配置的權重圓環圖"></canvas>
+                </div>
+                <ul id="mptLegend" class="donut-legend" aria-hidden="true" hidden></ul>
+                <dl class="compare-stats">
+                  <div>
+                    <dt>預期年化報酬</dt>
+                    <dd id="mptReturn"></dd>
+                  </div>
+                  <div>
+                    <dt>年化波動</dt>
+                    <dd id="mptRisk"></dd>
+                  </div>
+                  <div>
+                    <dt>夏普值</dt>
+                    <dd id="mptSharpe"></dd>
+                  </div>
+                </dl>
+              </div>
+              <div class="compare-col compare-col--bl">
+                <h3 class="compare-col__title">Black–Litterman</h3>
+                <p id="blSub" class="compare-col__sub">預期報酬＝市場均衡</p>
+                <div class="compare-col__chart">
+                  <canvas id="blCanvas" width="240" height="240" role="img"
+                    aria-label="Black–Litterman 配置的權重圓環圖"></canvas>
+                </div>
+                <ul id="blLegend" class="donut-legend" aria-hidden="true" hidden></ul>
+                <dl class="compare-stats">
+                  <div>
+                    <dt>預期年化報酬</dt>
+                    <dd id="blReturn"></dd>
+                  </div>
+                  <div>
+                    <dt>年化波動</dt>
+                    <dd id="blRisk"></dd>
+                  </div>
+                  <div>
+                    <dt>夏普值</dt>
+                    <dd id="blSharpe"></dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+            <p class="results__note compare-note">兩邊的預期報酬是各自模型「自己估的」，不能直接比大小：
+              MPT 的數字來自過去幾年的實際漲幅，通常偏樂觀；兩種方法過去實際表現如何，請看下方的 walk-forward 歷史驗證。</p>
+
+            <!-- 每檔標的的權重與預期報酬對照 -->
+            <div class="results__breakdown">
+              <h3 id="portfolio-weights" class="section-anchor">各標的權重與預期報酬</h3>
+              <div class="table-scroll">
+                <table class="compare-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">標的</th>
+                      <th scope="col" class="num">MPT 權重</th>
+                      <th scope="col" class="num">BL 權重</th>
+                      <th scope="col" class="num">差異</th>
+                      <th scope="col" class="num">歷史平均報酬</th>
+                      <th scope="col" class="num">BL 預期報酬</th>
+                    </tr>
+                  </thead>
+                  <tbody id="compareTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- 歷史驗證：Walk-forward 回測（每年底重新估計） -->
+            <div class="results__breakdown wf">
+              <h3 id="portfolio-wf" class="section-anchor">歷史驗證：Walk-forward 回測（每年重新估計）</h3>
+              <p class="results__description">上面的建議用到最新的資料，無法直接驗證。這裡用<strong>同一套方法</strong>回到過去：
+                每年底只用當時以前的資料重新估計（估計期從 2018 年起逐年拉長），隔年照新權重持有、每季再平衡，連續檢驗多年，
+                並扣除交易成本。BL 分兩種：只用市場均衡（目前採用），以及加上自動產生的動能觀點（參考）。</p>
+              <p id="wfStatus" class="portfolio-status">正在計算 walk-forward 回測…</p>
+              <div id="wfContent" class="hidden">
+                <div class="nav-chart">
+                  <canvas id="wfNavCanvas" role="img" aria-label="Walk-forward 回測各策略累積報酬"></canvas>
+                </div>
+                <p id="wfBasis" class="metric-basis"></p>
+                <div class="table-scroll">
+                  <table class="compare-table compare-table--metrics compare-table--defs compare-table--defs-inline">
+                    <thead>
+                      <tr>
+                        <th scope="col">整段績效<br><small>點指標看計算標準</small></th>
+                        <th scope="col" class="num col-mpt">MPT</th>
+                        <th scope="col" class="num col-bl">BL（只用均衡）</th>
+                        <th scope="col" class="num col-blv">BL（動能觀點）</th>
+                        <th scope="col" class="num">策略基準</th>
+                      </tr>
+                    </thead>
+                    <tbody id="wfMetricsBody"></tbody>
+                  </table>
+                </div>
+
+                <h3 id="portfolio-yearly" class="section-anchor">各年度報酬（扣成本後）</h3>
+                <div class="table-scroll">
+                  <table class="compare-table compare-table--metrics">
+                    <thead>
+                      <tr>
+                        <th scope="col">持有期</th>
+                        <th scope="col" class="num col-mpt">MPT</th>
+                        <th scope="col" class="num col-bl">BL（只用均衡）</th>
+                        <th scope="col" class="num col-blv">BL（動能觀點）</th>
+                        <th scope="col" class="num">策略基準</th>
+                      </tr>
+                    </thead>
+                    <tbody id="wfYearlyBody"></tbody>
+                  </table>
+                </div>
+                <p id="wfYearlyNote" class="trade-summary"></p>
+
+                <h3 id="portfolio-cost" class="section-anchor">交易成本</h3>
+                <div class="table-scroll">
+                  <table class="compare-table compare-table--metrics">
+                    <thead>
+                      <tr>
+                        <th scope="col">成本明細</th>
+                        <th scope="col" class="num col-mpt">MPT</th>
+                        <th scope="col" class="num col-bl">BL（只用均衡）</th>
+                        <th scope="col" class="num col-blv">BL（動能觀點）</th>
+                        <th scope="col" class="num">策略基準</th>
+                      </tr>
+                    </thead>
+                    <tbody id="costBody"></tbody>
+                  </table>
+                </div>
+                <p id="costAssumptions" class="results__description cost-assumptions"></p>
+
+                <h3 id="portfolio-decisions" class="section-anchor">每年的決策：權重與觀點</h3>
+                <p class="results__description">點年份展開：當年用來建模的資料期間、目標波動度、三個模型的權重，
+                  以及動能訊號產生的觀點（預期差距 Q、信心）和持有期結束後的實際結果。觀點的信心決定 BL 的不確定性 Ω，信心 0 等於不採用。</p>
+                <div id="wfDecisions" class="trade-log"></div>
+
+                <h3 id="portfolio-trades" class="section-anchor">交易紀錄</h3>
+                <p class="results__description">建倉、每季再平衡與每年重新估計的逐檔買賣（扣成本後，成本 1 倍），點日期展開明細。
+                  成交價為<strong>當日開盤價</strong>（年底收盤後決策、隔天開盤成交；還原價，和當時實際成交價不同）；
+                  <strong>股數</strong>為零股整數股（1 股為單位），買不到的零頭留成現金（不計息）。
+                  下載的 Excel 檔內含三個模型，各放在一個工作表；「下載持股明細」可取得每次交易後各檔的股數、市值與現金。成本率超過 1% 的列會標示出來，多半是小額交易被最低手續費吃掉。
+                </p>
+                <div class="trade-toolbar">
+                  <div class="trade-tabs" role="tablist" aria-label="選擇模型">
+                    <button type="button" class="trade-tab is-active" role="tab" aria-selected="true"
+                      data-model="mpt">MPT</button>
+                    <button type="button" class="trade-tab" role="tab" aria-selected="false"
+                      data-model="blPrior">BL（只用均衡）</button>
+                    <button type="button" class="trade-tab" role="tab" aria-selected="false"
+                      data-model="blViews">BL（動能觀點）</button>
+                  </div>
+                  <button id="tradeXlsxBtn" type="button" class="btn btn--ghost btn--small" title="三個模型各一個工作表">下載交易紀錄
+                    Excel</button>
+                  <button id="holdingsXlsxBtn" type="button" class="btn btn--ghost btn--small" title="三個模型各一個工作表">下載持股明細
+                    Excel</button>
+                </div>
+                <p id="tradeSummary" class="trade-summary"></p>
+                <div id="tradeLog" class="trade-log"></div>
+              </div>
+            </div>
+
+            <p class="results__description">此為教學用模型結果，不代表未來表現，也不是個人化投資建議。</p>
+
           </div>
         </div>
 
-        <div class="results__breakdown">
-          <h3>行為提醒</h3>
-          <ul id="alertsList2" class="alert-list"></ul>
-          <p id="noAlertsNote2" class="results__description">目前未偵測到明顯的行為警訊。</p>
+        <div class="results__actions">
+          <button id="backToResultsBtn" class="btn btn--secondary" type="button">← 回到評估結果</button>
+          <button id="retakeBtn" class="btn btn--ghost" type="button">重新測驗</button>
         </div>
-
-        <div class="results__breakdown">
-          <h3>各題對應的心理指標</h3>
-          <p class="results__note scenario-reveal__note">作答時為避免影響真實反應，各題僅顯示情境標題；以下揭曉每題主要觀察的心理指標（實際分析會綜合全部回答判讀）。</p>
-          <ul id="scenarioRevealList2" class="scenario-reveal-list"></ul>
-        </div>
-      </div>
-
-      <div class="results__actions">
-        <button id="downloadBtn" class="btn btn--secondary" type="button">下載結果（JSON）</button>
-        <button id="toPortfolioBtn" class="btn btn--primary" type="button">查看建議投資組合 →</button>
-        <button id="retakeResultsBtn" class="btn btn--ghost btn--retake" type="button">重新測驗</button>
-      </div>
-
-    </section>
+      </section>
 
     </div>
-  </div>
 
-  <!-- ===================== 分頁 2：建議配置（MPT vs BL，依風險分數計算） ===================== -->
-  <div id="panel-portfolio" class="tab-panel page page--wide hidden" role="tabpanel" aria-label="建議配置">
+    <!-- 分頁 3～5 的內容由 research.js 從 data/research.json 填入；不用先填問卷就能看 -->
 
-    <section id="portfolioPage" class="card results" aria-live="polite">
+    <!-- ===================== 分頁 3：ML 觀點 ===================== -->
+    <div id="panel-ml" class="tab-panel page page--wide research-page hidden" role="tabpanel" aria-label="ML 觀點">
+      <p id="loadStatus" class="portfolio-status" role="status">正在載入研究資料…</p>
 
-      <p class="card__stage">建議投資組合・MPT vs Black–Litterman</p>
+      <section id="ml" class="card research-card">
+        <p class="card__stage">A・機器學習觀點</p>
+        <h2 id="ml-overview" class="research-title section-anchor">用 Ridge 迴歸預測「哪一檔下一季會比較強」，轉成 Black–Litterman 的觀點</h2>
 
-      <div id="portfolioBlock" class="results__block">
-        <h2 id="portfolio-compare" class="results__title section-anchor">兩種模型的建議配置</h2>
-
-        <!-- 風險類型切換：用三種類型的代表分數（區間中點）重算配置，看不同風險承受度的差別 -->
-        <div class="risk-switch" role="group" aria-labelledby="riskSwitchLabel">
-          <span id="riskSwitchLabel" class="risk-switch__label">用哪個風險分數算</span>
-          <div class="risk-switch__options">
-            <button type="button" class="risk-switch__btn" data-risk="mine" aria-pressed="true">
-              我的分數<small id="riskMineScore">未作答</small></button>
-            <button type="button" class="risk-switch__btn" data-risk="conservative" data-score="17" aria-pressed="false">
-              保守型<small>代表分數 17</small></button>
-            <button type="button" class="risk-switch__btn" data-risk="moderate" data-score="50" aria-pressed="false">
-              穩健型<small>代表分數 50</small></button>
-            <button type="button" class="risk-switch__btn" data-risk="aggressive" data-score="84" aria-pressed="false">
-              積極型<small>代表分數 84</small></button>
-          </div>
-          <p id="riskSwitchNote" class="risk-switch__note hidden"></p>
+        <!-- 重點數字（research.js 填入） -->
+        <div class="kpi-row">
+          <div class="kpi"><span class="kpi__label">Ridge 交叉驗證 IC</span><strong class="kpi__value"
+              id="kpiIC">—</strong><span class="kpi__sub" id="kpiICSub"></span></div>
+          <div class="kpi"><span class="kpi__label">觀點方向正確</span><strong class="kpi__value" id="kpiHit">—</strong><span
+              class="kpi__sub">每年底下的觀點，持有一年後檢查</span></div>
         </div>
 
-        <p id="portfolioStatus" class="portfolio-status hidden" role="status"></p>
+        <ol id="ml-pipeline" class="pipeline section-anchor">
+          <li><strong>19 個特徵</strong><span>動能 1／3／6／12 月、波動、最大回撤、均線乖離，各取原始值與當天排名，加上資產類別</span></li>
+          <li><strong>預測相對報酬</strong><span>未來 63 個交易日（一季）報酬 − 8 檔平均；每年底只用當時以前的資料重新訓練</span></li>
+          <li><strong>2 組相對觀點</strong><span>預測第 1 名 vs 倒數第 1、第 2 名 vs 倒數第 2，例如「2882 會勝過 00679B」</span></li>
+          <li><strong>信心來自樣本外誤差</strong><span>模型過去預測錯越多，觀點的不確定性 Ω 越大、信心越低；最近不準就不下觀點</span></li>
+        </ol>
 
-        <div id="portfolioContent">
-
-          <p class="results__description">用 <strong id="estPeriod"></strong> 的全部資料（資料截至 <span id="asOf"></span>）建模。
-            依<span id="portfolioScoreLabel">你的風險分數</span> <strong id="portfolioScore"></strong>，
-            兩種模型都把年化波動控制在 <strong id="portfolioTarget"></strong> 以內（個股不超過 10%、ETF 不超過 40%、不放空<span id="portfolioClassCap"></span>），
-            只差在<strong>怎麼估計未來報酬</strong>：MPT 直接用過去的平均報酬，Black–Litterman 從市場均衡出發，可再加入投資觀點。</p>
-
-          <!-- 兩欄並排：MPT / BL 各自的圓環圖與三項指標 -->
-          <div class="compare-grid">
-            <div class="compare-col compare-col--mpt">
-              <h3 class="compare-col__title">MPT</h3>
-              <p class="compare-col__sub">預期報酬＝歷史平均</p>
-              <div class="compare-col__chart">
-                <canvas id="mptCanvas" width="240" height="240" role="img" aria-label="MPT 配置的權重圓環圖"></canvas>
-              </div>
-              <ul id="mptLegend" class="donut-legend" aria-hidden="true" hidden></ul>
-              <dl class="compare-stats">
-                <div>
-                  <dt>預期年化報酬</dt>
-                  <dd id="mptReturn"></dd>
-                </div>
-                <div>
-                  <dt>年化波動</dt>
-                  <dd id="mptRisk"></dd>
-                </div>
-                <div>
-                  <dt>夏普值</dt>
-                  <dd id="mptSharpe"></dd>
-                </div>
-              </dl>
-            </div>
-            <div class="compare-col compare-col--bl">
-              <h3 class="compare-col__title">Black–Litterman</h3>
-              <p id="blSub" class="compare-col__sub">預期報酬＝市場均衡</p>
-              <div class="compare-col__chart">
-                <canvas id="blCanvas" width="240" height="240" role="img"
-                  aria-label="Black–Litterman 配置的權重圓環圖"></canvas>
-              </div>
-              <ul id="blLegend" class="donut-legend" aria-hidden="true" hidden></ul>
-              <dl class="compare-stats">
-                <div>
-                  <dt>預期年化報酬</dt>
-                  <dd id="blReturn"></dd>
-                </div>
-                <div>
-                  <dt>年化波動</dt>
-                  <dd id="blRisk"></dd>
-                </div>
-                <div>
-                  <dt>夏普值</dt>
-                  <dd id="blSharpe"></dd>
-                </div>
-              </dl>
+        <div class="research-grid">
+          <div>
+            <h3 id="ml-compare" class="section-anchor">三種方法的預測能力（交叉驗證 IC）</h3>
+            <p class="results__description">IC = 每天 8 檔「預測排名」和「實際排名」的相關係數，0 代表沒用、越高越好。
+              交叉驗證每折中間空 126 個交易日，避免偷看到答案。</p>
+            <div class="chart-box chart-box--short"><canvas id="modelChart" role="img" aria-label="三種方法的平均 IC"></canvas>
             </div>
           </div>
-          <p class="results__note compare-note">兩邊的預期報酬是各自模型「自己估的」，不能直接比大小：
-            MPT 的數字來自過去幾年的實際漲幅，通常偏樂觀；兩種方法過去實際表現如何，請看下方的 walk-forward 歷史驗證。</p>
-
-          <!-- 每檔標的的權重與預期報酬對照 -->
-          <div class="results__breakdown">
-            <h3 id="portfolio-weights" class="section-anchor">各標的權重與預期報酬</h3>
-            <div class="table-scroll">
-              <table class="compare-table">
-                <thead>
-                  <tr>
-                    <th scope="col">標的</th>
-                    <th scope="col" class="num">MPT 權重</th>
-                    <th scope="col" class="num">BL 權重</th>
-                    <th scope="col" class="num">差異</th>
-                    <th scope="col" class="num">歷史平均報酬</th>
-                    <th scope="col" class="num">BL 預期報酬</th>
-                  </tr>
-                </thead>
-                <tbody id="compareTableBody"></tbody>
-              </table>
-            </div>
+          <div>
+            <h3>每一年的驗證結果</h3>
+            <p class="results__description">Ridge 在 2021、2022 年（升息、空頭）預測失準，2023 年之後穩定為正；LightGBM 每年都比 Ridge 差。</p>
+            <div class="chart-box chart-box--short"><canvas id="foldChart" role="img"
+                aria-label="Ridge 與 LightGBM 各年 IC"></canvas></div>
           </div>
-
-          <!-- 歷史驗證：Walk-forward 回測（每年底重新估計） -->
-          <div class="results__breakdown wf">
-            <h3 id="portfolio-wf" class="section-anchor">歷史驗證：Walk-forward 回測（每年重新估計）</h3>
-            <p class="results__description">上面的建議用到最新的資料，無法直接驗證。這裡用<strong>同一套方法</strong>回到過去：
-              每年底只用當時以前的資料重新估計（估計期從 2018 年起逐年拉長），隔年照新權重持有、每季再平衡，連續檢驗多年，
-              並扣除交易成本。BL 分兩種：只用市場均衡（目前採用），以及加上自動產生的動能觀點（參考）。</p>
-            <p id="wfStatus" class="portfolio-status">正在計算 walk-forward 回測…</p>
-            <div id="wfContent" class="hidden">
-              <div class="nav-chart">
-                <canvas id="wfNavCanvas" role="img" aria-label="Walk-forward 回測各策略累積報酬"></canvas>
-              </div>
-              <p id="wfBasis" class="metric-basis"></p>
-              <div class="table-scroll">
-                <table class="compare-table compare-table--metrics compare-table--defs compare-table--defs-inline">
-                  <thead>
-                    <tr>
-                      <th scope="col">整段績效<br><small>點指標看計算標準</small></th>
-                      <th scope="col" class="num col-mpt">MPT</th>
-                      <th scope="col" class="num col-bl">BL（只用均衡）</th>
-                      <th scope="col" class="num col-blv">BL（動能觀點）</th>
-                      <th scope="col" class="num">策略基準</th>
-                    </tr>
-                  </thead>
-                  <tbody id="wfMetricsBody"></tbody>
-                </table>
-              </div>
-
-              <h3 id="portfolio-yearly" class="section-anchor">各年度報酬（扣成本後）</h3>
-              <div class="table-scroll">
-                <table class="compare-table compare-table--metrics">
-                  <thead>
-                    <tr>
-                      <th scope="col">持有期</th>
-                      <th scope="col" class="num col-mpt">MPT</th>
-                      <th scope="col" class="num col-bl">BL（只用均衡）</th>
-                      <th scope="col" class="num col-blv">BL（動能觀點）</th>
-                      <th scope="col" class="num">策略基準</th>
-                    </tr>
-                  </thead>
-                  <tbody id="wfYearlyBody"></tbody>
-                </table>
-              </div>
-              <p id="wfYearlyNote" class="trade-summary"></p>
-
-              <h3 id="portfolio-cost" class="section-anchor">交易成本</h3>
-              <div class="table-scroll">
-                <table class="compare-table compare-table--metrics">
-                  <thead>
-                    <tr>
-                      <th scope="col">成本明細</th>
-                      <th scope="col" class="num col-mpt">MPT</th>
-                      <th scope="col" class="num col-bl">BL（只用均衡）</th>
-                      <th scope="col" class="num col-blv">BL（動能觀點）</th>
-                      <th scope="col" class="num">策略基準</th>
-                    </tr>
-                  </thead>
-                  <tbody id="costBody"></tbody>
-                </table>
-              </div>
-              <p id="costAssumptions" class="results__description cost-assumptions"></p>
-
-              <h3 id="portfolio-decisions" class="section-anchor">每年的決策：權重與觀點</h3>
-              <p class="results__description">點年份展開：當年用來建模的資料期間、目標波動度、三個模型的權重，
-                以及動能訊號產生的觀點（預期差距 Q、信心）和持有期結束後的實際結果。觀點的信心決定 BL 的不確定性 Ω，信心 0 等於不採用。</p>
-              <div id="wfDecisions" class="trade-log"></div>
-
-              <h3 id="portfolio-trades" class="section-anchor">交易紀錄</h3>
-              <p class="results__description">建倉、每季再平衡與每年重新估計的逐檔買賣（扣成本後，成本 1 倍），點日期展開明細。
-                成交價為<strong>當日開盤價</strong>（年底收盤後決策、隔天開盤成交；還原價，和當時實際成交價不同）；
-                <strong>股數</strong>為零股整數股（1 股為單位），買不到的零頭留成現金（不計息）。
-                下載的 Excel 檔內含三個模型，各放在一個工作表；「下載持股明細」可取得每次交易後各檔的股數、市值與現金。成本率超過 1% 的列會標示出來，多半是小額交易被最低手續費吃掉。</p>
-              <div class="trade-toolbar">
-                <div class="trade-tabs" role="tablist" aria-label="選擇模型">
-                  <button type="button" class="trade-tab is-active" role="tab" aria-selected="true" data-model="mpt">MPT</button>
-                  <button type="button" class="trade-tab" role="tab" aria-selected="false" data-model="blPrior">BL（只用均衡）</button>
-                  <button type="button" class="trade-tab" role="tab" aria-selected="false" data-model="blViews">BL（動能觀點）</button>
-                </div>
-                <button id="tradeXlsxBtn" type="button" class="btn btn--ghost btn--small" title="三個模型各一個工作表">下載交易紀錄 Excel</button>
-                <button id="holdingsXlsxBtn" type="button" class="btn btn--ghost btn--small" title="三個模型各一個工作表">下載持股明細 Excel</button>
-              </div>
-              <p id="tradeSummary" class="trade-summary"></p>
-              <div id="tradeLog" class="trade-log"></div>
-            </div>
-          </div>
-
-          <p class="results__description">此為教學用模型結果，不代表未來表現，也不是個人化投資建議。</p>
-
         </div>
-      </div>
 
-      <div class="results__actions">
-        <button id="backToResultsBtn" class="btn btn--secondary" type="button">← 回到評估結果</button>
-        <button id="retakeBtn" class="btn btn--ghost" type="button">重新測驗</button>
-      </div>
-    </section>
-
-  </div>
-
-  <!-- 分頁 3～5 的內容由 research.js 從 data/research.json 填入；不用先填問卷就能看 -->
-
-  <!-- ===================== 分頁 3：ML 觀點 ===================== -->
-  <div id="panel-ml" class="tab-panel page page--wide research-page hidden" role="tabpanel" aria-label="ML 觀點">
-    <p id="loadStatus" class="portfolio-status" role="status">正在載入研究資料…</p>
-
-    <section id="ml" class="card research-card">
-      <p class="card__stage">A・機器學習觀點</p>
-      <h2 id="ml-overview" class="research-title section-anchor">用 Ridge 迴歸預測「哪一檔下一季會比較強」，轉成 Black–Litterman 的觀點</h2>
-
-      <!-- 重點數字（research.js 填入） -->
-      <div class="kpi-row">
-        <div class="kpi"><span class="kpi__label">Ridge 交叉驗證 IC</span><strong class="kpi__value" id="kpiIC">—</strong><span class="kpi__sub" id="kpiICSub"></span></div>
-        <div class="kpi"><span class="kpi__label">觀點方向正確</span><strong class="kpi__value" id="kpiHit">—</strong><span class="kpi__sub">每年底下的觀點，持有一年後檢查</span></div>
-      </div>
-
-      <ol id="ml-pipeline" class="pipeline section-anchor">
-        <li><strong>19 個特徵</strong><span>動能 1／3／6／12 月、波動、最大回撤、均線乖離，各取原始值與當天排名，加上資產類別</span></li>
-        <li><strong>預測相對報酬</strong><span>未來 63 個交易日（一季）報酬 − 8 檔平均；每年底只用當時以前的資料重新訓練</span></li>
-        <li><strong>2 組相對觀點</strong><span>預測第 1 名 vs 倒數第 1、第 2 名 vs 倒數第 2，例如「2882 會勝過 00679B」</span></li>
-        <li><strong>信心來自樣本外誤差</strong><span>模型過去預測錯越多，觀點的不確定性 Ω 越大、信心越低；最近不準就不下觀點</span></li>
-      </ol>
-
-      <div class="research-grid">
-        <div>
-          <h3 id="ml-compare" class="section-anchor">三種方法的預測能力（交叉驗證 IC）</h3>
-          <p class="results__description">IC = 每天 8 檔「預測排名」和「實際排名」的相關係數，0 代表沒用、越高越好。
-            交叉驗證每折中間空 126 個交易日，避免偷看到答案。</p>
-          <div class="chart-box chart-box--short"><canvas id="modelChart" role="img" aria-label="三種方法的平均 IC"></canvas></div>
+        <div id="ml-findings" class="finding-row section-anchor">
+          <div class="finding"><strong>簡單的模型贏</strong>Ridge（線性）勝過 LightGBM（樹模型）；樹模型越調越簡單越好，資料量不夠支撐複雜模型。</div>
+          <div class="finding"><strong>連「只記平均」都比模型好</strong>不看特徵、只記每檔過去平均的 IC 最高，代表訊號大多來自「哪幾檔長期比較強」，不是擇時能力。</div>
+          <div class="finding"><strong>數字不準、排名有用</strong>所有模型預測的報酬大小都比「全部猜 0」差，所以只拿排名來產生相對觀點，信心交給樣本外誤差決定。</div>
         </div>
-        <div>
-          <h3>每一年的驗證結果</h3>
-          <p class="results__description">Ridge 在 2021、2022 年（升息、空頭）預測失準，2023 年之後穩定為正；LightGBM 每年都比 Ridge 差。</p>
-          <div class="chart-box chart-box--short"><canvas id="foldChart" role="img" aria-label="Ridge 與 LightGBM 各年 IC"></canvas></div>
-        </div>
-      </div>
 
-      <div id="ml-findings" class="finding-row section-anchor">
-        <div class="finding"><strong>簡單的模型贏</strong>Ridge（線性）勝過 LightGBM（樹模型）；樹模型越調越簡單越好，資料量不夠支撐複雜模型。</div>
-        <div class="finding"><strong>連「只記平均」都比模型好</strong>不看特徵、只記每檔過去平均的 IC 最高，代表訊號大多來自「哪幾檔長期比較強」，不是擇時能力。</div>
-        <div class="finding"><strong>數字不準、排名有用</strong>所有模型預測的報酬大小都比「全部猜 0」差，所以只拿排名來產生相對觀點，信心交給樣本外誤差決定。</div>
-      </div>
-
-      <h3 id="ml-tuning" class="section-anchor">微調：17 組試驗與定案</h3>
-      <p class="results__description">先訂好挑選規則再看結果：平均 IC 要高、最差一年不能太差，回測只當參考，避免「用回測挑參數」。
-        結果是<strong>基準設定不改</strong>：微調沒有找到更好的組合，代表結果不是調參數調出來的。</p>
-      <div class="table-scroll">
-        <table class="compare-table research-table">
-          <thead>
-            <tr>
-              <th scope="col">參數</th>
-              <th scope="col">定案值</th>
-              <th scope="col">理由</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td>模型</td><td>Ridge 迴歸</td><td>交叉驗證 IC 0.220，所有模型最高；LightGBM 最好只到 0.128</td></tr>
-            <tr><td>懲罰強度 alpha</td><td>1</td><td>alpha 0.1～100 結果幾乎一樣（平原），選中間；1000 平均略高但最差一年變差</td></tr>
-            <tr><td>預測期間</td><td>63 天</td><td>改成 21 天 IC 只剩 0.065；63 天和每季再平衡一致</td></tr>
-            <tr><td>特徵</td><td>全部 19 欄</td><td>刪減特徵都沒有提高平均 IC，或讓最差一年變差</td></tr>
-            <tr><td>觀點組數</td><td>2 組</td><td>只押最有把握的頭尾，避免觀點太多互相干擾</td></tr>
-            <tr><td>Ω 縮放</td><td>1 倍</td><td>直接由樣本外誤差算出；改成別的值等於用回測挑參數</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <details class="research-details">
-        <summary>展開全部 17 組試驗紀錄</summary>
+        <h3 id="ml-tuning" class="section-anchor">微調：17 組試驗與定案</h3>
+        <p class="results__description">先訂好挑選規則再看結果：平均 IC 要高、最差一年不能太差，回測只當參考，避免「用回測挑參數」。
+          結果是<strong>基準設定不改</strong>：微調沒有找到更好的組合，代表結果不是調參數調出來的。</p>
         <div class="table-scroll">
           <table class="compare-table research-table">
             <thead>
               <tr>
-                <th scope="col">試驗</th>
-                <th scope="col" class="num">特徵數</th>
-                <th scope="col" class="num">平均 IC</th>
-                <th scope="col" class="num">最差一年 IC</th>
-                <th scope="col" class="num">回測夏普</th>
-                <th scope="col">說明</th>
+                <th scope="col">參數</th>
+                <th scope="col">定案值</th>
+                <th scope="col">理由</th>
               </tr>
             </thead>
-            <tbody id="trialBody"></tbody>
+            <tbody>
+              <tr>
+                <td>模型</td>
+                <td>Ridge 迴歸</td>
+                <td>交叉驗證 IC 0.220，所有模型最高；LightGBM 最好只到 0.128</td>
+              </tr>
+              <tr>
+                <td>懲罰強度 alpha</td>
+                <td>1</td>
+                <td>alpha 0.1～100 結果幾乎一樣（平原），選中間；1000 平均略高但最差一年變差</td>
+              </tr>
+              <tr>
+                <td>預測期間</td>
+                <td>63 天</td>
+                <td>改成 21 天 IC 只剩 0.065；63 天和每季再平衡一致</td>
+              </tr>
+              <tr>
+                <td>特徵</td>
+                <td>全部 19 欄</td>
+                <td>刪減特徵都沒有提高平均 IC，或讓最差一年變差</td>
+              </tr>
+              <tr>
+                <td>觀點組數</td>
+                <td>2 組</td>
+                <td>只押最有把握的頭尾，避免觀點太多互相干擾</td>
+              </tr>
+              <tr>
+                <td>Ω 縮放</td>
+                <td>1 倍</td>
+                <td>直接由樣本外誤差算出；改成別的值等於用回測挑參數</td>
+              </tr>
+            </tbody>
           </table>
         </div>
-      </details>
-
-      <h3 id="ml-views" class="section-anchor">每年產生的觀點，事後對了嗎？</h3>
-      <p class="results__description">每年最後一個交易日產生觀點，持有到下一年底再檢查。2021、2022 年底模型最近不準，所以<strong>沒有下觀點</strong>。</p>
-      <div class="table-scroll">
-        <table class="compare-table research-table">
-          <thead>
-            <tr>
-              <th scope="col">決策日</th>
-              <th scope="col">觀點（年化預期差距）</th>
-              <th scope="col" class="num">信心</th>
-              <th scope="col" class="num">實際差距</th>
-              <th scope="col">方向</th>
-            </tr>
-          </thead>
-          <tbody id="viewBody"></tbody>
-        </table>
-      </div>
-      <p class="results__note" id="currentViews"></p>
-    </section>
-  </div>
-
-  <!-- ===================== 分頁 4：回測驗證 ===================== -->
-  <div id="panel-backtest" class="tab-panel page page--wide research-page hidden" role="tabpanel" aria-label="回測驗證">
-    <section id="backtest" class="card research-card">
-      <p class="card__stage">B・回測驗證</p>
-      <h2 id="bt-overview" class="research-title section-anchor">加上 ML 觀點後，扣掉交易成本仍然勝過不下觀點的 BL 和 MPT</h2>
-      <p class="results__description">Walk-forward：每年底只用當時以前的資料重新估計，隔年照新權重持有、每季再平衡，
-        扣除手續費、證交稅與買賣價差（2022-01 ～ 2026-11，風險分數 55）。</p>
-
-      <!-- 重點數字（research.js 填入） -->
-      <div class="kpi-row">
-        <div class="kpi"><span class="kpi__label">ML 觀點回測夏普值</span><strong class="kpi__value" id="kpiSharpe">—</strong><span class="kpi__sub" id="kpiSharpeSub"></span></div>
-        <div class="kpi"><span class="kpi__label">勝過不下觀點的 BL</span><strong class="kpi__value" id="kpiP">—</strong><span class="kpi__sub">bootstrap 單尾 p 值</span></div>
-      </div>
-
-      <div id="bt-nav" class="chart-box section-anchor"><canvas id="navChart" role="img" aria-label="各策略累積報酬"></canvas></div>
-
-      <div class="research-grid">
-        <div>
-          <h3 id="bt-perf" class="section-anchor">整段績效（扣成本後）</h3>
+        <details class="research-details">
+          <summary>展開全部 17 組試驗紀錄</summary>
           <div class="table-scroll">
-            <table class="compare-table compare-table--metrics research-table">
+            <table class="compare-table research-table">
               <thead>
                 <tr>
-                  <th scope="col">策略</th>
-                  <th scope="col" class="num">年化報酬</th>
-                  <th scope="col" class="num">年化波動</th>
-                  <th scope="col" class="num">夏普值</th>
-                  <th scope="col" class="num">最大回撤</th>
+                  <th scope="col">試驗</th>
+                  <th scope="col" class="num">特徵數</th>
+                  <th scope="col" class="num">平均 IC</th>
+                  <th scope="col" class="num">最差一年 IC</th>
+                  <th scope="col" class="num">回測夏普</th>
+                  <th scope="col">說明</th>
                 </tr>
               </thead>
-              <tbody id="perfBody"></tbody>
+              <tbody id="trialBody"></tbody>
             </table>
           </div>
+        </details>
+
+        <h3 id="ml-views" class="section-anchor">每年產生的觀點，事後對了嗎？</h3>
+        <p class="results__description">每年最後一個交易日產生觀點，持有到下一年底再檢查。2021、2022 年底模型最近不準，所以<strong>沒有下觀點</strong>。</p>
+        <div class="table-scroll">
+          <table class="compare-table research-table">
+            <thead>
+              <tr>
+                <th scope="col">決策日</th>
+                <th scope="col">觀點（年化預期差距）</th>
+                <th scope="col" class="num">信心</th>
+                <th scope="col" class="num">實際差距</th>
+                <th scope="col">方向</th>
+              </tr>
+            </thead>
+            <tbody id="viewBody"></tbody>
+          </table>
         </div>
-        <div>
-          <h3>各年度報酬</h3>
-          <div class="table-scroll">
-            <table class="compare-table compare-table--metrics research-table">
-              <thead id="yearlyHead"></thead>
-              <tbody id="yearlyBody"></tbody>
-            </table>
+        <p class="results__note" id="currentViews"></p>
+      </section>
+    </div>
+
+    <!-- ===================== 分頁 4：回測驗證 ===================== -->
+    <div id="panel-backtest" class="tab-panel page page--wide research-page hidden" role="tabpanel" aria-label="回測驗證">
+      <section id="backtest" class="card research-card">
+        <p class="card__stage">B・回測驗證</p>
+        <h2 id="bt-overview" class="research-title section-anchor">加上 ML 觀點後，扣掉交易成本仍然勝過不下觀點的 BL 和 MPT</h2>
+        <p class="results__description">Walk-forward：每年底只用當時以前的資料重新估計，隔年照新權重持有、每季再平衡，
+          扣除手續費、證交稅與買賣價差（2022-01 ～ 2026-11，風險分數 55）。</p>
+
+        <!-- 重點數字（research.js 填入） -->
+        <div class="kpi-row">
+          <div class="kpi"><span class="kpi__label">ML 觀點回測夏普值</span><strong class="kpi__value"
+              id="kpiSharpe">—</strong><span class="kpi__sub" id="kpiSharpeSub"></span></div>
+          <div class="kpi"><span class="kpi__label">勝過不下觀點的 BL</span><strong class="kpi__value"
+              id="kpiP">—</strong><span class="kpi__sub">bootstrap 單尾 p 值</span></div>
+        </div>
+
+        <div id="bt-nav" class="chart-box section-anchor"><canvas id="navChart" role="img"
+            aria-label="各策略累積報酬"></canvas></div>
+
+        <div class="research-grid">
+          <div>
+            <h3 id="bt-perf" class="section-anchor">整段績效（扣成本後）</h3>
+            <div class="table-scroll">
+              <table class="compare-table compare-table--metrics research-table">
+                <thead>
+                  <tr>
+                    <th scope="col">策略</th>
+                    <th scope="col" class="num">年化報酬</th>
+                    <th scope="col" class="num">年化波動</th>
+                    <th scope="col" class="num">夏普值</th>
+                    <th scope="col" class="num">最大回撤</th>
+                  </tr>
+                </thead>
+                <tbody id="perfBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <h3>各年度報酬</h3>
+            <div class="table-scroll">
+              <table class="compare-table compare-table--metrics research-table">
+                <thead id="yearlyHead"></thead>
+                <tbody id="yearlyBody"></tbody>
+              </table>
+            </div>
           </div>
         </div>
-      </div>
 
-      <h3 id="bt-robust" class="section-anchor">是實力還是運氣？穩健性檢查</h3>
-      <div class="research-grid research-grid--3">
-        <div>
-          <h4>bootstrap 檢定（夏普值差距）</h4>
-          <p class="results__description">把報酬重新抽樣上千次，看差距有多少比例是運氣。p 值小於 0.05 才算顯著。</p>
-          <div class="table-scroll">
-            <table class="compare-table research-table">
-              <thead><tr><th scope="col">比較</th><th scope="col" class="num">差距</th><th scope="col" class="num">p 值</th></tr></thead>
-              <tbody id="bootBody"></tbody>
-            </table>
+        <h3 id="bt-robust" class="section-anchor">是實力還是運氣？穩健性檢查</h3>
+        <div class="research-grid research-grid--3">
+          <div>
+            <h4>bootstrap 檢定（夏普值差距）</h4>
+            <p class="results__description">把報酬重新抽樣上千次，看差距有多少比例是運氣。p 值小於 0.05 才算顯著。</p>
+            <div class="table-scroll">
+              <table class="compare-table research-table">
+                <thead>
+                  <tr>
+                    <th scope="col">比較</th>
+                    <th scope="col" class="num">差距</th>
+                    <th scope="col" class="num">p 值</th>
+                  </tr>
+                </thead>
+                <tbody id="bootBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <h4>分段夏普值</h4>
+            <p class="results__description">2022 空頭時 ML 沒下觀點，和 BL 一樣；之後的上漲期與高波動日 ML 都比較好。</p>
+            <div class="table-scroll">
+              <table class="compare-table research-table">
+                <thead id="segHead"></thead>
+                <tbody id="segBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <h4>Ω 敏感度</h4>
+            <p class="results__description">把觀點的不確定性放大縮小，夏普值都在同一個範圍：是一片平原，不是剛好挑到的尖峰。</p>
+            <div class="table-scroll">
+              <table class="compare-table research-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Ω 乘幾倍</th>
+                    <th scope="col" class="num">年化報酬</th>
+                    <th scope="col" class="num">夏普值</th>
+                  </tr>
+                </thead>
+                <tbody id="omegaBody"></tbody>
+              </table>
+            </div>
           </div>
         </div>
-        <div>
-          <h4>分段夏普值</h4>
-          <p class="results__description">2022 空頭時 ML 沒下觀點，和 BL 一樣；之後的上漲期與高波動日 ML 都比較好。</p>
-          <div class="table-scroll">
-            <table class="compare-table research-table">
-              <thead id="segHead"></thead>
-              <tbody id="segBody"></tbody>
-            </table>
+
+        <div id="bt-limits" class="limits section-anchor">
+          <strong>限制</strong>
+          <ul>
+            <li>有下觀點的決策只有 3 次（2023、2024、2025 年底），樣本很少。</li>
+            <li>模型學到的是「哪幾檔長期強」，如果 2330、0050 的強勢結束，觀點會反過來拖累績效。</li>
+            <li>BL 勝過 MPT 不顯著（p = 0.42），5 年資料還不夠下結論。</li>
+            <li>回測假設每筆都在開盤價全部成交——「實際下單」分頁會告訴你，這個假設在零股市場不一定成立。</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================== 分頁 5：Shioaji 實際下單（影子交易） ===================== -->
+    <div id="panel-shioaji" class="tab-panel page page--wide research-page hidden" role="tabpanel" aria-label="實際下單">
+      <section id="shioaji" class="card research-card research-card--highlight">
+        <p class="card__stage">C・Shioaji 實際下單（影子交易）</p>
+        <h2 id="sj-overview" class="research-title section-anchor">把模型配置真的送到市場：10 萬元、盤中零股、永豐模擬帳號</h2>
+        <p class="results__description">用永豐金證券的 <strong>Shioaji API</strong> 把 ML 觀點的 BL 配置換成零股整數股數，
+          送出盤中零股限價委託，再用成交回報算出實際持倉和執行成本。委託在永豐的交易終端（Shioaji Pro）也看得到。</p>
+
+        <!-- 重點數字（research.js 填入） -->
+        <div class="kpi-row">
+          <div class="kpi"><span class="kpi__label">影子交易成交率</span><strong class="kpi__value"
+              id="kpiFill">—</strong><span class="kpi__sub" id="kpiFillSub"></span></div>
+          <div class="kpi"><span class="kpi__label">實施差額</span><strong class="kpi__value" id="kpiIS">—</strong><span
+              class="kpi__sub">成交價 vs 決策價，扣掉的報酬</span></div>
+        </div>
+
+        <ol id="sj-timeline" class="timeline section-anchor">
+          <li><span class="timeline__date">12/15</span><strong>量測價差</strong>
+            用快照與零股五檔量測 8 檔的買賣價差，排程每天 10:00／11:00／13:00 自動累積</li>
+          <li><span class="timeline__date">12/16</span><strong>產生下單清單</strong>
+            決策日 2026-11-30、資金 10 萬元 → 7 檔零股股數（2412 中華電的最適權重是 0%，不買）</li>
+          <li><span class="timeline__date">12/16</span><strong>第一次下單</strong>
+            限價 = 當下零股賣價；當天一路上漲，7 筆只成交 2 筆</li>
+          <li><span class="timeline__date">12/17</span><strong>補單</strong>
+            限價 = 賣價 + 2 個升降單位（可成交限價單）；5 筆成交 4 筆</li>
+          <li><span class="timeline__date">12/18</span><strong>第二次補單</strong>
+            只剩 00662：限價 = 賣價 + 2 格，779 股分多次撮合，收盤前全部成交，7 檔買齊</li>
+          <li><span class="timeline__date">12/18</span><strong>執行分析</strong>
+            目標 vs 實際持倉、實施差額拆解</li>
+        </ol>
+
+        <h3 id="sj-orders" class="section-anchor">委託與成交紀錄</h3>
+        <div class="table-scroll">
+          <table class="compare-table research-table">
+            <thead>
+              <tr>
+                <th scope="col">日期</th>
+                <th scope="col">代號</th>
+                <th scope="col" class="num">限價</th>
+                <th scope="col" class="num">委託股數</th>
+                <th scope="col" class="num">成交股數</th>
+                <th scope="col" class="num">成交均價</th>
+                <th scope="col">狀態</th>
+              </tr>
+            </thead>
+            <tbody id="orderBody"></tbody>
+          </table>
+        </div>
+
+        <figure class="terminal-shot">
+          <img src="img/shioaji_terminal.png" alt="Shioaji Pro 交易終端的委託與持倉畫面（模擬環境）"
+            onerror="this.closest('figure').remove()">
+          <figcaption>Shioaji Pro 交易終端（模擬環境）持倉畫面，帳號已遮蔽。
+            2890 永豐金 2 張與 0050 其中 1 股是 API 測試時買的，不是模型持股；上方的總市值與總損益也包含這些部位。</figcaption>
+        </figure>
+
+        <div class="research-grid">
+          <div>
+            <h3 id="sj-weights" class="section-anchor">目標權重 vs 實際權重</h3>
+            <div class="chart-box"><canvas id="weightChart" role="img" aria-label="各檔目標與實際權重"></canvas></div>
+          </div>
+          <div>
+            <h3>實施差額拆解（bps，正數 = 成本）</h3>
+            <div class="chart-box"><canvas id="isChart" role="img" aria-label="實施差額四個組成"></canvas></div>
+            <p class="results__note">決策價 = 2026-11-30 收盤價。<strong>延遲</strong>：決策到第一次下單的漲跌；
+              <strong>補單</strong>：第一天沒買到、隔天買更貴；<strong>執行</strong>：成交價 − 下單當下賣價；
+              <strong>機會</strong>：沒買到的股票錯過的漲幅。
+            </p>
           </div>
         </div>
-        <div>
-          <h4>Ω 敏感度</h4>
-          <p class="results__description">把觀點的不確定性放大縮小，夏普值都在同一個範圍：是一片平原，不是剛好挑到的尖峰。</p>
-          <div class="table-scroll">
-            <table class="compare-table research-table">
-              <thead><tr><th scope="col">Ω 乘幾倍</th><th scope="col" class="num">年化報酬</th><th scope="col" class="num">夏普值</th></tr></thead>
-              <tbody id="omegaBody"></tbody>
-            </table>
-          </div>
+
+        <h3 id="sj-costs" class="section-anchor">每檔的成交與成本</h3>
+        <div class="table-scroll">
+          <table class="compare-table research-table">
+            <thead>
+              <tr>
+                <th scope="col">代號</th>
+                <th scope="col" class="num">目標股數</th>
+                <th scope="col" class="num">成交股數</th>
+                <th scope="col" class="num">決策價</th>
+                <th scope="col" class="num">成交均價</th>
+                <th scope="col" class="num">目標權重</th>
+                <th scope="col" class="num">實際權重</th>
+                <th scope="col" class="num">實施差額（元）</th>
+              </tr>
+            </thead>
+            <tbody id="execBody"></tbody>
+          </table>
         </div>
-      </div>
 
-      <div id="bt-limits" class="limits section-anchor">
-        <strong>限制</strong>
-        <ul>
-          <li>有下觀點的決策只有 3 次（2023、2024、2025 年底），樣本很少。</li>
-          <li>模型學到的是「哪幾檔長期強」，如果 2330、0050 的強勢結束，觀點會反過來拖累績效。</li>
-          <li>BL 勝過 MPT 不顯著（p = 0.42），5 年資料還不夠下結論。</li>
-          <li>回測假設每筆都在開盤價全部成交——「實際下單」分頁會告訴你，這個假設在零股市場不一定成立。</li>
-        </ul>
-      </div>
-    </section>
-  </div>
-
-  <!-- ===================== 分頁 5：Shioaji 實際下單（影子交易） ===================== -->
-  <div id="panel-shioaji" class="tab-panel page page--wide research-page hidden" role="tabpanel" aria-label="實際下單">
-    <section id="shioaji" class="card research-card research-card--highlight">
-      <p class="card__stage">C・Shioaji 實際下單（影子交易）</p>
-      <h2 id="sj-overview" class="research-title section-anchor">把模型配置真的送到市場：10 萬元、盤中零股、永豐模擬帳號</h2>
-      <p class="results__description">用永豐金證券的 <strong>Shioaji API</strong> 把 ML 觀點的 BL 配置換成零股整數股數，
-        送出盤中零股限價委託，再用成交回報算出實際持倉和執行成本。委託在永豐的交易終端（Shioaji Pro）也看得到。</p>
-
-      <!-- 重點數字（research.js 填入） -->
-      <div class="kpi-row">
-        <div class="kpi"><span class="kpi__label">影子交易成交率</span><strong class="kpi__value" id="kpiFill">—</strong><span class="kpi__sub" id="kpiFillSub"></span></div>
-        <div class="kpi"><span class="kpi__label">實施差額</span><strong class="kpi__value" id="kpiIS">—</strong><span class="kpi__sub">成交價 vs 決策價，扣掉的報酬</span></div>
-      </div>
-
-      <ol id="sj-timeline" class="timeline section-anchor">
-        <li><span class="timeline__date">12/15</span><strong>量測價差</strong>
-          用快照與零股五檔量測 8 檔的買賣價差，排程每天 10:00／11:00／13:00 自動累積</li>
-        <li><span class="timeline__date">12/16</span><strong>產生下單清單</strong>
-          決策日 2026-11-30、資金 10 萬元 → 7 檔零股股數（2412 中華電的最適權重是 0%，不買）</li>
-        <li><span class="timeline__date">12/16</span><strong>第一次下單</strong>
-          限價 = 當下零股賣價；當天一路上漲，7 筆只成交 2 筆</li>
-        <li><span class="timeline__date">12/17</span><strong>補單</strong>
-          限價 = 賣價 + 2 個升降單位（可成交限價單）；5 筆成交 4 筆</li>
-        <li><span class="timeline__date">12/18</span><strong>第二次補單</strong>
-          只剩 00662：限價 = 賣價 + 2 格，779 股分多次撮合，收盤前全部成交，7 檔買齊</li>
-        <li><span class="timeline__date">12/18</span><strong>執行分析</strong>
-          目標 vs 實際持倉、實施差額拆解</li>
-      </ol>
-
-      <h3 id="sj-orders" class="section-anchor">委託與成交紀錄</h3>
-      <div class="table-scroll">
-        <table class="compare-table research-table">
-          <thead>
-            <tr>
-              <th scope="col">日期</th>
-              <th scope="col">代號</th>
-              <th scope="col" class="num">限價</th>
-              <th scope="col" class="num">委託股數</th>
-              <th scope="col" class="num">成交股數</th>
-              <th scope="col" class="num">成交均價</th>
-              <th scope="col">狀態</th>
-            </tr>
-          </thead>
-          <tbody id="orderBody"></tbody>
-        </table>
-      </div>
-
-      <figure class="terminal-shot">
-        <img src="img/shioaji_terminal.png" alt="Shioaji Pro 交易終端的委託與持倉畫面（模擬環境）"
-          onerror="this.closest('figure').remove()">
-        <figcaption>Shioaji Pro 交易終端（模擬環境）持倉畫面，帳號已遮蔽。
-          2890 永豐金 2 張與 0050 其中 1 股是 API 測試時買的，不是模型持股；上方的總市值與總損益也包含這些部位。</figcaption>
-      </figure>
-
-      <div class="research-grid">
-        <div>
-          <h3 id="sj-weights" class="section-anchor">目標權重 vs 實際權重</h3>
-          <div class="chart-box"><canvas id="weightChart" role="img" aria-label="各檔目標與實際權重"></canvas></div>
+        <h3 id="sj-spread" class="section-anchor">買賣價差：回測假設 vs 實際量測</h3>
+        <p class="results__description">回測假設每次交易付出半個價差、價差 = 1 個升降單位（tick）。下表是盤中實際量測的平均值
+          （<span id="spreadDays"></span>），格數大於 1 的代表回測低估了成本。</p>
+        <div class="table-scroll">
+          <table class="compare-table research-table">
+            <thead>
+              <tr>
+                <th scope="col">代號</th>
+                <th scope="col">市場</th>
+                <th scope="col" class="num">量測次數</th>
+                <th scope="col" class="num">平均格數</th>
+                <th scope="col" class="num">最大格數</th>
+                <th scope="col" class="num">實際價差（bps）</th>
+                <th scope="col" class="num">假設價差（bps）</th>
+              </tr>
+            </thead>
+            <tbody id="spreadBody"></tbody>
+          </table>
         </div>
-        <div>
-          <h3>實施差額拆解（bps，正數 = 成本）</h3>
-          <div class="chart-box"><canvas id="isChart" role="img" aria-label="實施差額四個組成"></canvas></div>
-          <p class="results__note">決策價 = 2026-11-30 收盤價。<strong>延遲</strong>：決策到第一次下單的漲跌；
-            <strong>補單</strong>：第一天沒買到、隔天買更貴；<strong>執行</strong>：成交價 − 下單當下賣價；
-            <strong>機會</strong>：沒買到的股票錯過的漲幅。</p>
+
+        <h3 id="sj-findings" class="section-anchor">發現</h3>
+        <div class="finding-row finding-row--2">
+          <div class="finding"><strong>成本幾乎都來自「第一天沒買到」</strong>12/16 限價掛在當下賣價，遇到上漲日只成交 2 檔；
+            隔天補單時 0050 已從 84.75 漲到 89.55。對小額零股投資人，<em>有沒有成交</em>比價差大小重要得多。</div>
+          <div class="finding"><strong>掛高 2 格，不等於多付 2 格</strong>盤中零股是集合競價，成交在撮合價，限價只是上限。
+            補單的成交價都不高於下單當下的賣價（0050 限價 89.65、成交 89.50），執行成本是負的。</div>
+          <div class="finding"><strong>零股流動性差的 ETF 很難一次買齊</strong>00662 要買 779 股，但零股最佳賣價只掛 106 股，
+            前兩天都沒成交；第三天掛單後分多次撮合才在收盤前買齊，均價 23.03，比決策價高 4.9%。股價低、股數多、掛單少的標的最難買。</div>
+          <div class="finding"><strong>回測的價差假設大致成立，但不是每檔</strong>0050、00712、2330 整股零股都穩定 1 格；
+            00635U 平均 3 格以上、最多 9 格，回測低估了它的交易成本。</div>
         </div>
-      </div>
 
-      <h3 id="sj-costs" class="section-anchor">每檔的成交與成本</h3>
-      <div class="table-scroll">
-        <table class="compare-table research-table">
-          <thead>
-            <tr>
-              <th scope="col">代號</th>
-              <th scope="col" class="num">目標股數</th>
-              <th scope="col" class="num">成交股數</th>
-              <th scope="col" class="num">決策價</th>
-              <th scope="col" class="num">成交均價</th>
-              <th scope="col" class="num">目標權重</th>
-              <th scope="col" class="num">實際權重</th>
-              <th scope="col" class="num">實施差額（元）</th>
-            </tr>
-          </thead>
-          <tbody id="execBody"></tbody>
-        </table>
-      </div>
+        <p class="results__note safety-note">🔒 全部委託都在<strong>模擬帳號</strong>，由我在本機執行程式、逐筆確認後送出。
+          這個網站只讀取事先匯出的結果檔，訪客無法觸發登入或下單；API 金鑰不會上傳到 GitHub。</p>
+      </section>
 
-      <h3 id="sj-spread" class="section-anchor">買賣價差：回測假設 vs 實際量測</h3>
-      <p class="results__description">回測假設每次交易付出半個價差、價差 = 1 個升降單位（tick）。下表是盤中實際量測的平均值
-        （<span id="spreadDays"></span>），格數大於 1 的代表回測低估了成本。</p>
-      <div class="table-scroll">
-        <table class="compare-table research-table">
-          <thead>
-            <tr>
-              <th scope="col">代號</th>
-              <th scope="col">市場</th>
-              <th scope="col" class="num">量測次數</th>
-              <th scope="col" class="num">平均格數</th>
-              <th scope="col" class="num">最大格數</th>
-              <th scope="col" class="num">實際價差（bps）</th>
-              <th scope="col" class="num">假設價差（bps）</th>
-            </tr>
-          </thead>
-          <tbody id="spreadBody"></tbody>
-        </table>
-      </div>
-
-      <h3 id="sj-findings" class="section-anchor">發現</h3>
-      <div class="finding-row finding-row--2">
-        <div class="finding"><strong>成本幾乎都來自「第一天沒買到」</strong>12/16 限價掛在當下賣價，遇到上漲日只成交 2 檔；
-          隔天補單時 0050 已從 84.75 漲到 89.55。對小額零股投資人，<em>有沒有成交</em>比價差大小重要得多。</div>
-        <div class="finding"><strong>掛高 2 格，不等於多付 2 格</strong>盤中零股是集合競價，成交在撮合價，限價只是上限。
-          補單的成交價都不高於下單當下的賣價（0050 限價 89.65、成交 89.50），執行成本是負的。</div>
-        <div class="finding"><strong>零股流動性差的 ETF 很難一次買齊</strong>00662 要買 779 股，但零股最佳賣價只掛 106 股，
-          前兩天都沒成交；第三天掛單後分多次撮合才在收盤前買齊，均價 23.03，比決策價高 4.9%。股價低、股數多、掛單少的標的最難買。</div>
-        <div class="finding"><strong>回測的價差假設大致成立，但不是每檔</strong>0050、00712、2330 整股零股都穩定 1 格；
-          00635U 平均 3 格以上、最多 9 格，回測低估了它的交易成本。</div>
-      </div>
-
-      <p class="results__note safety-note">🔒 全部委託都在<strong>模擬帳號</strong>，由我在本機執行程式、逐筆確認後送出。
-        這個網站只讀取事先匯出的結果檔，訪客無法觸發登入或下單；API 金鑰不會上傳到 GitHub。</p>
-    </section>
-
-    <p class="results__description research-footnote">此為教學用研究結果，不代表未來表現，也不是個人化投資建議。
-      資料更新：<span id="generatedAt"></span></p>
-  </div>
+      <p class="results__description research-footnote">此為教學用研究結果，不代表未來表現，也不是個人化投資建議。
+        資料更新：<span id="generatedAt"></span></p>
+    </div>
 
   </main>
 
