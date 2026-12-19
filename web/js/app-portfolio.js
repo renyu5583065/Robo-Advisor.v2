@@ -106,24 +106,129 @@ RoboAdvisor.portfolioView = (function () {
     }
   }
 
-  /** 圓環圖：只畫權重 > 0 的標的，顏色依 colorOf 對應 */
+  // 圓環圖外側標籤：每一塊旁邊直接寫標的名稱與權重，不用把滑鼠移上去看 tooltip
+  const LABEL_NAME_FONT = '700 12px "Noto Sans TC", "Manrope", sans-serif';
+  const LABEL_PCT_FONT = '500 11px "Manrope", "Noto Sans TC", sans-serif';
+  const LABEL_LINE_H = 30;   // 一個標籤兩行（名稱＋權重）的高度；相鄰標籤至少隔這麼遠才不會重疊
+  const LABEL_GAP = 22;      // 標籤文字離圓環外緣的距離
+  const LABEL_MIN_WIDTH = 360;  // 畫布比這窄（手機）就不畫外側標籤，改用圖下方的清單（.donut-legend）
+
+  /** 量出最長的標的名稱有多寬，決定圓環左右要留多少空間給標籤 */
+  function labelSpace(names) {
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.font = LABEL_NAME_FONT;
+    const widest = Math.max(...names.map((n) => ctx.measureText(n).width), 40);
+    return Math.ceil(widest) + LABEL_GAP + 8;
+  }
+
+  /**
+   * Chart.js 外掛：圓環畫完後，在每一塊的外側畫「引線＋名稱＋權重」。
+   * 左右兩邊各自由上到下排序，太近就往下推、超出畫布就往上推，避免小塊標籤擠在一起。
+   */
+  const sliceLabels = {
+    id: "sliceLabels",
+    afterDatasetsDraw(chart) {
+      // 同一個條件決定「畫外側標籤」或「顯示下方清單」，兩者剛好一個出現
+      const narrow = chart.width < LABEL_MIN_WIDTH;
+      const legend = chart.canvas.closest(".compare-col")?.querySelector(".donut-legend");
+      if (legend) legend.hidden = !narrow;
+      if (narrow) return;
+      const dataset = chart.data.datasets[0];
+      const names = dataset.names || [];
+      const items = chart.getDatasetMeta(0).data.map((arc, i) => {
+        const { x, y, startAngle, endAngle, outerRadius } =
+          arc.getProps(["x", "y", "startAngle", "endAngle", "outerRadius"], true);
+        const mid = (startAngle + endAngle) / 2;   // 這一塊的中間角度
+        const cos = Math.cos(mid);
+        const sin = Math.sin(mid);
+        return { i, x, y, r: outerRadius, cos, sin, right: cos >= 0, labelY: y + sin * (outerRadius + 12) };
+      });
+
+      const top = LABEL_LINE_H / 2;
+      const bottom = chart.height - LABEL_LINE_H / 2;
+      for (const side of [true, false]) {
+        const group = items.filter((it) => it.right === side).sort((a, b) => a.labelY - b.labelY);
+        // 由上往下：和上一個太近就往下推
+        for (let k = 0; k < group.length; k++) {
+          const min = k === 0 ? top : group[k - 1].labelY + LABEL_LINE_H;
+          group[k].labelY = Math.max(group[k].labelY, min);
+        }
+        // 由下往上：超出畫布底部就往上推
+        for (let k = group.length - 1; k >= 0; k--) {
+          const max = k === group.length - 1 ? bottom : group[k + 1].labelY - LABEL_LINE_H;
+          group[k].labelY = Math.min(group[k].labelY, max);
+        }
+      }
+
+      const { ctx } = chart;
+      ctx.save();
+      for (const it of items) {
+        const dir = it.right ? 1 : -1;
+        const edgeX = it.x + it.cos * it.r;              // 引線起點：圓環外緣
+        const edgeY = it.y + it.sin * it.r;
+        const elbowX = it.x + it.cos * (it.r + 8);       // 往外延伸一小段
+        const elbowY = it.y + it.sin * (it.r + 8);
+        const textX = it.x + dir * (it.r + LABEL_GAP);   // 標籤文字的水平位置（左右兩欄對齊）
+
+        ctx.strokeStyle = dataset.backgroundColor[it.i];
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(edgeX, edgeY);
+        ctx.lineTo(elbowX, elbowY);
+        ctx.lineTo(textX - dir * 4, it.labelY);
+        ctx.stroke();
+
+        ctx.textAlign = it.right ? "left" : "right";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#4A4238";
+        ctx.font = LABEL_NAME_FONT;
+        ctx.fillText(names[it.i], textX, it.labelY - 7);
+        ctx.fillStyle = "#6B6055";
+        ctx.font = LABEL_PCT_FONT;
+        ctx.fillText(`${dataset.data[it.i].toFixed(1)}%`, textX, it.labelY + 8);
+      }
+      ctx.restore();
+    },
+  };
+
+  /** 圓環圖：只畫權重 > 0 的標的，顏色依 colorOf 對應；每一塊旁邊直接標出名稱與權重 */
   function drawDoughnut(canvasId, holdings, colorOf) {
+    const names = holdings.map((h) => h.name);
+    const side = labelSpace(names);
+    // 螢幕報讀器讀不到畫在畫布上的字，所以把完整配置也寫進 aria-label
+    const canvas = el(canvasId);
+    if (canvas) {
+      const title = canvasId.startsWith("mpt") ? "MPT" : "Black–Litterman";
+      canvas.setAttribute("aria-label",
+        `${title} 配置：` + holdings.map((h) => `${h.name} ${(h.weight * 100).toFixed(1)}%`).join("、"));
+    }
+    // 手機用的名稱清單（CSS 只在窄螢幕顯示），依權重由大到小，和圓環圖同色
+    const legend = el(canvasId.replace("Canvas", "Legend"));
+    if (legend) {
+      legend.innerHTML = holdings.map((h) =>
+        `<li><span class="donut-legend__dot" style="background:${colorOf(h.code)}"></span>` +
+        `<span>${escapeHtml(h.name)}</span><span>${(h.weight * 100).toFixed(1)}%</span></li>`).join("");
+    }
     makeChart(canvasId, {
       type: "doughnut",
       data: {
         labels: holdings.map((h) => `${h.name}（${h.code}）`),
         datasets: [{
           data: holdings.map((h) => Number((h.weight * 100).toFixed(2))),
+          names,                           // 給 sliceLabels 外掛用的短名稱
           backgroundColor: holdings.map((h) => colorOf(h.code)),
-          borderColor: "#FFFAF8",          // 扇形之間的分隔線用卡片的奶油白
+          borderColor: "#FFFAF8",          // 扇形之間的分隔線用卡片的粉白
           borderWidth: 2,
         }],
       },
+      plugins: [sliceLabels],
       options: {
         // 尺寸由 CSS 容器（.compare-col__chart 的 aspect-ratio）決定，避免圖表越縮越小
         responsive: true,
         maintainAspectRatio: false,
-        cutout: "58%",
+        cutout: "55%",
+        // 左右留給外側標籤；畫布太窄（手機）不畫標籤，也就不用留
+        layout: { padding: ({ chart }) => (chart.width < LABEL_MIN_WIDTH ? 4 : { left: side, right: side, top: 14, bottom: 14 }) },
         plugins: {
           legend: { display: false },
           tooltip: { callbacks: { label: (c) => `${c.label}：${c.parsed.toFixed(1)}%` } },

@@ -1366,10 +1366,47 @@ button {
   margin: 0 0 16px;
 }
 
-@media (max-width: 560px) {
+/* 圓環圖旁邊要放名稱標籤，兩欄並排太窄；900px 以下改成上下排列 */
+@media (max-width: 900px) {
   .compare-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* 圓環圖下方的名稱清單：畫面太窄、圓環旁放不下標籤時才顯示（由 app-portfolio.js 的 sliceLabels 切換 hidden） */
+.donut-legend {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  text-align: left;
+  font-size: 0.85rem;
+}
+
+.donut-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+.donut-legend li span:nth-child(2) {
+  flex: 1;
+}
+
+.donut-legend li span:last-child {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.donut-legend__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.donut-legend[hidden] {
+  display: none;
 }
 /* 觀點「若採用」的配置說明，與下一區塊保持距離 */
 .views-whatif {
@@ -1409,8 +1446,10 @@ body:has(.page--wide:not(.hidden)) .hero__inner {
   font-size: 1.3rem;
 }
 
+/* 圓環圖左右要放名稱標籤，容器改成橫長方形 */
 #portfolioPage .compare-col__chart {
-  max-width: clamp(200px, 15vw, 250px);
+  max-width: 560px;
+  aspect-ratio: 16 / 10;
   margin-bottom: 14px;
 }
 
@@ -1475,7 +1514,8 @@ body:has(.page--wide:not(.hidden)) .hero__inner {
   }
 
   #portfolioPage .compare-col__chart {
-    max-width: 220px;
+    max-width: 240px;
+    aspect-ratio: 1 / 1;               /* 手機放不下旁邊的標籤，圓環圖維持正方形，名稱改看下方清單 */
   }
 
   #portfolioPage .compare-table {

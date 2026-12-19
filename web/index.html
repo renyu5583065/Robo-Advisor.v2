@@ -295,6 +295,7 @@
               <div class="compare-col__chart">
                 <canvas id="mptCanvas" width="240" height="240" role="img" aria-label="MPT 配置的權重圓環圖"></canvas>
               </div>
+              <ul id="mptLegend" class="donut-legend" aria-hidden="true" hidden></ul>
               <dl class="compare-stats">
                 <div>
                   <dt>預期年化報酬</dt>
@@ -317,6 +318,7 @@
                 <canvas id="blCanvas" width="240" height="240" role="img"
                   aria-label="Black–Litterman 配置的權重圓環圖"></canvas>
               </div>
+              <ul id="blLegend" class="donut-legend" aria-hidden="true" hidden></ul>
               <dl class="compare-stats">
                 <div>
                   <dt>預期年化報酬</dt>
@@ -704,6 +706,13 @@
         </table>
       </div>
 
+      <figure class="terminal-shot">
+        <img src="img/shioaji_terminal.png" alt="Shioaji Pro 交易終端的委託與持倉畫面（模擬環境）"
+          onerror="this.closest('figure').remove()">
+        <figcaption>Shioaji Pro 交易終端（模擬環境）持倉畫面，帳號已遮蔽。
+          2890 永豐金 2 張與 0050 其中 1 股是 API 測試時買的，不是模型持股；上方的總市值與總損益也包含這些部位。</figcaption>
+      </figure>
+
       <div class="research-grid">
         <div>
           <h3>目標權重 vs 實際權重</h3>
@@ -768,13 +777,6 @@
         <div class="finding"><strong>回測的價差假設大致成立，但不是每檔</strong>0050、00712、2330 整股零股都穩定 1 格；
           00635U 平均 3 格以上、最多 9 格，回測低估了它的交易成本。</div>
       </div>
-
-      <figure class="terminal-shot">
-        <img src="img/shioaji_terminal.png" alt="Shioaji Pro 交易終端的委託與持倉畫面（模擬環境）"
-          onerror="this.closest('figure').remove()">
-        <figcaption>Shioaji Pro 交易終端（模擬環境）持倉畫面，帳號已遮蔽。
-          2890 永豐金 2 張與 0050 其中 1 股是 API 測試時買的，不是模型持股；上方的總市值與總損益也包含這些部位。</figcaption>
-      </figure>
 
       <p class="results__note safety-note">🔒 全部委託都在<strong>模擬帳號</strong>，由我在本機執行程式、逐筆確認後送出。
         這個網站只讀取事先匯出的結果檔，訪客無法觸發登入或下單；API 金鑰不會上傳到 GitHub。</p>
