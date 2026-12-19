@@ -121,14 +121,18 @@ async function callOnce(prompt) {
 
 /**
  * @param {Array<{prompt:string,text:string}>} responses
- * @returns {Promise<Object>} { scores }
+ * @returns {Promise<Object>} { scores, model }
  */
 async function analyze(responses) {
   const prompt = buildPrompt(responses);
   let lastError;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      return { scores: parseAndValidate(await callOnce(prompt)) };
+      // 一併回傳實際使用的模型名稱，讓前端顯示「用哪個模型分析」
+      return {
+        scores: parseAndValidate(await callOnce(prompt)),
+        model: process.env.LLM_MODEL || "gpt-6-luna",
+      };
     } catch (e) {
       lastError = e;
       // 金鑰 / 權限 / 額度問題重試也沒用，直接放棄

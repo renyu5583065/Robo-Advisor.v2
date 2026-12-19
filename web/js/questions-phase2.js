@@ -3,9 +3,11 @@
  * 第二階段——行為 / 情緒評估。
  *
  * 使用者輸入文字回答，再交給行為 / 情緒分析（見 js/sentiment.js）
- * 找出焦慮、損失規避、從眾、過度自信、確認偏誤、處置效應等訊號。每題都標註了主要想
- * 觀察的指標，但 sentiment.js 實際上會掃描「所有」回答、比對「所有」
- * 指標的關鍵字。
+ * 找出焦慮、損失規避、從眾、過度自信、確認偏誤、處置效應等訊號。
+ *
+ * 為避免填答者看到帶評價色彩的指標名稱而產生防備心，作答時只顯示中性的
+ * 情境標題（title）；每題主要觀察的指標（indicators）留到評估結果頁才揭曉。
+ * 實際分析時，sentiment.js 與後端 LLM 皆會綜合「所有」回答一起判讀。
  *
  * 每題另外附上四個範例回答（examples），方便測試快速套用、
  * 不用自己想文字內容。
@@ -17,9 +19,10 @@ RoboAdvisor.questions = RoboAdvisor.questions || {};
 RoboAdvisor.questions.phase2 = [
   {
     id: "dropReaction",
+    title: "市場大跌時的反應",
     indicators: ["lossAversion", "anxiety"],
-    prompt: "如果您的投資組合一個月下跌 20%，您會怎麼做？為什麼？",
-    placeholder: "請用自己的話，描述您實際上會怎麼做...",
+    prompt: "延續剛剛的情境——如果帳戶一個月下跌 20%，除了決定怎麼操作之外，你當下的真實感受和理由是什麼？",
+    placeholder: "請用自己的話，說說你當下的感受、會怎麼處理，以及背後的原因...",
     examples: [
       "我會很緊張，可能立刻全部賣出停損，因為受不了帳面上的虧損，晚上會睡不著。",
       "我會保持冷靜，繼續持有甚至逢低加碼，因為這是長期投資，短期波動不影響我的計畫。",
@@ -29,9 +32,10 @@ RoboAdvisor.questions.phase2 = [
   },
   {
     id: "currentFeeling",
+    title: "面對市場波動時的感受",
     indicators: ["anxiety", "confidence"],
-    prompt: "最近市場波動很大，您目前對自己的投資有什麼感受？",
-    placeholder: "冷靜、焦慮、不確定……？告訴我們您現在的感受。",
+    prompt: "最近市場波動很大，你目前對自己的投資有什麼感受？",
+    placeholder: "冷靜、焦慮、不確定……？告訴我們你現在的感受。",
     examples: [
       "最近波動真的讓我很焦慮，壓力很大，常常擔心資產縮水，晚上睡不好。",
       "我覺得還算冷靜，市場本來就會有波動，我對自己的資產配置有信心。",
@@ -41,9 +45,10 @@ RoboAdvisor.questions.phase2 = [
   },
   {
     id: "friendGains",
+    title: "看到別人獲利時",
     indicators: ["herding", "overconfidence"],
-    prompt: "如果您的朋友靠 AI 股票賺了 30%，而您的投資只有 5%，您會怎麼做？",
-    placeholder: "您會做出什麼改變嗎？為什麼？",
+    prompt: "如果你的朋友靠 AI 股票賺了 30%，而你的投資只有 5%，你會怎麼做？",
+    placeholder: "你會做出什麼改變嗎？為什麼？",
     examples: [
       "我會很心動，想跟著大家一起買 AI 股票，跟風進場試試看。",
       "我不會因為朋友賺得多就改變自己的計畫，還是會照原本的策略走。",
@@ -53,9 +58,10 @@ RoboAdvisor.questions.phase2 = [
   },
   {
     id: "selfAssessment",
+    title: "對自身投資判斷的評估",
     indicators: ["confidence", "overconfidence"],
-    prompt: "您對自己挑選投資標的、判斷進出場時機的能力有多少信心？",
-    placeholder: "說明您有多確定（或不確定），以及原因。",
+    prompt: "你對自己挑選投資標的、判斷進出場時機的能力有多少信心？",
+    placeholder: "說明你有多確定（或不確定），以及原因。",
     examples: [
       "我對自己的判斷很有信心，我看得很準，這次一定會賺，幾乎穩賺不賠。",
       "我有做過一些功課，對自己的判斷有基本信心，但也知道市場有風險。",
@@ -65,9 +71,10 @@ RoboAdvisor.questions.phase2 = [
   },
   {
     id: "confirmationBias",
+    title: "面對反面意見時",
     indicators: ["confirmationBias", "overconfidence"],
-    prompt: "當您非常看好一檔標的並買入後，若看到權威機構發布看空該標的的利空報告，您的第一反應是什麼？",
-    placeholder: "您會認真檢視反面論點，還是認為對方看法不值一提？",
+    prompt: "當你非常看好一檔標的並買入後，若看到權威機構發布看空該標的的利空報告，你的第一反應是什麼？",
+    placeholder: "你會認真檢視反面論點，還是認為對方看法不值一提？",
     examples: [
       "那些分析師通常只是博眼球或亂猜，我只相信自己的研究，完全不會理會看空言論。",
       "我會很慌張，懷疑自己是不是看錯了，容易被負面報導影響而想立刻脫手。",
@@ -77,9 +84,10 @@ RoboAdvisor.questions.phase2 = [
   },
   {
     id: "dispositionEffect",
+    title: "套牢時的處理",
     indicators: ["dispositionEffect", "lossAversion"],
-    prompt: "當您買進的標的下跌 15%，且基本面出現惡化時，您通常會怎麼處理？為什麼？",
-    placeholder: "您會果斷停損、堅持等回本，還是有其他做法？請說明原因。",
+    prompt: "當你買進的標的下跌 15%，且基本面出現惡化時，你通常會怎麼處理？為什麼？",
+    placeholder: "你會果斷停損、堅持等回本，還是有其他做法？請說明原因。",
     examples: [
       "只要沒賣就不算賠，我一定會抱到回本甚至賺錢才賣，絕不可能在賠錢時出場。",
       "如果當初買進的理由已經不存在，我會果斷停損換股，不會糾結於買進成本。",

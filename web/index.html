@@ -178,6 +178,7 @@
       <div class="wizard__question">
         <h2 class="wizard__dimension">你的暱稱</h2>
         <p class="wizard__text">請先輸入一個你想使用的暱稱，作答結果會以這個暱稱記錄下來。</p>
+        <p class="wizard__note">共兩階段：10 題風險選擇題＋6 題簡答，約 2 分鐘，完成後會產生你的風險輪廓與建議投資組合。</p>
       </div>
 
       <form id="nicknameForm" novalidate>
@@ -228,11 +229,11 @@
       </div>
 
       <div class="wizard__question">
-        <p id="qIndicatorHint2" class="wizard__dimension"></p>
+        <h2 id="qScenarioTitle2" class="wizard__dimension"></h2>
         <p id="qText2" class="wizard__text"></p>
       </div>
 
-      <textarea id="qAnswer2" class="wizard__textarea" rows="5" aria-label="請輸入您的回答"></textarea>
+      <textarea id="qAnswer2" class="wizard__textarea" rows="5" aria-label="請輸入你的回答"></textarea>
 
       <div id="qExamples2" class="wizard__examples"></div>
 
@@ -245,23 +246,34 @@
     <section id="results" class="card results hidden" aria-live="polite">
 
       <p class="card__stage">評估結果・傳統風險評估 ＋ 行為與情緒評估</p>
-      <p class="results__description">暱稱：<strong id="resultNickname"></strong>　<span id="submitStatus"></span></p>
+      <p class="results__description results__meta">暱稱：<strong id="resultNickname"></strong>　<span id="submitStatus"></span></p>
+
+      <!-- 頂部雙欄結論摘要卡：一進結果頁即可同時掌握風險類型與行為訊號全貌 -->
+      <div class="results-summary">
+        <div id="typeBadge" class="summary-card summary-card--risk">
+          <p class="summary-card__eyebrow">傳統風險評估・投資人類型</p>
+          <div class="summary-card__main">
+            <p id="typeName" class="summary-card__title"></p>
+            <div class="summary-card__metric">
+              <p id="scoreNumber" class="summary-card__number"></p>
+              <p id="scoreLabel" class="summary-card__label">基準風險分數</p>
+            </div>
+          </div>
+        </div>
+        <div class="summary-card summary-card--behavior">
+          <p class="summary-card__eyebrow">行為與情緒評估・主要情緒訊號</p>
+          <div class="summary-card__main">
+            <p id="dominantName2" class="summary-card__title"></p>
+            <div class="summary-card__metric">
+              <p id="alertCountNumber2" class="summary-card__number">0 則</p>
+              <p id="alertCountLabel2" class="summary-card__label">行為提醒</p>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <div class="results__block">
         <h2 class="results__title">一、投資人類型（傳統風險評估）</h2>
-
-        <div class="results__header">
-          <div id="typeBadge" class="type-badge">
-            <div class="type-badge__text">
-              <p class="type-badge__label">投資人類型</p>
-              <p id="typeName" class="type-badge__name"></p>
-            </div>
-          </div>
-          <div class="score-readout">
-            <p id="scoreNumber" class="score-readout__number"></p>
-            <p class="score-readout__label">基準風險分數</p>
-          </div>
-        </div>
 
         <div id="capNotice" class="cap-notice hidden">
           <p class="cap-notice__title">投資人類型已調整：<span id="capBefore"></span> → <span id="capAfter"></span></p>
@@ -272,13 +284,15 @@
 
         <p id="typeDescription" class="results__description"></p>
 
-        <div class="results__chart">
-          <canvas id="radarCanvas" width="480" height="420" role="img" aria-label="十個風險構面的雷達圖"></canvas>
-        </div>
+        <div class="results__split">
+          <div class="results__chart">
+            <canvas id="radarCanvas" width="480" height="420" role="img" aria-label="十個風險構面的雷達圖"></canvas>
+          </div>
 
-        <div class="results__breakdown">
-          <h3>你的作答</h3>
-          <ul id="breakdownList" class="breakdown-list"></ul>
+          <div class="results__breakdown">
+            <h3>你的作答</h3>
+            <ul id="breakdownList" class="breakdown-list"></ul>
+          </div>
         </div>
       </div>
 
@@ -287,26 +301,19 @@
       <div class="results__block">
         <h2 class="results__title">二、行為與情緒指標</h2>
 
-        <div class="results__header">
-          <div class="type-badge">
-            <div class="type-badge__text">
-              <p class="type-badge__label">主要情緒訊號</p>
-              <p id="dominantName2" class="type-badge__name"></p>
-            </div>
-          </div>
-        </div>
-
         <p id="analysisSource2" class="results__description"></p>
 
-        <p id="lowSignalNote2" class="results__description hidden">您的回答較簡短，分析結果僅供參考——文字越詳細，分析越準確。</p>
+        <p id="lowSignalNote2" class="results__description hidden">你的回答較簡短，分析結果僅供參考——文字越詳細，分析越準確。</p>
 
-        <div class="results__chart">
-          <canvas id="radarCanvas2" width="480" height="420" role="img" aria-label="七個行為情緒指標的雷達圖"></canvas>
-        </div>
+        <div class="results__split">
+          <div class="results__chart">
+            <canvas id="radarCanvas2" width="480" height="420" role="img" aria-label="七個行為情緒指標的雷達圖"></canvas>
+          </div>
 
-        <div class="results__breakdown">
-          <h3>行為 / 情緒指標</h3>
-          <ul id="breakdownList2" class="breakdown-list"></ul>
+          <div class="results__breakdown">
+            <h3>行為 / 情緒指標</h3>
+            <ul id="breakdownList2" class="breakdown-list"></ul>
+          </div>
         </div>
 
         <div class="results__breakdown">
@@ -314,11 +321,18 @@
           <ul id="alertsList2" class="alert-list"></ul>
           <p id="noAlertsNote2" class="results__description">目前未偵測到明顯的行為警訊。</p>
         </div>
+
+        <div class="results__breakdown">
+          <h3>各題對應的心理指標</h3>
+          <p class="results__note scenario-reveal__note">作答時為避免影響真實反應，各題僅顯示情境標題；以下揭曉每題主要觀察的心理指標（實際分析會綜合全部回答判讀）。</p>
+          <ul id="scenarioRevealList2" class="scenario-reveal-list"></ul>
+        </div>
       </div>
 
       <div class="results__actions">
         <button id="downloadBtn" class="btn btn--secondary" type="button">下載結果（JSON）</button>
         <button id="toPortfolioBtn" class="btn btn--primary" type="button">查看建議投資組合 →</button>
+        <button id="retakeResultsBtn" class="btn btn--ghost btn--retake" type="button">重新測驗</button>
       </div>
 
     </section>

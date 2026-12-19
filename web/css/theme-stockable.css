@@ -807,6 +807,15 @@ main {
   }
 }
 
+/* 問卷進度條：淺霧粉軌道配深玫瑰填色，讓已作答進度一目了然 */
+.wizard__progress-track {
+  background: var(--surface-3);
+}
+
+.wizard__progress-fill {
+  background: var(--brand);
+}
+
 /* 問卷選項：10px 圓角、細框；選中＝品牌綠框＋淡綠底 */
 .option {
   border-radius: var(--radius-control);
@@ -1048,9 +1057,36 @@ main {
   box-shadow: inset 2px 0 0 var(--accent-ai);
 }
 
-/* 類型徽章（評估結果） */
+/* 類型徽章與頂部雙欄結論摘要卡（評估結果） */
 .type-badge {
   border-radius: var(--radius-pill);
+}
+
+.summary-card {
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-1);
+  background: var(--surface-2);
+}
+
+.summary-card--risk {
+  border-left: 3px solid var(--type-color, var(--brand));
+}
+
+.summary-card__eyebrow {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.summary-card__number {
+  font-family: var(--font-mono);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.results__split .results__breakdown h3 {
+  margin-top: 0;
 }
 
 /* 研究分頁的時間軸、管線：等寬日期 */
