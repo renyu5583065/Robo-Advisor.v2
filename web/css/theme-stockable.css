@@ -1079,10 +1079,14 @@ main {
 }
 
 .summary-card__number {
-  font-family: var(--font-mono);
-  font-size: 26px;
-  font-weight: 700;
+  font-family: "Manrope", var(--font-sans);
+  font-size: 28px;
+  font-weight: 800;
   letter-spacing: -0.02em;
+}
+
+.summary-card--risk .summary-card__number {
+  font-size: 32px;
 }
 
 .results__split .results__breakdown h3 {

@@ -4,7 +4,7 @@
  * 【功能說明】
  * 建議投資組合視圖模組：MPT vs Black–Litterman（BL）
  * 1. 目前建議（/api/compare）：用到最新一天的全部資料，在同一個目標波動度下求 MPT 與 BL 的配置；
- *    BL 目前只用市場均衡報酬，自動產生的觀點（views.py）列出供參考、標明「若採用」的效果。
+ *    BL 目前只用市場均衡報酬；自動產生的觀點（views.py）不在畫面上列出，只存進匯出報告，並在歷史驗證中當對照組。
  * 2. 歷史驗證（/api/walkforward）：同一套方法每年底重新估計的 walk-forward 回測，比較結果畫完後才載入：
  *    累積報酬圖、整段績效（每個指標附計算標準與前提假設）、逐年報酬、交易成本、每年的權重與觀點、
  *    交易紀錄（可切換模型並下載 CSV）。
@@ -265,56 +265,6 @@ RoboAdvisor.portfolioView = (function () {
       name.after(cls);
       body.appendChild(tr);
     });
-  }
-
-  /** 把後端的觀點轉成中文敘述 */
-  function viewTitle(v, nameOf) {
-    const [a, b] = v.assets.map(nameOf);
-    return v.type === "absolute"
-      ? `${a} 年化報酬約 ${pct(v.q, 1)}`
-      : `${a} 未來一年報酬比 ${b} 高 ${pct(v.q, 1)}`;
-  }
-
-  function renderViews(result) {
-    const nameOf = (code) => (result.assets.find((a) => a.code === code) || { name: code }).name;
-    const applied = result.viewsApplied;
-    el("viewsTitle").textContent = applied ? "BL 採用的投資觀點（自動產生）" : "BL 投資觀點（自動產生，目前未採用）";
-    el("viewsIntro").textContent =
-      `觀點由動能訊號在 ${result.asOf} 自動產生：比較各標的過去 12 個月（跳過最近 1 個月）的漲幅，預測強勢標的未來一年勝過弱勢標的；` +
-      "預期差距與信心用過去同一訊號的實際結果校準，信心決定 BL 的不確定性 Ω。" +
-      (applied ? "" : "下方 walk-forward 顯示這類觀點過去沒有改善績效，所以目前的 BL 配置只用市場均衡，觀點僅供參考；之後改用機器學習產生的觀點，驗證有效後再採用。");
-    const list = el("viewList");
-    list.innerHTML = "";
-    if (!result.views.length) {
-      const li = document.createElement("li");
-      li.className = "view-item";
-      li.textContent = "目前沒有觀點：訊號在歷史資料中無效（命中率未超過 50%）。";
-      list.appendChild(li);
-    }
-    result.views.forEach((v) => {
-      const li = document.createElement("li");
-      li.className = "view-item";
-      li.innerHTML = `
-        <p class="view-item__title"></p>
-        <p class="view-item__reason"></p>
-        <div class="view-item__meta">
-          <span class="view-item__conf">信心 ${pct(v.confidence, 0)}
-            <span class="view-item__conf-track"><span class="view-item__conf-fill" style="width:${v.confidence * 100}%"></span></span>
-          </span>
-          <span class="view-item__flow">市場均衡隱含 <strong>${pct(v.prior)}</strong>
-            → 觀點 <strong>${pct(v.q)}</strong> → ${applied ? "BL 後驗" : "若採用，BL 後驗"} <strong>${pct(v.posterior)}</strong></span>
-        </div>
-      `;
-      li.querySelector(".view-item__title").textContent = viewTitle(v, nameOf);
-      li.querySelector(".view-item__reason").textContent = v.reason;
-      list.appendChild(li);
-    });
-    const other = applied ? null : result.blWithViews;
-    el("viewsWhatIf").textContent = other
-      ? "若採用這些觀點，BL 配置會變成：" +
-      other.holdings.map((h) => `${h.name} ${pct(h.weight)}`).join("、") +
-      `（預期報酬 ${pct(other.expectedReturn)}，波動 ${pct(other.volatility)}）。`
-      : "";
   }
 
   /** 表頭上方的共同前提：資料頻率、期間、年化因子、無風險利率、MAR、初始資金、再平衡規則 */
@@ -862,7 +812,6 @@ RoboAdvisor.portfolioView = (function () {
     el("blSub").textContent = result.viewsApplied ? "預期報酬＝市場均衡＋自動產生的觀點" : "預期報酬＝市場均衡（目前不採用觀點）";
 
     renderAssetTable(result, colorOf);
-    renderViews(result);
     if (choice.isMine) save(score, result);   // 只有自己的分數才存進評估報告
     loadWalkForward(score, result, token, choice.isMine);
     renderedScore = myScore; // 記住這次畫面對應的問卷分數，切回這個分頁時不用重算

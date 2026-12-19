@@ -235,16 +235,16 @@
     // 儲存結果到 localStorage、繪製結果畫面、並非同步送出備份至後端
     saveResults(responses, results);
     showAllResults(results);
-    // 若有成功走 LLM 分析，就把模型名稱傳下去；退回關鍵字分析時 model 為 undefined
-    submitToBackend(results.model);
+    // 把分析結果傳下去，用來決定狀態文字要不要註明「由 GPT 模型分析」
+    submitToBackend(results);
   }
 
   /**
    * 將暱稱與兩階段的完整問卷資料提交給後端儲存
    * 此操作為非同步背景執行，即使後端沒開（如純靜態開啟檔案）也不會卡死頁面，僅在畫面上顯示提示。
-   * @param {string} [llmModel] - 若情緒分析由 LLM 完成，帶入所用的模型名稱
+   * @param {Object} [results] - 第二階段分析結果；source 為 "llm" 代表由 LLM 完成，model 為所用模型名稱
    */
-  async function submitToBackend(llmModel) {
+  async function submitToBackend(results = {}) {
     const nickname = RoboAdvisor.nickname.get(); // 取得先前輸入的暱稱
     resultNickname.textContent = nickname;
     submitStatus.textContent = "正在記錄結果⋯⋯";
@@ -260,10 +260,13 @@
         const data = await res.json().catch(() => ({}));
         throw new Error(data.error || `HTTP ${res.status}`);
       }
-      // 有用 LLM 分析時，說明是透過長庚大學金鑰呼叫 GPT 模型完成；否則維持原本訊息
-      submitStatus.textContent = llmModel
-        ? `✓ 本次情緒分析由長庚大學提供的 API 金鑰，透過 GPT 模型（${llmModel}）完成，結果已記錄到後端`
-        : "✓ 結果已記錄到後端";
+      // 依分析來源決定訊息：LLM 分析時註明長庚大學金鑰與 GPT 模型；後端有回傳模型名稱才加上括號
+      if (results.source === "llm") {
+        const modelText = results.model ? `（${results.model}）` : "";
+        submitStatus.textContent = `✓ 本次情緒分析由長庚大學提供的 API 金鑰，透過 GPT 模型${modelText}完成，結果已記錄到後端`;
+      } else {
+        submitStatus.textContent = "✓ 結果已記錄到後端";
+      }
     } catch (e) {
       submitStatus.textContent = `⚠ 結果未能記錄到後端（${e.message}）`;
     }
