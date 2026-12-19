@@ -18,13 +18,14 @@ RoboAdvisor.portfolioView = (function () {
   // 1. 常數與色盤設定
   const STORAGE_KEY = "roboAdvisorProfile";
   // 每檔標的固定一個顏色（依後端回傳的資產順序），兩張圓環圖的同一檔顏色才會一致
-  const PALETTE = ["#1d2e5c", "#14b8a6", "#c97c13", "#6d5bd0", "#d1495b", "#3b8ea5", "#8a9a5b", "#9aa3b5"];
+  // 低飽和大地色系：乾燥玫瑰深、鼠尾草綠、赭黃、霧藍、灰紫、駝色、可可、暖灰
+  const PALETTE = ["#A9524C", "#55654A", "#B8834A", "#6F8A93", "#9C7A8E", "#A38B6E", "#6E5A4C", "#B8AFA3"];
   // walk-forward 四條線：MPT、BL（只用均衡）、BL（動能觀點）、策略基準
   const WF_SERIES = [
-    { key: "mpt", label: "MPT", color: "#91203e", dash: [] },
-    { key: "blPrior", label: "BL（只用均衡）", color: "#1f7f8a", dash: [] },
-    { key: "blViews", label: "BL（動能觀點）", color: "#1d2e5c", dash: [6, 3] },
-    { key: "benchmark", label: "策略基準", color: "#9aa3b5", dash: [2, 3] },
+    { key: "mpt", label: "MPT", color: "#A9524C", dash: [] },
+    { key: "blPrior", label: "BL（只用均衡）", color: "#55654A", dash: [] },
+    { key: "blViews", label: "BL（動能觀點）", color: "#6F8A93", dash: [6, 3] },
+    { key: "benchmark", label: "策略基準", color: "#B8AFA3", dash: [2, 3] },
   ];
 
   // 2. 輔助函式
@@ -114,7 +115,7 @@ RoboAdvisor.portfolioView = (function () {
         datasets: [{
           data: holdings.map((h) => Number((h.weight * 100).toFixed(2))),
           backgroundColor: holdings.map((h) => colorOf(h.code)),
-          borderColor: "#fff",
+          borderColor: "#FFFAF8",          // 扇形之間的分隔線用卡片的奶油白
           borderWidth: 2,
         }],
       },

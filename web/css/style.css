@@ -13,19 +13,35 @@
  */
 
 /* ---------- 設計變數與全域設定 ---------- */
-/* 色彩（玫瑰紅為主、青綠為輔）、三種圓角大小、標題與內文字型 */
+/* 色彩：溫潤、低飽和度的大地色系，依 60-30-10 比例使用；三種圓角大小、標題與內文字型 */
 :root {
-  --rose-deep: #91203e;
-  --rose: #ef8197;
-  --teal: #3db7c4;
-  --teal-dark: #1f7f8a;
-  --coral: #f29a76;
-  --rose-pale: #fde4e9;
-  --bg: #fdf1f4;
-  --card: #ffffff;
-  --text: #3a3335;
-  --muted: #7a6b70;
-  --border: #f6d3da;
+  /* 60% 主背景：帶一點粉的暖白 —— 頁面底色與內容卡片 */
+  --bg: #F7EDEA;            /* 腮紅亞麻：整頁底色 */
+  --card: #FFFAF8;          /* 粉白：卡片、輸入框等閱讀區 */
+
+  /* 30% 次要區塊：乾燥玫瑰粉 —— 頁首、流程圖、數字卡、表頭、選項等區塊 */
+  --surface: #F2DCD6;       /* 霧粉 */
+  --surface-deep: #E8C3B9;  /* 玫瑰奶茶：較深的區塊、已完成步驟、次要按鈕 */
+
+  /* 10% 重點強調：玫瑰色 —— 只用在主要按鈕、目前所在位置、hover、小標籤 */
+  --accent: #D27D74;        /* 玫瑰：線條、底線、邊框等「不放字」的強調 */
+  --accent-strong: #A9524C; /* 深玫瑰：實心按鈕、目前步驟圓點（上面放白字，對比 5.2） */
+  --accent-soft: #F4C3BA;   /* 淺桃粉：hover 底色 */
+  --accent-text: #96433E;   /* 強調色要當「文字」時用（淺粉字在淺底上看不清楚） */
+
+  /* 文字：深暖灰／深咖啡，不用純黑 */
+  --text: #4A4238;
+  --muted: #6B6055;         /* 次要文字；在霧粉底上對比仍有 4.5 以上 */
+  --text-latte: #7A5149;    /* 小標題、連結等次要強調文字（偏玫瑰的咖啡色） */
+  --border: #EBD3CC;
+
+  /* 舊變數名稱對照到新色票（原本是玫瑰紅＋青綠配色），沿用舊名稱的地方不用逐一改 */
+  --rose-deep: var(--accent-text);
+  --rose: var(--accent);
+  --teal: var(--surface-deep);
+  --teal-dark: var(--text-latte);
+  --coral: var(--accent-soft);
+  --rose-pale: var(--surface);
 
   --radius-lg: 22px;
   --radius-md: 14px;
@@ -58,16 +74,16 @@ button {
 
 /* 鍵盤操作時的焦點外框（無障礙） */
 :focus-visible {
-  outline: 3px solid var(--teal);
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
 /* ---------- Hero ---------- */
-/* 頁首：深玫瑰色底，上方漸層色條，下方依序是階段標籤、標題、副標題與說明文字 */
+/* 頁首：燕麥色區塊（30% 次要色），上方細色條用奶茶 → 乾燥玫瑰 → 柔和桃，下方依序是階段標籤、標題、副標題與說明文字 */
 
 .hero {
-  background: var(--rose-deep);
-  color: #fff;
+  background: linear-gradient(135deg, var(--surface) 0%, #EDCDC4 100%);  /* 霧粉往右下漸深，比單色有層次 */
+  color: var(--text);
   position: relative;
   overflow: hidden;
 }
@@ -75,13 +91,13 @@ button {
 .hero__spectrum {
   height: 6px;
   width: 100%;
-  background: linear-gradient(90deg, var(--teal) 0%, var(--rose) 50%, var(--coral) 100%);
+  background: linear-gradient(90deg, var(--accent-soft) 0%, var(--accent) 50%, var(--accent-strong) 100%);
 }
 
 .hero__inner {
   max-width: 720px;
   margin: 0 auto;
-  padding: 48px 24px 56px;
+  padding: 40px 24px 40px;              /* 頁首是燕麥色大區塊，上下留白收小一點，避免次要色超過 30% */
 }
 
 .hero__stage {
@@ -89,7 +105,7 @@ button {
   font-weight: 700;
   font-size: 0.85rem;
   letter-spacing: 0.02em;
-  color: #fff;
+  color: var(--text-latte);
   margin: 0 0 14px;
 }
 
@@ -104,13 +120,13 @@ button {
 .hero__subtitle {
   font-size: 1.1rem;
   font-weight: 500;
-  color: #fff;
+  color: var(--text);
   margin: 0 0 18px;
 }
 
 .hero__lede {
   font-size: 0.98rem;
-  color: #fff;
+  color: #5C5247;                       /* 比 --muted 深一點：頁首漸層較深的地方對比才夠 */
   max-width: 58ch;
   margin: 0;
 }
@@ -119,8 +135,8 @@ button {
 .hero__cta {
   display: inline-block;
   margin-top: 20px;
-  background: #fff;
-  color: var(--rose-deep);
+  background: var(--card);
+  color: var(--accent-text);
   text-decoration: none;
 }
 
@@ -138,7 +154,7 @@ button {
   background: var(--card);
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
-  box-shadow: 0 20px 40px -28px rgba(201, 68, 103, 0.28);
+  box-shadow: 0 20px 40px -28px rgba(140, 70, 60, 0.2);
   padding: 32px;
 }
 
@@ -220,7 +236,7 @@ button {
   padding: 14px 16px;
   border-radius: var(--radius-md);
   border: 1.5px solid var(--coral);
-  background: #fff3ee;
+  background: #FBE3DD;
   font-size: 0.9rem;
 }
 
@@ -259,7 +275,7 @@ button {
   padding: 14px 16px;
   border-radius: var(--radius-md);
   border: 1.5px solid var(--border);
-  background: #fff8fa;
+  background: var(--card);
   cursor: pointer;
   font-size: 0.98rem;
   color: var(--text);
@@ -276,13 +292,13 @@ button {
   height: 18px;
   margin-top: 2px;
   border-radius: 50%;
-  border: 2px solid #e8b8c2;
+  border: 2px solid var(--surface-deep);
   position: relative;
 }
 
 .option.is-selected {
   border-color: var(--teal);
-  background: #fff0f3;
+  background: #FBE3DD;
 }
 
 .option.is-selected .option__dot {
@@ -303,7 +319,7 @@ button {
   padding: 14px 16px;
   border-radius: var(--radius-md);
   border: 1.5px solid var(--border);
-  background: #fff8fa;
+  background: var(--card);
   font-family: inherit;
   font-size: 0.98rem;
   color: var(--text);
@@ -320,7 +336,7 @@ button {
   padding: 14px 16px;
   border-radius: var(--radius-md);
   border: 1.5px solid var(--border);
-  background: #fff8fa;
+  background: var(--card);
   font-family: inherit;
   font-size: 1rem;
   color: var(--text);
@@ -332,7 +348,7 @@ button {
 }
 
 .wizard__error {
-  color: #b42318;
+  color: #A8402F;
   font-size: 0.85rem;
   margin: 0 0 16px;
 }
@@ -359,7 +375,7 @@ button {
   padding: 10px 14px;
   border-radius: var(--radius-sm);
   border: 1.5px dashed var(--border);
-  background: #fff8fa;
+  background: var(--card);
   color: var(--muted);
   font-family: inherit;
   font-size: 0.85rem;
@@ -396,8 +412,12 @@ button {
 }
 
 .btn--primary {
-  background: var(--rose-deep);
+  background: var(--accent-strong);
   color: #fff;
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: #8F433E;                  /* hover 再深一階 */
 }
 
 .btn--primary:disabled {
@@ -412,8 +432,14 @@ button {
 }
 
 .btn--secondary {
-  background: var(--teal);
-  color: #0b3a41;
+  background: var(--surface-deep);
+  color: var(--text);
+}
+
+.btn--ghost:hover,
+.btn--secondary:hover {
+  border-color: var(--accent);
+  background: var(--surface);
 }
 
 /* ---------- Results ---------- */
@@ -453,7 +479,7 @@ button {
   gap: 14px;
   padding: 10px 18px;
   border-radius: 999px;
-  background: #fde4e9;
+  background: var(--surface);
 }
 
 .type-badge__name {
@@ -526,7 +552,7 @@ button {
   padding: 14px 16px;
   border: 1px dashed var(--border);
   border-radius: var(--radius-md);
-  background: #fff8fa;
+  background: var(--card);
   color: var(--muted);
   font-size: 0.88rem;
   text-align: center;
@@ -617,8 +643,8 @@ button {
 
 .alert-item {
   border-radius: var(--radius-md);
-  border: 1.5px solid #f6c9d2;
-  background: #fff3f5;
+  border: 1.5px solid var(--surface-deep);
+  background: #FBE3DD;
   padding: 12px 16px;
 }
 
@@ -647,7 +673,7 @@ button {
 }
 
 .results__note code {
-  background: #fde4e9;
+  background: var(--surface);
   padding: 1px 6px;
   border-radius: 6px;
 }
@@ -708,7 +734,7 @@ button {
   border-radius: var(--radius-md);
   padding: 14px 10px;
   text-align: center;
-  background: #fff8fa;
+  background: var(--card);
 }
 
 .portfolio-stat__value {
@@ -806,15 +832,15 @@ button {
 }
 
 .portfolio-status--error {
-  background: #fff3f5;
-  color: #b42318;
+  background: #FBE3DD;
+  color: #A8402F;
 }
 
 /* ---------- MPT vs Black–Litterman 比較 ---------- */
-/* 兩個模型的代表色：MPT 用深玫瑰、BL 用深青綠，圓環圖以外的地方（表格、回測線）都沿用 */
+/* 兩個模型的代表色：MPT 用乾燥玫瑰深色、BL 用鼠尾草綠，圓環圖以外的地方（表格、回測線）都沿用 */
 :root {
-  --model-mpt: #91203e;
-  --model-bl: #1f7f8a;
+  --model-mpt: #A9524C;
+  --model-bl: #55654A;
 }
 
 /* 兩欄並排；手機版改上下排列 */
@@ -830,7 +856,7 @@ button {
   border-top: 4px solid var(--model-color);
   border-radius: var(--radius-md);
   padding: 16px 14px 14px;
-  background: #fffafb;
+  background: var(--card);
   text-align: center;
 }
 
@@ -920,7 +946,7 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-.compare-table .col-mpt { color: var(--model-mpt); font-weight: 600; }
+.compare-table .col-mpt { color: var(--accent-text); font-weight: 600; }  /* 文字用深一階的玫瑰，霧粉底上才夠清楚 */
 .compare-table .col-bl { color: var(--model-bl); font-weight: 600; }
 .compare-table .muted { color: var(--muted); }
 
@@ -939,7 +965,7 @@ button {
 }
 
 .compare-table .better {
-  background: #eef8f9;
+  background: var(--surface);
 }
 
 .cost-assumptions {
@@ -951,7 +977,7 @@ button {
 .metric-basis {
   font-size: 0.8rem;
   color: var(--muted);
-  background: #fbf6f7;
+  background: var(--bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   padding: 8px 12px;
@@ -1077,8 +1103,8 @@ button {
 }
 
 .trade-event__type--init { background: var(--rose-pale); color: var(--rose-deep); }
-.trade-event__type--rebal { background: #e3f4f6; color: var(--teal-dark); }
-.trade-event__type--reest { background: #e8eaf4; color: #1d2e5c; }
+.trade-event__type--rebal { background: var(--surface); color: var(--teal-dark); }
+.trade-event__type--reest { background: #EDE6DA; color: #5C5247; }
 
 .trade-event .table-scroll {
   margin: 0;
@@ -1089,15 +1115,15 @@ button {
   font-size: 0.8rem;
 }
 
-.trade-side--buy { color: #c0392b; font-weight: 700; }   /* 台股慣例：買紅賣綠 */
-.trade-side--sell { color: #1e8449; font-weight: 700; }
+.trade-side--buy { color: #A8402F; font-weight: 700; }   /* 台股慣例：買紅賣綠 */
+.trade-side--sell { color: #47704F; font-weight: 700; }
 
 .trade-row--high-cost td {
-  background: #fff6e0;
+  background: #F3E9D6;
 }
 
 /* Walk-forward 區塊：第三個模型（BL 動能觀點）的顏色、每年決策的觀點卡片 */
-.compare-table .col-blv { color: #1d2e5c; font-weight: 600; }
+.compare-table .col-blv { color: #5C5247; font-weight: 600; }
 
 .wf .portfolio-status {
   margin: 0 0 16px;
@@ -1124,13 +1150,13 @@ button {
 
 .wf-view {
   border-left: 4px solid var(--border);
-  background: #fbfeff;
+  background: var(--card);
   border-radius: var(--radius-sm);
   padding: 8px 12px;
 }
 
-.wf-view--hit { border-left-color: #1e8449; }
-.wf-view--miss { border-left-color: #c0392b; }
+.wf-view--hit { border-left-color: #47704F; }
+.wf-view--miss { border-left-color: #A8402F; }
 
 .wf-view__title {
   margin: 0 0 2px;
@@ -1148,8 +1174,8 @@ button {
   align-self: center;
 }
 
-.wf-view--hit .wf-view__badge { background: #e6f4ea; color: #1e8449; }
-.wf-view--miss .wf-view__badge { background: #fdeaea; color: #c0392b; }
+.wf-view--hit .wf-view__badge { background: #E3EBDD; color: #47704F; }
+.wf-view--miss .wf-view__badge { background: #F5E0DB; color: #A8402F; }
 
 .wf-view__meta,
 .wf-view__reason {
@@ -1191,7 +1217,7 @@ button {
   border-left: 4px solid var(--model-bl);
   border-radius: var(--radius-md);
   padding: 12px 16px;
-  background: #fbfeff;
+  background: var(--card);
 }
 
 .view-item__title {
@@ -1387,7 +1413,7 @@ html:has(#panel-portfolio:not(.hidden)) {
   justify-content: center;
   gap: 4px;
   padding: 0 12px;
-  background: rgba(255, 255, 255, 0.96);
+  background: rgba(255, 250, 248, 0.96);  /* 粉白：和霧粉頁首分開，分頁編號的霧粉圓圈也看得到 */
   backdrop-filter: blur(6px);           /* 後面的內容捲過去時稍微模糊 */
   border-bottom: 1px solid var(--border);
   overflow-x: auto;                     /* 手機放不下時可以左右滑 */
@@ -1400,7 +1426,7 @@ html:has(#panel-portfolio:not(.hidden)) {
   flex-shrink: 0;                       /* 不要被擠扁，放不下就讓外層捲動 */
   padding: 14px 18px 12px;
   border: 0;
-  border-bottom: 3px solid transparent; /* 選取時這條底線變成玫瑰紅 */
+  border-bottom: 3px solid transparent; /* 選取時這條底線變成乾燥玫瑰 */
   background: none;
   font-family: var(--font-display);
   font-weight: 700;
@@ -1414,8 +1440,8 @@ html:has(#panel-portfolio:not(.hidden)) {
 }
 
 .main-tab.is-active {
-  color: var(--rose-deep);
-  border-bottom-color: var(--rose-deep);
+  color: var(--accent-text);
+  border-bottom-color: var(--accent-strong);
 }
 
 /* 分頁前面的小圓圈數字：提示五個分頁是依專案流程排序 */
@@ -1431,7 +1457,7 @@ html:has(#panel-portfolio:not(.hidden)) {
 }
 
 .main-tab.is-active .main-tab__num {
-  background: var(--rose-deep);
+  background: var(--accent-strong);
   color: #fff;
 }
 
@@ -1477,25 +1503,26 @@ html:has(#panel-portfolio:not(.hidden)) {
   height: 30px;
   border-radius: 50%;
   border: 2px solid var(--border);
-  background: #fff;
+  background: var(--card);
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 0.85rem;
 }
 
-/* 目前步驟：玫瑰紅實心圓、文字加粗 */
+/* 目前步驟：乾燥玫瑰實心圓、文字加粗 */
 .stepper__item.is-current {
   color: var(--rose-deep);
   font-weight: 700;
 }
 
 .stepper__item.is-current .stepper__dot {
-  background: var(--rose-deep);
-  border-color: var(--rose-deep);
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
   color: #fff;
+  box-shadow: 0 0 0 4px var(--accent-soft);  /* 外圈淺粉光暈，目前步驟更醒目 */
 }
 
-/* 已完成：青綠色打勾，前面的連接線也變青綠 */
+/* 已完成：奶茶色打勾，前面的連接線也變奶茶色 */
 .stepper__item.is-done {
   color: var(--teal-dark);
 }
@@ -1510,12 +1537,12 @@ html:has(#panel-portfolio:not(.hidden)) {
 .stepper__item.is-done .stepper__dot::after {
   content: "✓";
   position: absolute;
-  color: #fff;
+  color: var(--text);
 }
 
 .stepper__item.is-done + .stepper__item::before,
 .stepper__item.is-current::before {
-  background: var(--teal);
+  background: var(--accent);
 }
 
 @media (max-width: 560px) {
@@ -1630,10 +1657,11 @@ body:has(.page--split:not(.hidden)) .hero__inner {
   line-height: 1.5;
 }
 
-/* 目前所在的步驟（風險評估）：圓圈實心、標題玫瑰紅 */
+/* 目前所在的步驟（風險評估）：圓圈用強調色、標題用強調色的深色版 */
 .flow__item.is-here::before {
-  background: var(--rose-deep);
+  background: var(--accent-strong);
   color: #fff;
+  box-shadow: 0 0 0 4px var(--accent-soft);
 }
 
 .flow__item.is-here strong {

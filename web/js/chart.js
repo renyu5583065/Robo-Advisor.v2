@@ -44,7 +44,7 @@ function showChartFallback(canvas) {
  * 繪製或更新指定的五角/多角雷達圖
  * @param {string} canvasId - HTML 中 <canvas> 標籤的 id（例如："radarCanvas" 或 "radarCanvas2"）
  * @param {Array<Object>} breakdown - 構面分數資料陣列，格式為 [{ dimension: "構面名稱", score: 分數 }, ...]
- * @param {string} colorHex - 主題十六進位色碼（例如："#14b8a6"）
+ * @param {string} colorHex - 主題十六進位色碼（例如："#55654A"）
  * @param {string} label - 資料集的圖例說明標籤
  * @returns {boolean} 繪製成功回傳 true，失敗回傳 false
  */
@@ -107,11 +107,11 @@ RoboAdvisor.renderRadarChart = function (canvasId, breakdown, colorHex, label) {
               stepSize: 1,             // 刻度間隔為 1
               showLabelBackdrop: false // 隱藏刻度數字後方的背景白色方塊，使畫面更清爽
             },
-            grid: { color: "#f6d3da" },        // 蜘蛛網同心圓格線顏色
-            angleLines: { color: "#f6d3da" },  // 從中心向外放射線顏色
+            grid: { color: "#DDD2C3" },        // 蜘蛛網同心圓格線顏色
+            angleLines: { color: "#DDD2C3" },  // 從中心向外放射線顏色
             pointLabels: {
               font: { size: 11 },   // 頂點構面文字大小
-              color: "#7a6b70",     // 頂點構面文字顏色
+              color: "#6B6055",     // 頂點構面文字顏色
             },
           },
         },
