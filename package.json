@@ -2,7 +2,7 @@
   "name": "robo-advisor",
   "version": "1.0.0",
   "private": true,
-  "description": "投資人風險評估：靜態前端 + 記錄問卷結果的 Node 後端（零相依套件）",
+  "description": "Robo-Advisor: KnowToTrade — 從認識投資人，一路做到真的下單（風險問卷、MPT／BL 配置、ML 觀點、回測、Shioaji 下單）",
   "scripts": {
     "start": "node server/server.js"
   },
