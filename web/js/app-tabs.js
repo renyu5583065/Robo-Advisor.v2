@@ -5,7 +5,7 @@
  * 1. 分頁標籤：頁首下方五個分頁（風險評估、建議配置、ML 觀點、回測驗證、實際下單），一次只顯示一個分頁。
  *    - 網址的 #hash 會跟著分頁改變（例如 #ml），重新整理或直接分享網址都會停在同一個分頁。
  *    - 頁首的重點數字與頁面內的 <a href="#..."> 連結，點了也會切到對應分頁。
- *    - 子清單：左側專案流程裡「建議配置」「ML 觀點」底下可收合的標題清單，點了跳到該段落，捲動時亮起目前段落。
+ *    - 子清單：左側專案流程裡「建議配置」「ML 觀點」「回測驗證」底下可收合的標題清單，點了跳到該段落，捲動時亮起目前段落。
  *      要幫其他分頁加子清單，只要在 index.html 照同樣結構加一組 .main-tab-group，並在標題加上 id 與 section-anchor。
  * 2. 步驟條：在「風險評估」分頁裡，標示目前在暱稱、風險問卷、行為問卷、評估結果哪一步。
  *    - 不用改原本的問卷程式：用 MutationObserver 監看四個區塊的 hidden class，哪一個顯示就是目前步驟。
@@ -90,8 +90,10 @@
       pendingSectionId = null;
       lockScrollSpy(900);
       target.scrollIntoView({ behavior: "smooth", block: "start" });
-      // ML 觀點等研究分頁的數字和圖表是 research.js 載入後才填進去，上方內容會長高；還在載入就記住，載完再對齊一次
-      realignSectionId = document.querySelector(`#panel-${nav.tab} #loadStatus`) ? sectionId : null;
+      // 研究分頁（ML 觀點、回測驗證、實際下單）的數字和圖表是 research.js 載入後才填進去，上方內容會長高；
+      // 還在載入（#loadStatus 還在，它放在 ML 觀點分頁裡）就記住，載完再對齊一次
+      const isResearch = document.getElementById(`panel-${nav.tab}`).classList.contains("research-page");
+      realignSectionId = isResearch && document.getElementById("loadStatus") ? sectionId : null;
       return;
     }
 

@@ -33,7 +33,7 @@
 
   <!-- 分頁標籤：五個分頁依專案流程排列，捲動時固定在畫面上方（app-tabs.js 負責切換）。
        每個分頁附一行說明（.main-tab__desc）：試驗版主題在寬螢幕把這排改成左側「專案流程」導覽時才顯示；
-       「建議配置」「ML 觀點」下方附可收合的頁面區塊清單，點選可快速跳到對應標題區塊（app-tabs.js 依 .main-tab-group 自動處理） -->
+       「建議配置」「ML 觀點」「回測驗證」下方附可收合的頁面區塊清單，點選可快速跳到對應標題區塊（app-tabs.js 依 .main-tab-group 自動處理） -->
   <nav class="main-tabs" role="tablist" aria-label="專案內容">
     <button type="button" class="main-tab" role="tab" data-tab="assess" aria-controls="panel-assess"><span class="main-tab__num">1</span><span class="main-tab__text"><span class="main-tab__label">風險評估</span><span class="main-tab__desc">回答問卷，算出你能承受多少投資風險</span></span></button>
     <div class="main-tab-group" data-tab-group="portfolio" role="none">
@@ -74,7 +74,23 @@
         </ul>
       </div>
     </div>
-    <button type="button" class="main-tab" role="tab" data-tab="backtest" aria-controls="panel-backtest"><span class="main-tab__num">4</span><span class="main-tab__text"><span class="main-tab__label">回測驗證</span><span class="main-tab__desc">用過去幾年的資料模擬，檢查這套方法是不是真的有用</span></span></button>
+    <div class="main-tab-group" data-tab-group="backtest" role="none">
+      <div class="main-tab-head" role="none">
+        <button type="button" class="main-tab" role="tab" data-tab="backtest" aria-controls="panel-backtest"><span class="main-tab__num">4</span><span class="main-tab__text"><span class="main-tab__label">回測驗證</span><span class="main-tab__desc">用過去幾年的資料模擬，檢查這套方法是不是真的有用</span></span></button>
+        <button type="button" class="main-tab__toggle" data-toggle-sub="backtestSubnav" aria-expanded="false" aria-controls="backtestSubnav" aria-label="展開或收合回測驗證區塊清單" title="展開／收合區塊清單">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div id="backtestSubnav" class="main-tab-sub is-collapsed">
+        <ul class="main-tab-sub__list" aria-label="回測驗證頁面區塊">
+          <li><a class="main-tab-sub__link" href="#bt-overview" data-section="bt-overview">做法與重點數字</a></li>
+          <li><a class="main-tab-sub__link" href="#bt-nav" data-section="bt-nav">累積報酬走勢</a></li>
+          <li><a class="main-tab-sub__link" href="#bt-perf" data-section="bt-perf">整段與各年度績效</a></li>
+          <li><a class="main-tab-sub__link" href="#bt-robust" data-section="bt-robust">穩健性檢查</a></li>
+          <li><a class="main-tab-sub__link" href="#bt-limits" data-section="bt-limits">限制</a></li>
+        </ul>
+      </div>
+    </div>
     <button type="button" class="main-tab" role="tab" data-tab="shioaji" aria-controls="panel-shioaji"><span class="main-tab__num">5</span><span class="main-tab__text"><span class="main-tab__label">實際下單</span><span class="main-tab__desc">透過券商 API，在模擬帳號裡真的把股票買進來</span></span></button>
   </nav>
 
@@ -612,7 +628,7 @@
   <div id="panel-backtest" class="tab-panel page page--wide research-page hidden" role="tabpanel" aria-label="回測驗證">
     <section id="backtest" class="card research-card">
       <p class="card__stage">B・回測驗證</p>
-      <h2 class="research-title">加上 ML 觀點後，扣掉交易成本仍然勝過不下觀點的 BL 和 MPT</h2>
+      <h2 id="bt-overview" class="research-title section-anchor">加上 ML 觀點後，扣掉交易成本仍然勝過不下觀點的 BL 和 MPT</h2>
       <p class="results__description">Walk-forward：每年底只用當時以前的資料重新估計，隔年照新權重持有、每季再平衡，
         扣除手續費、證交稅與買賣價差（2022-01 ～ 2026-11，風險分數 55）。</p>
 
@@ -622,11 +638,11 @@
         <div class="kpi"><span class="kpi__label">勝過不下觀點的 BL</span><strong class="kpi__value" id="kpiP">—</strong><span class="kpi__sub">bootstrap 單尾 p 值</span></div>
       </div>
 
-      <div class="chart-box"><canvas id="navChart" role="img" aria-label="各策略累積報酬"></canvas></div>
+      <div id="bt-nav" class="chart-box section-anchor"><canvas id="navChart" role="img" aria-label="各策略累積報酬"></canvas></div>
 
       <div class="research-grid">
         <div>
-          <h3>整段績效（扣成本後）</h3>
+          <h3 id="bt-perf" class="section-anchor">整段績效（扣成本後）</h3>
           <div class="table-scroll">
             <table class="compare-table compare-table--metrics research-table">
               <thead>
@@ -653,7 +669,7 @@
         </div>
       </div>
 
-      <h3>是實力還是運氣？穩健性檢查</h3>
+      <h3 id="bt-robust" class="section-anchor">是實力還是運氣？穩健性檢查</h3>
       <div class="research-grid research-grid--3">
         <div>
           <h4>bootstrap 檢定（夏普值差距）</h4>
@@ -687,7 +703,7 @@
         </div>
       </div>
 
-      <div class="limits">
+      <div id="bt-limits" class="limits section-anchor">
         <strong>限制</strong>
         <ul>
           <li>有下觀點的決策只有 3 次（2023、2024、2025 年底），樣本很少。</li>
