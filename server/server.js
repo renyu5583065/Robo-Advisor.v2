@@ -216,6 +216,34 @@ function runPortfolio(score, script = PORTFOLIO_SCRIPT) {
   });
 }
 
+// ---- 結果快取（12/20）：同一個分數的計算結果都一樣，算過就不用再跑 Python ----
+// 1. 預先算好的檔案：portfolio/output/web_cache/<種類>_<分數>.json
+//    （保守／穩健／積極三個代表分數，由 portfolio/precompute_web.py 產生，跟著程式一起部署）
+// 2. 記憶體快取：其他分數第一次跑 Python，之後同一個分數直接回傳；伺服器重啟（Render 休眠）就清空
+// 快取存的是 Promise：同一個分數同時有兩個請求時，只跑一次 Python，兩個請求一起等同一個結果
+const WEB_CACHE_DIR = path.join(ROOT, "portfolio", "output", "web_cache");
+const CACHE_KIND = { [PORTFOLIO_SCRIPT]: "portfolio", [COMPARE_SCRIPT]: "compare", [WALKFORWARD_SCRIPT]: "walkforward" };
+const RESULT_CACHE_MAX = 60;   // 記憶體最多記幾個結果（walk-forward 一個約 250 KB），超過就丟掉最舊的
+const resultCache = new Map(); // "種類_分數" -> Promise<結果>
+
+function readPrecomputed(file) {
+  return fs.promises.readFile(file, "utf8").then(JSON.parse, (e) => {
+    if (e.code === "ENOENT") return null;   // 沒有預先算好的檔案 → 交給 Python 算
+    throw e;
+  });
+}
+
+function getResult(score, script) {
+  const key = `${CACHE_KIND[script]}_${score}`;   // score 已驗證是 0–100 的數字，檔名只會有數字和小數點
+  if (resultCache.has(key)) return resultCache.get(key);
+  const task = readPrecomputed(path.join(WEB_CACHE_DIR, `${key}.json`))
+    .then((precomputed) => precomputed || runPortfolio(score, script));
+  task.catch(() => resultCache.delete(key));       // 失敗的不要記住，下次重算
+  resultCache.set(key, task);
+  if (resultCache.size > RESULT_CACHE_MAX) resultCache.delete(resultCache.keys().next().value);   // Map 依加入順序，第一個最舊
+  return task;
+}
+
 async function handlePortfolio(req, res, script = PORTFOLIO_SCRIPT) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
@@ -236,7 +264,7 @@ async function handlePortfolio(req, res, script = PORTFOLIO_SCRIPT) {
   }
 
   try {
-    return sendJson(res, 200, await runPortfolio(score, script));
+    return sendJson(res, 200, await getResult(score, script));
   } catch (e) {
     console.error("投資組合計算失敗：", e.message);
     return sendJson(res, 502, { error: "投資組合計算失敗" });
