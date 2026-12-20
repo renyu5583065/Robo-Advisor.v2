@@ -85,9 +85,9 @@ sequenceDiagram
     participant P as Python（portfolio/）
     B->>B: 從 localStorage 讀 S_eff（沒做問卷就用三種類型的代表分數）
     B->>N: POST /api/compare {score}
-    N->>N: 驗證 0–100、每 IP 每分鐘 10 次限流
-    N->>P: compare.py --score S --json（逾時 30 秒）
-    P->>P: 讀 clean_prices.csv → estimate_at()：μ、Σ、σ*、Π、ML 觀點 → SLSQP
+    N->>N: 驗證 0–100、每 IP 每分鐘 60 次限流
+    N->>P: compare.py --score S --json（逾時 90 秒）
+    P->>P: 讀 clean_prices.csv → estimate_at()：μ、Σ、σ*、Π、ML 觀點（讀快取）→ SLSQP
     P-->>N: JSON（MPT、BL（ML 觀點）、BL（只用均衡）的權重與預期報酬）
     N-->>B: 200 JSON
     B->>B: 畫圓環圖與持股清單
@@ -460,7 +460,7 @@ npm start
 
 前端與後端都放在 Render，用 `Dockerfile` 建成同一個 Node + Python 容器（`node:22-slim` ＋ python3 venv ＋ `libgomp1`，後者是 LightGBM 需要的 OpenMP 函式庫）。Node 伺服器同時提供 `web/` 靜態檔與 `/api/*`，前端不需另設 API 網址。`LLM_API_KEY` 只設在 Render 的環境變數；Shioaji 金鑰不放上雲端。
 
-**伺服器的安全設定**（`server/server.js`）：只公開白名單路徑（`PUBLIC_PATHS`），`server/`、`data/`、`.git` 讀不到；請求本文上限 100 KB；`/api/analyze`、`/api/compare` 等每 IP 每分鐘最多 10 次；`GET /api/submissions` 只允許本機直接連線；呼叫 Python 用 `execFile`（不經 shell），分數已驗證為 0–100 的數字；靜態檔回 `Cache-Control: no-cache`，改了 CSS／JS 重新整理就看得到。
+**伺服器的安全設定**（`server/server.js`）：只公開白名單路徑（`PUBLIC_PATHS`），`server/`、`data/`、`.git` 讀不到；請求本文上限 100 KB；每 IP 每分鐘限流（LLM 分析 10 次、配置與回測 60 次，分開計數）；`GET /api/submissions` 只允許本機直接連線；呼叫 Python 用 `execFile`（不經 shell），分數已驗證為 0–100 的數字；靜態檔回 `Cache-Control: no-cache`，改了 CSS／JS 重新整理就看得到。
 
 ---
 
@@ -523,7 +523,11 @@ python portfolio/export_web_data.py                 # → web/data/research.json
 | `/api/submissions` | GET | — | 所有紀錄；只允許本機直接連線，其餘 403 |
 | `/api/portfolio` | POST | `{"score": 0–100}` | 只有 MPT 的配置（`Risk_Based_Allocation.py`）；網頁已改用 `/api/compare`，保留給測試與舊版相容 |
 
-共同錯誤：400 格式錯誤、405 方法不支援、413 內容過大、429 請求太頻繁、502 Python 或 LLM 失敗。Python 計算逾時 30 秒。
+共同錯誤：400 格式錯誤、405 方法不支援、413 內容過大、429 請求太頻繁、502 Python 或 LLM 失敗。Python 計算逾時 90 秒。
+
+**限流**：每個 IP 每分鐘，`/api/analyze` 最多 10 次（保護 LLM 額度）；`/api/compare`、`/api/walkforward`、`/api/portfolio` 另外計數，最多 60 次（每切換一次風險類型會呼叫兩支）。前端遇到 429 會顯示「操作太頻繁，請稍等約一分鐘再試」。
+
+**ML 觀點快取**（`portfolio/output/ml_views_cache.json`）：ML 觀點只和決策日以前的價格與 `ml_views.CONFIG` 有關、和風險分數無關，所以算過一次就存起來；key 是「決策日｜價格指紋｜設定指紋」，資料或參數一變就自動重算。`tuning.py`、`robustness.py` 換設定跑實驗時不讀也不寫快取。有快取後 walk-forward 本機由 4.7 秒降到 2.2 秒（Render 免費方案約由 30 秒降到 15 秒）；模型套件（scikit-learn、LightGBM）也改成要訓練時才載入。
 
 ---
 
@@ -581,8 +585,8 @@ app/
 │  │  └─ sj_shadow_plan / order / refill / status / report.py   影子交易全流程
 │  ├─ data/raw/                     TEJ 原始價格（8 個 CSV）
 │  ├─ data/processed/               清理後資料（clean_prices、clean_open、features_panel 等）
-│  └─ output/                       analysis/、mpt/、bl/、walkforward/、shadow_*.csv、trials.csv
-├─ tests/                       pytest（43 項）
+│  └─ output/                       analysis/、mpt/、bl/、walkforward/、shadow_*.csv、trials.csv、ml_views_cache.json
+├─ tests/                       pytest（46 項）
 ├─ docs/
 │  ├─ data_flow.png             資料流程圖
 │  ├─ make_data_flow.py         產生資料流程圖
@@ -635,7 +639,7 @@ app/
 ..\.venv\Scripts\python.exe -m pytest -v
 ```
 
-目前 **43 項全部通過**。
+目前 **46 項全部通過**。
 
 | 測試檔 | 檢查內容 |
 | --- | --- |
@@ -647,6 +651,7 @@ app/
 | `test_rebalance_rules.py` | 日曆式、門檻式（絕對／相對）、混合式的觸發條件；不交易區間的好處手算；小偏離不觸發門檻、不交易區間擋下小額再平衡；每天都記錄偏離 |
 | `test_features.py` | 防偷看：截斷未來資料後當天特徵不變；標籤一定要用到未來；訓練樣本的標籤期在決策日以前結束 |
 | `test_ml_cv.py` | 每一折的訓練期與驗證期沒有重疊（purge＋embargo）、IC 與命中率算法 |
+| `test_ml_views_cache.py` | ML 觀點快取：讀快取和重算結果相同；實驗設定不寫快取；價格或參數一變 key 就不同 |
 
 `pytest.ini` 的 `pythonpath = portfolio` 讓測試可直接 `import costs`；`pyrefly.toml` 是編輯器（Pyrefly）的對應設定。
 

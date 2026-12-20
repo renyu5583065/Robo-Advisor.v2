@@ -11,16 +11,18 @@ ml_views.py
   4. recent_exam   ：站在決策日重做一次「今年的考試」（purge + embargo），IC ≤ 0 → 不下觀點
   5. ml_views      ：Ω = 2 × 樣本外 MSE × 年化倍數 × omega_scale，換成 Idzorek 等效信心並夾在 0～max_confidence
 """
+import copy                                          # 深複製：記住定案的 CONFIG，之後比對有沒有被換掉
+import hashlib                                       # 雜湊：價格資料的指紋（資料變了快取就失效）
+import json                                          # 快取檔用 JSON 存
+import os                                            # os.replace：先寫暫存檔再換名，避免寫到一半被讀到
 import numpy as np                                   # 數值運算：np.zeros 建向量、np.clip 夾在上下限之間
 import pandas as pd                                  # 表格處理
-from lightgbm import LGBMRegressor                   # LightGBM 迴歸（微調時比較用）
-from sklearn.linear_model import Ridge               # 嶺迴歸
-from sklearn.pipeline import make_pipeline           # 標準化 → 模型 串成一個物件
-from sklearn.preprocessing import StandardScaler     # 標準化：平均 0、標準差 1
 
 import BL_Model as blm                               # BL 模型：estimate_inputs（共變異數）、TAU
 import features as ft                                # 特徵 panel、training_rows
 import ml_cv                                         # 切折 yearly_folds、打分數 oos_metrics
+
+import paths                                         # output/ 資料夾位置
 
 TRADING_DAYS = 252                                   # 一年約 252 個交易日：label_days 天的預測 × (252 ÷ label_days) = 年化
 
@@ -36,6 +38,13 @@ CONFIG = {
     "omega_scale": 1.0,         # Ω 再乘這個倍數（> 1 = 更不相信觀點）；12/14 敏感度分析用
     "max_confidence": 0.8,      # 信心上限（和 momentum 的 MAX_CONFIDENCE 一樣）
 }
+FINAL_CONFIG = copy.deepcopy(CONFIG)                 # 定案設定的備份：只有用這組設定時才讀寫快取
+
+# 12/20 觀點快取：ML 觀點只和「決策日以前的價格」與 CONFIG 有關，和風險分數無關，
+# 但網頁每次 /api/walkforward 都要重訓 5 個決策日（本機約 4 秒，Render 免費方案約 25 秒，會超過逾時）。
+# 算過一次就存進這個檔，key = 決策日＋價格指紋＋CONFIG 指紋；資料或參數一變，key 就不同、會重算。
+# tuning.py、robustness.py 暫時換掉 CONFIG 跑實驗時不讀也不寫快取。
+CACHE_FILE = paths.HERE / "output" / "ml_views_cache.json"
 
 
 def periods_per_year(cfg=None):
@@ -47,10 +56,16 @@ def periods_per_year(cfg=None):
 def make_model(cfg=None):
     """依設定建立一個還沒訓練的模型"""
     cfg = cfg or CONFIG
+    # 模型套件在這裡才載入（12/20）：光 import lightgbm 就要 1.3 秒，觀點有快取時根本用不到模型，
+    # 放在檔案開頭會讓網頁每次請求都白等
     if cfg["model"] == "ridge":
+        from sklearn.linear_model import Ridge               # 嶺迴歸
+        from sklearn.pipeline import make_pipeline           # 標準化 → 模型 串成一個物件
+        from sklearn.preprocessing import StandardScaler     # 標準化：平均 0、標準差 1
         # 標準化放在 pipeline 裡：fit 時只用訓練資料的平均/標準差，預測時套用同一組
         return make_pipeline(StandardScaler(), Ridge(alpha=cfg["alpha"]))
     if cfg["model"] == "lgbm":
+        from lightgbm import LGBMRegressor                   # LightGBM 迴歸（微調時比較用）
         # 樹模型只比大小，不需要標準化；random_state 固定才能重現
         return LGBMRegressor(**cfg["lgbm"], random_state=0, verbose=-1)
     raise ValueError(f"未知的模型：{cfg['model']}")
@@ -114,8 +129,49 @@ def recent_exam(panel, as_of, cfg=None):
     return ml_cv.oos_metrics(val["label"], pred)
 
 
+def cache_key(as_of, prices, cfg):
+    """快取的 key：決策日 | 決策日以前價格的指紋 | 設定的指紋"""
+    data = pd.util.hash_pandas_object(prices.loc[:as_of], index=True).values   # 每一列一個雜湊值（含日期）
+    data_fp = hashlib.sha1(data.tobytes()).hexdigest()[:16]                   # 整份價格 → 一個短指紋
+    cfg_fp = hashlib.sha1(json.dumps(cfg, sort_keys=True).encode()).hexdigest()[:8]
+    return f"{as_of.date()}|{data_fp}|{cfg_fp}"
+
+
+def read_cache():
+    try:
+        return json.loads(CACHE_FILE.read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):          # 沒有檔案或檔案壞掉 → 當成空的
+        return {}
+
+
+def write_cache(key, views):
+    cache = read_cache()
+    cache[key] = views
+    tmp = CACHE_FILE.with_suffix(".tmp")
+    try:
+        tmp.write_text(json.dumps(cache, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
+        os.replace(tmp, CACHE_FILE)                  # 換名是一次完成的，不會讀到寫一半的檔
+    except OSError:                                  # 唯讀環境寫不進去也沒關係，只是下次再算一次
+        pass
+
+
 def ml_views(as_of, prices, cfg=None):
-    """觀點產生器（views.py 用同一個介面）：今年考試 IC ≤ 0 → 不下觀點；否則 pairs 組相對觀點，信心由樣本外 MSE 換算"""
+    """觀點產生器（views.py 用同一個介面）；定案設定先查快取，沒有才算（compute_views）"""
+    cfg = cfg or CONFIG
+    as_of = pd.Timestamp(as_of)
+    if cfg != FINAL_CONFIG:                          # 實驗中的設定：每次都重算，不碰快取
+        return compute_views(as_of, prices, cfg)
+    key = cache_key(as_of, prices, cfg)
+    cached = read_cache().get(key)
+    if cached is not None:
+        return cached
+    views = compute_views(as_of, prices, cfg)
+    write_cache(key, views)
+    return views
+
+
+def compute_views(as_of, prices, cfg=None):
+    """真正訓練模型產生觀點：今年考試 IC ≤ 0 → 不下觀點；否則 pairs 組相對觀點，信心由樣本外 MSE 換算"""
     cfg = cfg or CONFIG
     as_of = pd.Timestamp(as_of)
     panel = panel_at(prices, as_of, cfg)
