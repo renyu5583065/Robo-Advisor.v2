@@ -947,7 +947,63 @@ button {
 }
 
 /* ---------- 建議投資組合 ---------- */
-/* 依風險類型建議的資產配置：三格統計數字 → 圓餅圖 → 持股清單（名稱、類別、權重、比例條） */
+/* 依風險類型建議的資產配置：結論與條件規格列 → 兩模型圓環圖 → 持股清單 */
+
+.portfolio-lead {
+  margin-bottom: 10px;
+}
+
+.portfolio-specs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin: 0 0 18px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.portfolio-specs__item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+}
+
+.portfolio-specs__item + .portfolio-specs__item {
+  padding-left: 16px;
+  border-left: 1px solid var(--border);
+}
+
+.portfolio-specs__item dt {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  margin: 0;
+}
+
+.portfolio-specs__item dd {
+  color: var(--text);
+  margin: 0;
+}
+
+@media (max-width: 720px) {
+  .portfolio-specs {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .portfolio-specs__item + .portfolio-specs__item {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
 
 /* 統計數字：三欄並排（手機版改單欄，見下方媒體查詢） */
 .portfolio-stats {

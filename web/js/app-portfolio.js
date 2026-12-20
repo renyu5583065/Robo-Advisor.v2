@@ -704,16 +704,43 @@ RoboAdvisor.portfolioView = (function () {
     }
   }
 
-  /** 建議配置頁的「過去表現」摘要：一句話講建議配置（BL＋ML 觀點）回測的年化報酬、最差跌幅，和 MPT、策略基準對照 */
+  /**
+   * 建議配置頁的「過去表現」：
+   *   1. 三張數字卡：建議配置（BL＋ML 觀點）的回測年化報酬、夏普值、最大跌幅，每張下面附 MPT 的數字對照
+   *   2. 橫條：同期四組策略的年化報酬，長度依報酬大小，建議的那一列加粗
+   * 只有文字時容易被略過，改成數字卡＋橫條，一眼看出建議配置排在哪裡。
+   */
   function renderWfSummary(wf) {
     const m = (key) => wf.strategies[key].metrics;
     const [start, end] = wf.backtestPeriod;
-    el("wfSummary").innerHTML =
-      `用同一套方法回到 ${start.slice(0, 7)} ～ ${end.slice(0, 7)}（每年重新估計、扣交易成本），
-      建議的 <strong>BL（ML 觀點）年化報酬 ${pct(m("blViews").annualizedReturn)}</strong>、夏普值 ${ratio(m("blViews").sharpe)}，
-      期間最多曾從高點下跌 ${pct(-m("blViews").maxDrawdown)}；
-      同期 MPT 年化 ${pct(m("mpt").annualizedReturn)}、BL（只用均衡）年化 ${pct(m("blPrior").annualizedReturn)}、
-      策略基準年化 ${pct(m("benchmark").annualizedReturn)}。過去表現不代表未來。`;
+    el("wfSummary").textContent =
+      `用同一套方法回到 ${start.slice(0, 7)} ～ ${end.slice(0, 7)}（每年重新估計、扣交易成本），建議配置 BL（ML 觀點）的表現：`;
+
+    const ml = m("blViews"), mpt = m("mpt");
+    const tiles = [
+      ["回測年化報酬", pct(ml.annualizedReturn), `MPT ${pct(mpt.annualizedReturn)}`],
+      ["回測夏普值", ratio(ml.sharpe), `MPT ${ratio(mpt.sharpe)}`],
+      ["最大跌幅（從高點）", pct(ml.maxDrawdown), `MPT ${pct(mpt.maxDrawdown)}`],
+    ];
+    el("historyStats").innerHTML = tiles.map(([label, value, sub]) =>
+      `<div class="kpi"><span class="kpi__label">${label}</span><strong class="kpi__value">${value}</strong><span class="kpi__sub">${sub}</span></div>`).join("");
+
+    // 橫條：依年化報酬由高到低；長度以最高的那組為滿格（報酬都是正的；萬一有負值就畫 0 長度）
+    const rows = [
+      { key: "blViews", label: "BL（ML 觀點）", dot: "ml", hero: true },
+      { key: "blPrior", label: "BL（只用均衡）", dot: "blp" },
+      { key: "mpt", label: "MPT", dot: "mpt" },
+      { key: "benchmark", label: "策略基準", dot: "bench" },
+    ].map((r) => ({ ...r, value: m(r.key).annualizedReturn })).sort((a, b) => b.value - a.value);
+    const top = Math.max(...rows.map((r) => r.value), 1e-9);
+    el("historyBars").innerHTML = `<p class="history-bars__title">同期年化報酬</p>` + rows.map((r) => `
+      <div class="history-bar${r.hero ? " history-bar--hero" : ""}">
+        <span class="history-bar__name"><span class="sdot sdot--${r.dot}"></span>${r.label}${r.hero ? "<small>（建議）</small>" : ""}</span>
+        <span class="history-bar__track"><span class="history-bar__fill sdot--${r.dot}" style="width:${Math.max(0, r.value / top) * 100}%"></span></span>
+        <span class="history-bar__value">${pct(r.value)}</span>
+      </div>`).join("");
+    el("historyStats").classList.remove("hidden");
+    el("historyBars").classList.remove("hidden");
   }
 
   async function loadWalkForward(score, result, token, isMine) {
@@ -721,6 +748,8 @@ RoboAdvisor.portfolioView = (function () {
     const content = el("wfContent");
     if (!status || !content) return;
     el("wfSummary").textContent = "正在用同一套方法回測過去幾年的表現…";
+    el("historyStats").classList.add("hidden");
+    el("historyBars").classList.add("hidden");
     status.textContent = "正在計算 walk-forward 回測（每年重新估計，約需數秒）…";
     status.classList.remove("hidden", "portfolio-status--error");
     content.classList.add("hidden");
@@ -818,8 +847,10 @@ RoboAdvisor.portfolioView = (function () {
     const note = el("riskSwitchNote");
     let text = "";
     if (!choice.isMine) {
-      text = `目前看的是${TYPE_NAMES[selected]}的代表分數（取該類型分數區間的中點），` +
-        (hasMine ? "不是你的問卷結果，也不會存進你的評估報告。" : "你還沒做問卷，先看示範。");
+      const scoreText = Number.isInteger(choice.score) ? choice.score : choice.score.toFixed(1);
+      text = hasMine
+        ? `目前為${TYPE_NAMES[selected]}試算（採區間中點 ${scoreText} 分），僅供參考，不會影響你的評估報告。`
+        : `目前為${TYPE_NAMES[selected]}示範（採區間中點 ${scoreText} 分），完成問卷後會改依你的個人分數試算。`;
     }
     note.textContent = text;
     note.classList.toggle("hidden", !text);
@@ -868,15 +899,15 @@ RoboAdvisor.portfolioView = (function () {
     el("portfolioScoreLabel").textContent = choice.label;
     el("portfolioScore").textContent = Number.isInteger(score) ? score : score.toFixed(1);
     // 保守型（分數 < 33.5）後端另外限制股票類合計 ≤ 50%（Risk_Based_Allocation.py 的 CONSERVATIVE_STOCK_CAP）
-    el("portfolioClassCap").textContent = score < 33.5 ? "；保守型另限股票類合計不超過 50%" : "";
+    el("portfolioClassCap").textContent = score < 33.5 ? "、保守型股票類合計 ≤ 50%" : "";
     el("portfolioTarget").textContent = pct(result.targetVolatility);
     for (const key of ["mpt", "bl"]) {
       drawDoughnut(`${key}Canvas`, result[key].holdings, colorOf);
     }
     setCardStats(null);   // 卡片數字等 walk-forward 回測算完再填（loadWalkForward）
 
-    el("asOf").textContent = result.asOf;
-    el("estPeriod").textContent = `${result.estimationPeriod[0]} ~ ${result.estimationPeriod[1]}`;
+    if (el("asOf")) el("asOf").textContent = result.asOf;
+    el("estPeriod").textContent = `${result.estimationPeriod[0]} ～ ${result.estimationPeriod[1]}`;
     el("blSub").textContent = result.viewsApplied ? "預期報酬＝市場均衡＋ML 觀點" : "預期報酬＝市場均衡（目前不採用觀點）";
 
     renderMlViews(result);

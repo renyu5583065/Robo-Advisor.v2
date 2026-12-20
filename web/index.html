@@ -431,12 +431,22 @@
 
           <div id="portfolioContent">
 
-            <p class="results__description">用 <strong id="estPeriod"></strong> 的全部資料（資料截至 <span id="asOf"></span>）建模。
-              依<span id="portfolioScoreLabel">你的風險分數</span> <strong id="portfolioScore"></strong>，
-              兩種模型都把年化波動控制在 <strong id="portfolioTarget"></strong> 以內（個股不超過 10%、ETF 不超過 40%、不放空<span
-                id="portfolioClassCap"></span>），
-              只差在<strong>怎麼估計未來報酬</strong>：MPT 直接用過去的平均報酬；Black–Litterman 從市場均衡出發，再加入 ML 模型預測的觀點。
-              「方法驗證」中 BL（ML 觀點）的夏普值最高，所以<strong>建議採用右邊的 BL 配置</strong>，MPT 留作比較。</p>
+            <p class="results__description portfolio-lead">建議優先採用右側 <strong>Black–Litterman（市場均衡＋ML 觀點）</strong>，其在「方法驗證」中夏普值最高；左側 <strong>MPT（歷史平均報酬）</strong> 留作基準對照。</p>
+
+            <dl class="portfolio-specs">
+              <div class="portfolio-specs__item">
+                <dt>風險預算：</dt>
+                <dd>依<span id="portfolioScoreLabel">你的風險分數</span> <strong id="portfolioScore"></strong>，年化波動上限 <strong id="portfolioTarget"></strong></dd>
+              </div>
+              <div class="portfolio-specs__item">
+                <dt>配置限制：</dt>
+                <dd>單一個股 ≤ 10%、單一 ETF ≤ 40%、不放空<span id="portfolioClassCap"></span></dd>
+              </div>
+              <div class="portfolio-specs__item">
+                <dt>建模資料：</dt>
+                <dd><strong id="estPeriod"></strong></dd>
+              </div>
+            </dl>
 
             <!-- 兩欄並排：MPT / BL 各自的圓環圖與三項指標 -->
             <div class="compare-grid">
@@ -525,7 +535,14 @@
             <div class="results__breakdown">
               <h3 id="portfolio-history" class="section-anchor">過去表現</h3>
               <p id="wfSummary" class="results__description">正在用同一套方法回測過去幾年的表現…</p>
-              <button id="toBacktestBtn" type="button" class="btn btn--secondary">看完整回測 →</button>
+              <!-- 建議配置（BL＋ML 觀點）的三個重點數字，下面附 MPT 對照（app-portfolio.js 填入） -->
+              <div id="historyStats" class="kpi-row history-stats hidden"></div>
+              <!-- 同期年化報酬：四組策略的橫條比較 -->
+              <div id="historyBars" class="history-bars hidden" aria-label="同期年化報酬比較"></div>
+              <div class="history-actions">
+                <button id="toBacktestBtn" type="button" class="btn btn--primary">看完整回測 →</button>
+                <span class="history-actions__note">過去表現不代表未來。</span>
+              </div>
             </div>
 
             <p class="results__description">此為教學用模型結果，不代表未來表現，也不是個人化投資建議。</p>

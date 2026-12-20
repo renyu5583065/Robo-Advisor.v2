@@ -1108,6 +1108,57 @@ main {
   margin-top: 0;
 }
 
+/* 建議配置條件規格列：精簡單行資訊條，寬度依內容自適應 */
+/* 建議配置的前提（風險預算／配置限制／建模資料）：橫向三等分，每格上面是標籤、下面是內容，格與格之間一條直線；
+   字級只比內文（15.5px）小一級；窄螢幕（< 900px）改成一列一項 */
+.portfolio-specs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));   /* 三格平均分配整列寬度 */
+  align-items: start;                                 /* 三格都從上緣對齊（內容行數不同也不會上下錯開） */
+  gap: 0;
+  padding: 10px 0;
+  background: var(--surface-2);
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-control);
+  margin: 0 0 16px;
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+.portfolio-specs__item {
+  display: block;
+  padding: 0 16px;
+}
+
+.portfolio-specs__item + .portfolio-specs__item {
+  padding-left: 16px;
+  border-left: 1px solid var(--border-1);
+}
+
+.portfolio-specs__item dt {
+  display: block;                  /* 標籤自己一行，內容在下面；欄寬窄時也不會被內容擠成參差的換行 */
+  margin-bottom: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.portfolio-specs__item dd {
+  font-size: 14.5px;
+  color: var(--text-1);
+}
+
+@media (max-width: 900px) {
+  .portfolio-specs {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .portfolio-specs__item + .portfolio-specs__item {
+    border-left: 0;
+  }
+}
+
 /* 研究分頁的時間軸、管線：等寬日期 */
 .timeline__date {
   font-family: var(--font-mono);
@@ -1232,3 +1283,82 @@ main {
 .trade-tab.is-active[data-model="mpt"] { background: var(--model-mpt); color: #fff; }
 .trade-tab.is-active[data-model="blPrior"] { background: var(--model-blp); color: #2B1E08; }
 .trade-tab.is-active[data-model="blViews"] { background: var(--model-ml); color: #fff; }
+
+/* ---------- 建議配置：過去表現（數字卡＋同期年化報酬橫條） ---------- */
+.history-stats {
+  margin: 8px 0 14px;
+}
+
+.history-bars {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 16px;
+}
+
+.history-bars__title {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* 一列：名稱（固定寬）｜橫條（吃剩下的寬度）｜數字（右對齊） */
+.history-bar {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr) 64px;
+  align-items: center;
+  gap: 10px;
+  font-size: 14.5px;
+  color: var(--text-1);
+}
+
+.history-bar small {
+  color: var(--text-muted);
+}
+
+.history-bar__track {
+  height: 10px;
+  border-radius: 9999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.history-bar__fill {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--dot);          /* 顏色來自 .sdot--* 設定的 --dot，和全站策略色一致 */
+}
+
+.history-bar__value {
+  text-align: right;
+  font-family: var(--font-mono);
+}
+
+.history-bar--hero {
+  font-weight: 700;
+}
+
+.history-bar--hero .history-bar__track {
+  height: 14px;
+}
+
+/* 按鈕列：按鈕和一句提醒並排、垂直置中，和下方的免責聲明之間留距離 */
+.history-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 4px 0 20px;
+}
+
+.history-actions__note {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 560px) {
+  .history-bar {
+    grid-template-columns: 120px minmax(0, 1fr) 56px;
+  }
+}
