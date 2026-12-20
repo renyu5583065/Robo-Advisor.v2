@@ -674,17 +674,8 @@ RoboAdvisor.portfolioView = (function () {
   // 每個分數算過一次就記住，切換風險類型再切回來時不用重算
   const wfCache = new Map();
 
-  async function fetchWalkForward(score) {
-    if (wfCache.has(score)) return wfCache.get(score);
-    const res = await fetch("/api/walkforward", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ score }),
-    });
-    if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });   // 留下狀態碼，429 要顯示不同訊息
-    const result = await res.json();
-    wfCache.set(score, result);
-    return result;
+  function fetchWalkForward(score) {
+    return cachedPost(wfCache, "/api/walkforward", score);
   }
 
   /** 比較頁畫完後再載入 walk-forward（約需數秒），失敗時只影響這一區塊 */
@@ -697,7 +688,7 @@ RoboAdvisor.portfolioView = (function () {
     const cards = { mpt: "mpt", bl: "blViews" };   // 卡片 → 回測策略（BL 卡片＝建議採用的 BL＋ML 觀點）
     for (const [card, key] of Object.entries(cards)) {
       const m = wf && wf !== "error" ? wf.strategies[key].metrics : null;
-      const blank = wf === "error" ? "—" : "…";
+      const blank = wf === "error" ? "無法取得" : "計算中…";   // 回測還沒算完時明確寫「計算中」，不要看起來像空白
       el(`${card}Return`).textContent = m ? pct(m.annualizedReturn) : blank;
       el(`${card}Risk`).textContent = m ? pct(m.annualizedVolatility) : blank;
       el(`${card}Sharpe`).textContent = m ? ratio(m.sharpe) : blank;
@@ -801,17 +792,38 @@ RoboAdvisor.portfolioView = (function () {
   // 5. 向後端取得比較結果（同一分數只算一次）
   const cache = new Map();
 
-  async function fetchCompare(score) {
-    if (cache.has(score)) return cache.get(score);
-    const res = await fetch("/api/compare", {
+  function fetchCompare(score) {
+    return cachedPost(cache, "/api/compare", score);
+  }
+
+  /**
+   * 送出 POST 並把「還在算的請求」（Promise）存進快取：
+   * 同一個分數還沒算完時又要一次（例如預先計算還在跑、使用者就點進建議配置），會等同一個請求，不會重送。
+   * 失敗的請求從快取移除，下次重試。
+   */
+  function cachedPost(store, url, score) {
+    if (store.has(score)) return store.get(score);
+    const task = fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ score }),
+    }).then((res) => {
+      if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });   // 留下狀態碼，429 要顯示不同訊息
+      return res.json();
     });
-    if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });   // 留下狀態碼，429 要顯示不同訊息
-    const result = await res.json();
-    cache.set(score, result);
-    return result;
+    task.catch(() => store.delete(score));
+    store.set(score, task);
+    return task;
+  }
+
+  /**
+   * 預先計算（12/20）：第一階段問卷一做完就在背景開始算這個分數的建議配置和歷史回測，
+   * 使用者回答第二階段的幾分鐘裡就算好了，點進「建議配置」不用再等。失敗不顯示，之後正式顯示時會重試。
+   */
+  function prefetch(score) {
+    if (score === null || score === undefined || Number.isNaN(score)) return;
+    fetchCompare(score).catch(() => {});
+    fetchWalkForward(score).catch(() => {});
   }
 
   /** 顯示「計算中」或錯誤訊息；message 為空字串時隱藏狀態列，顯示結果內容 */
@@ -960,5 +972,5 @@ RoboAdvisor.portfolioView = (function () {
   el("backToResultsBtn").addEventListener("click", () => RoboAdvisor.tabs.select("assess"));
   el("toBacktestBtn").addEventListener("click", () => RoboAdvisor.tabs.select("backtest"));
 
-  return { render, renderIfChanged, showWalkForward };
+  return { render, renderIfChanged, showWalkForward, prefetch };
 })();

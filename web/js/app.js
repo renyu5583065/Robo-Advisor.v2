@@ -146,6 +146,8 @@
   function finishPhase1() {
     latestResults = RoboAdvisor.scoring.computeResults(questions, answers);
     saveResults(latestResults);
+    // 背景先算這個分數的建議配置與歷史回測，回答第二階段時就會算好（app-portfolio.js 的 prefetch）
+    if (RoboAdvisor.portfolioView) RoboAdvisor.portfolioView.prefetch(latestResults.effectiveScore);
 
     wizardEl.classList.add("hidden");
     RoboAdvisor.phase2.start();

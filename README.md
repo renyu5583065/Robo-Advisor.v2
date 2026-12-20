@@ -74,6 +74,7 @@
 **兩種資料路徑**
 
 - **即時計算**（泳道 ②）：每個使用者的風險分數不同，所以「建議配置」和「歷史回測」不是事先算好的。瀏覽器送出分數 → `server.js` 用 `execFile`（不經 shell，分數已驗證是 0–100 的數字）執行 `python portfolio/compare.py --score <分數> --json` → Python 在 1～3 秒內完成最佳化並印出 JSON → 回到瀏覽器畫圖。
+- **結果快取**（12/20）：同一個分數的結果永遠一樣，所以「保守 17／穩健 50／積極 84」三個代表分數由 `portfolio/precompute_web.py` 先算好（`portfolio/output/web_cache/`），伺服器直接讀檔回傳，切換風險類型不必跑 Python；其他分數第一次跑 Python 後記在伺服器記憶體裡。另外第一階段問卷一做完，網頁就在背景先算使用者自己的分數，回答第二階段的幾分鐘內就會算好。
 - **事先算好的靜態檔**（泳道 ④）：ML 交叉驗證、17 組微調、bootstrap 5,000 次重抽樣、Shioaji 下單結果都很花時間或只能在本機跑，因此離線算好後由 `export_web_data.py` 寫成 `web/data/research.json`，網站只讀這個檔。**網站本身完全不會登入 Shioaji，訪客無法觸發下單。**
 
 **一次「看建議配置」請求的順序**
@@ -504,11 +505,12 @@ python portfolio/broker/sj_shadow_refill.py         # 補單（需輸入 YES）
 python portfolio/broker/sj_shadow_status.py         # 查成交
 python portfolio/broker/sj_shadow_report.py         # 執行分析（不登入）
 
-# ── E. 更新網站的研究資料 ──────────────────────────────────
+# ── E. 更新網站用的資料 ────────────────────────────────────
 python portfolio/export_web_data.py                 # → web/data/research.json
+python portfolio/precompute_web.py                  # 三個代表分數的建議配置與回測 → output/web_cache/（約 10 秒）
 ```
 
-只有要移動 BL 作業分析的建模時間點時才改 `BL_Model.py` 的 `ESTIMATION_END`；其他腳本的期間都由資料自動決定。
+**價格資料、ML 參數、權重上限、成本或回測規則改過之後，一定要重跑 `precompute_web.py`**，否則網站的三個代表分數會顯示舊結果（`tests/test_web_cache.py` 會抓到）。只有要移動 BL 作業分析的建模時間點時才改 `BL_Model.py` 的 `ESTIMATION_END`；其他腳本的期間都由資料自動決定。
 
 ---
 
@@ -526,6 +528,8 @@ python portfolio/export_web_data.py                 # → web/data/research.json
 共同錯誤：400 格式錯誤、405 方法不支援、413 內容過大、429 請求太頻繁、502 Python 或 LLM 失敗。Python 計算逾時 90 秒。
 
 **限流**：每個 IP 每分鐘，`/api/analyze` 最多 10 次（保護 LLM 額度）；`/api/compare`、`/api/walkforward`、`/api/portfolio` 另外計數，最多 60 次（每切換一次風險類型會呼叫兩支）。前端遇到 429 會顯示「操作太頻繁，請稍等約一分鐘再試」。
+
+**結果快取**（`server.js` 的 `getResult()`）：`/api/compare`、`/api/walkforward`、`/api/portfolio` 先找 `portfolio/output/web_cache/<種類>_<分數>.json`（三個代表分數，`precompute_web.py` 產生），再找記憶體快取（最多 60 筆，伺服器重啟清空），都沒有才跑 Python。快取存的是還在算的 Promise，同一個分數同時有兩個請求只會跑一次 Python。前端（`app-portfolio.js` 的 `cachedPost()`）也用同樣的方式避免重送，並提供 `prefetch(score)` 讓第一階段一結束就在背景計算。本機實測：三個代表分數切換約 0.4 秒顯示完成（原本每次 2～4 秒，Render 上十幾秒）。
 
 **ML 觀點快取**（`portfolio/output/ml_views_cache.json`）：ML 觀點只和決策日以前的價格與 `ml_views.CONFIG` 有關、和風險分數無關，所以算過一次就存起來；key 是「決策日｜價格指紋｜設定指紋」，資料或參數一變就自動重算。`tuning.py`、`robustness.py` 換設定跑實驗時不讀也不寫快取。有快取後 walk-forward 本機由 4.7 秒降到 2.2 秒（Render 免費方案約由 30 秒降到 15 秒）；模型套件（scikit-learn、LightGBM）也改成要訓練時才載入。
 
@@ -577,6 +581,7 @@ app/
 │  ├─ views_compare.py / rebalance_compare.py / baseline_snapshot.py   回測比較
 │  ├─ robustness.py / bootstrap_hist.py               穩健性檢查
 │  ├─ export_web_data.py            研究 CSV → web/data/research.json
+│  ├─ precompute_web.py             三個代表分數的建議配置與回測先算好 → output/web_cache/
 │  ├─ broker/                       永豐 Shioaji（只在本機執行）
 │  │  ├─ sj_login.py / sj_api_test.py / sj_snapshot.py    登入、測試單、合約與快照
 │  │  ├─ sj_fetch.py / sj_compare_tej.py                  歷史 K 棒、與 TEJ 還原價比對
@@ -585,8 +590,8 @@ app/
 │  │  └─ sj_shadow_plan / order / refill / status / report.py   影子交易全流程
 │  ├─ data/raw/                     TEJ 原始價格（8 個 CSV）
 │  ├─ data/processed/               清理後資料（clean_prices、clean_open、features_panel 等）
-│  └─ output/                       analysis/、mpt/、bl/、walkforward/、shadow_*.csv、trials.csv、ml_views_cache.json
-├─ tests/                       pytest（46 項）
+│  └─ output/                       analysis/、mpt/、bl/、walkforward/、web_cache/、shadow_*.csv、trials.csv、ml_views_cache.json
+├─ tests/                       pytest（53 項）
 ├─ docs/
 │  ├─ data_flow.png             資料流程圖
 │  ├─ make_data_flow.py         產生資料流程圖
@@ -626,6 +631,8 @@ app/
 | `output/shadow_plan.csv`、`shadow_orders.csv` | sj_shadow_plan、sj_shadow_order／status | 下單清單、委託與成交 |
 | `output/analysis/shadow_execution.csv` | sj_shadow_report | 目標 vs 實際、實施差額 |
 | `web/data/research.json` | export_web_data | 網站三個研究分頁的資料 |
+| `output/web_cache/compare_*.json`、`walkforward_*.json` | precompute_web | 保守 17／穩健 50／積極 84 的建議配置與回測（伺服器直接回傳） |
+| `output/ml_views_cache.json` | ml_views | 各決策日的 ML 觀點快取 |
 | `data/submissions.json` | server.js | 問卷紀錄（不提交） |
 
 ---
@@ -639,7 +646,7 @@ app/
 ..\.venv\Scripts\python.exe -m pytest -v
 ```
 
-目前 **46 項全部通過**。
+目前 **53 項全部通過**。
 
 | 測試檔 | 檢查內容 |
 | --- | --- |
@@ -652,6 +659,7 @@ app/
 | `test_features.py` | 防偷看：截斷未來資料後當天特徵不變；標籤一定要用到未來；訓練樣本的標籤期在決策日以前結束 |
 | `test_ml_cv.py` | 每一折的訓練期與驗證期沒有重疊（purge＋embargo）、IC 與命中率算法 |
 | `test_ml_views_cache.py` | ML 觀點快取：讀快取和重算結果相同；實驗設定不寫快取；價格或參數一變 key 就不同 |
+| `test_web_cache.py` | 預先算好的三個代表分數和即時計算相同（資料或參數改了卻忘記重跑 `precompute_web.py` 會失敗）；代表分數和網頁按鈕的 `data-score` 一致 |
 
 `pytest.ini` 的 `pythonpath = portfolio` 讓測試可直接 `import costs`；`pyrefly.toml` 是編輯器（Pyrefly）的對應設定。
 
