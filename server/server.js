@@ -294,7 +294,11 @@ function serveStatic(req, res, pathname) {
       res.writeHead(404).end("Not found");
       return;
     }
-    res.writeHead(200, { "Content-Type": MIME[path.extname(file)] || "application/octet-stream" });
+    res.writeHead(200, {
+      "Content-Type": MIME[path.extname(file)] || "application/octet-stream",
+      // no-cache：瀏覽器每次都先問伺服器，改了 CSS／JS 重新整理就看得到，不會卡在舊版
+      "Cache-Control": "no-cache",
+    });
     res.end(req.method === "HEAD" ? undefined : data);
   });
 }

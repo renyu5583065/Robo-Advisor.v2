@@ -80,10 +80,10 @@
   --font-body: var(--font-sans);
 }
 
-/* body 14px、line-height 1.5；全站字都用 rem，根字級改 14px 整站一起變密 */
+/* body 15.5px、line-height 1.5；全站字都用 rem，根字級 15.5px（12/20 由 14px 放大，px 字級同步 ×1.1） */
 html,
 html:has(#panel-portfolio:not(.hidden)) {
-  font-size: 14px;
+  font-size: 15.5px;
 }
 
 html,
@@ -112,7 +112,7 @@ a,
 .risk-switch__label,
 .flow__title,
 .timeline__date {
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 500;
   letter-spacing: 0.02em;
   color: var(--text-muted) !important;
@@ -157,7 +157,7 @@ body:has(.page--split:not(.hidden)) .hero__inner {
   align-items: center;
   gap: 10px;
   margin: 0;
-  font-size: 16px;
+  font-size: 17.5px;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
@@ -181,7 +181,7 @@ body:has(.page--split:not(.hidden)) .hero__inner {
   padding-left: 12px;
   border-left: 1px solid var(--border-1);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--text-2);
 }
@@ -208,7 +208,7 @@ main {
 .footer {
   border-top: 1px solid rgb(235 211 204 / 0.8);
   background: rgb(255 250 248 / 0.92);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 
@@ -249,7 +249,7 @@ main {
   .main-tabs::before {
     content: "專案流程";
     padding: 6px 12px 6px;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--text-muted);
@@ -267,7 +267,7 @@ main {
     border: 0;
     border-radius: 14px;
     text-align: left;
-    font-size: 13.5px;
+    font-size: 15px;
     font-weight: 600;
     color: var(--text-1);
   }
@@ -432,7 +432,7 @@ main {
     margin-left: 34px;
     padding: 5px 10px;
     border-radius: 8px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 500;
     line-height: 1.4;
     color: var(--text-2);
@@ -466,7 +466,7 @@ main {
 
   .main-tabs .main-tab__desc {
     display: block;
-    font-size: 11.5px;
+    font-size: 12.5px;
     font-weight: 400;
     line-height: 1.45;
     color: var(--text-muted);
@@ -508,7 +508,7 @@ main {
   background: var(--surface-3);
   color: var(--text-2);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .main-tab.is-active .main-tab__num {
@@ -541,13 +541,13 @@ main {
   }
 
   .hero__title {
-    font-size: 14px;
+    font-size: 15.5px;
     gap: 8px;
   }
 
   .hero__stage {
     padding-left: 8px;
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 
@@ -584,7 +584,7 @@ main {
     gap: 2px;
     padding: 4px 0;
     border: 0;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
     color: var(--text-2);
     min-height: 44px;                   /* 觸控目標至少 44px */
@@ -637,20 +637,29 @@ main {
 
 .results__title,
 .research-title {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--text-1);
   margin: 0 0 12px;
 }
 
+/* 子標題：比內文（14px）大一級，一眼看得出段落層次 */
 .research-card h3,
+.results__breakdown h3,
 #portfolioPage .results__breakdown h3,
 .results__block h3 {
-  font-size: 13px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-1);
+  margin: 20px 0 8px;
+}
+
+/* 小節標題（h4）：介於子標題與內文之間 */
+.research-card h4 {
+  font-size: 16.5px;
   font-weight: 600;
   color: var(--text-1);
-  margin: 18px 0 6px;
 }
 
 .results__description,
@@ -680,7 +689,7 @@ main {
 .kpi__value,
 .score-readout__number {
   font-family: var(--font-mono);
-  font-size: 28px;
+  font-size: 31px;
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
@@ -689,7 +698,7 @@ main {
 }
 
 .kpi__sub {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 
@@ -698,7 +707,7 @@ main {
 /* 按鈕：主要＝曜石黑膠囊、次要＝玻璃、ghost＝細框 */
 .btn {
   border-radius: var(--radius-pill);
-  font-size: 13px;
+  font-size: 14.5px;
   font-weight: 600;
   padding: 8px 16px;
 }
@@ -753,14 +762,14 @@ main {
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
-  font-size: 13px;
+  font-size: 14.5px;
   font-weight: 500;
   color: var(--text-2);
 }
 
 .risk-switch__btn small {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 
@@ -790,7 +799,7 @@ main {
 }
 
 .risk-switch__note {
-  font-size: 12px;
+  font-size: 13px;
 }
 
 @media (max-width: 560px) {
@@ -821,7 +830,7 @@ main {
   border-radius: var(--radius-control);
   border: 1px solid var(--border-2);
   padding: 10px 14px;
-  font-size: 14px;
+  font-size: 15.5px;
 }
 
 .option:hover {
@@ -852,7 +861,7 @@ main {
   border-radius: var(--radius-control);
   border: 1px solid var(--border-2);
   padding: 10px 12px;
-  font-size: 14px;
+  font-size: 15.5px;
 }
 
 .wizard__textarea:focus-visible,
@@ -921,14 +930,14 @@ main {
 }
 
 .compare-col__title {
-  font-size: 15px;
+  font-size: 18.5px;
   color: var(--text-1);
 }
 
 .compare-stats dd,
 #portfolioPage .compare-stats dd {
   font-family: var(--font-mono);
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 700;
   color: var(--text-1);
 }
@@ -936,12 +945,12 @@ main {
 /* 表格：12–13px、表頭 11px 灰字、列之間淡髮絲線、hover 淡底 */
 .compare-table,
 #portfolioPage .compare-table {
-  font-size: 12.5px;
+  font-size: 14px;
 }
 
 .compare-table th,
 #portfolioPage .compare-table th {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--text-muted);
   background: transparent;
@@ -990,7 +999,7 @@ main {
 .trade-event__type,
 .wf-view__badge {
   border-radius: var(--radius-pill);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .status--filled,
@@ -1049,7 +1058,7 @@ main {
   border-radius: var(--radius-card);
   background: var(--surface-2);
   border: 1px solid var(--border-1);
-  font-size: 13px;
+  font-size: 14.5px;
 }
 
 /* 模型輸出（ML 觀點）：左邊 2px 紫色 rail，標明「這是模型算的」 */
@@ -1073,20 +1082,20 @@ main {
 }
 
 .summary-card__eyebrow {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--text-muted);
 }
 
 .summary-card__number {
   font-family: "Manrope", var(--font-sans);
-  font-size: 28px;
+  font-size: 31px;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 .summary-card--risk .summary-card__number {
-  font-size: 32px;
+  font-size: 35px;
 }
 
 .results__split .results__breakdown h3 {
