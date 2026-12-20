@@ -35,7 +35,9 @@ const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || (process.env.RAILWAY_ENVIRONMENT || process.env.PORT ? "0.0.0.0" : "127.0.0.1");
 const MAX_BODY_BYTES = 100 * 1024;
 const NICKNAME_MAX = 20;
-const ANALYZE_LIMIT = { max: 10, windowMs: 60_000 }; // 每個 IP 每分鐘最多幾次，避免額度被刷
+// 每個 IP 每分鐘最多幾次；兩種請求分開計數，切換風險類型不會吃掉 LLM 的額度，反之亦然
+const ANALYZE_LIMIT = { max: 10, windowMs: 60_000 };  // LLM 分析：保護 CGU API 額度
+const COMPUTE_LIMIT = { max: 60, windowMs: 60_000 };  // 配置與回測：每切一次風險類型就呼叫 compare＋walkforward 兩次
 
 // 只公開前端會用到的檔案，避免 server/、data/、.git 被讀走
 // research.html 與 data/research.json：研究成果頁（靜態檔，由 portfolio/export_web_data.py 產生）；img/：頁面截圖
@@ -108,19 +110,21 @@ function validate(body) {
 
 // ---- 簡易限流 ----
 
-const hits = new Map(); // ip -> [timestamps]
+const hits = { analyze: new Map(), compute: new Map() }; // 每種請求各一張表：ip -> [timestamps]
 
-function rateLimited(ip) {
+function rateLimited(ip, kind = "analyze") {
+  const limit = kind === "compute" ? COMPUTE_LIMIT : ANALYZE_LIMIT;
+  const table = hits[kind];
   const now = Date.now();
-  const recent = (hits.get(ip) || []).filter((t) => now - t < ANALYZE_LIMIT.windowMs);
+  const recent = (table.get(ip) || []).filter((t) => now - t < limit.windowMs);
   recent.push(now);
-  hits.set(ip, recent);
-  if (hits.size > 1000) {
-    for (const [key, times] of hits) {
-      if (now - times[times.length - 1] >= ANALYZE_LIMIT.windowMs) hits.delete(key);
+  table.set(ip, recent);
+  if (table.size > 1000) {
+    for (const [key, times] of table) {
+      if (now - times[times.length - 1] >= limit.windowMs) table.delete(key);
     }
   }
-  return recent.length > ANALYZE_LIMIT.max;
+  return recent.length > limit.max;
 }
 
 // ---- HTTP ----
@@ -217,7 +221,7 @@ async function handlePortfolio(req, res, script = PORTFOLIO_SCRIPT) {
     res.setHeader("Allow", "POST");
     return sendJson(res, 405, { error: "不支援此方法" });
   }
-  if (rateLimited(req.socket.remoteAddress)) return sendJson(res, 429, { error: "請求太頻繁，請稍後再試" });
+  if (rateLimited(req.socket.remoteAddress, "compute")) return sendJson(res, 429, { error: "請求太頻繁，請稍後再試" });
 
   let body;
   try {
