@@ -37,6 +37,7 @@ import views as vw
 
 OUT = paths.OUTPUT_WF
 FIRST_DECISION = 2021      # 第一個決策日所在年份
+WEB_VIEWS = "ml"           # 網頁（/api/walkforward、compare.py）用的觀點產生器；12/20 由 momentum 改為 ml（回測驗證中夏普值最高）
 RISK_FREE = blm.RISK_FREE
 TRADING_DAYS = rba.TRADING_DAYS
 MAR = RISK_FREE                            # Sortino 的最低可接受報酬（年化，取無風險利率 1.7%）
@@ -625,7 +626,7 @@ def web_result(wf, score, view_provider):
 def main():
     parser = argparse.ArgumentParser(description="Walk-forward 回測：MPT vs Black–Litterman")
     parser.add_argument("--score", type=float, default=55, help="風險分數 0–100（決定目標波動度）")
-    parser.add_argument("--views", default="momentum", choices=list(vw.PROVIDERS), help="BL 觀點產生器")
+    parser.add_argument("--views", default=WEB_VIEWS, choices=list(vw.PROVIDERS), help="BL 觀點產生器")
     parser.add_argument("--first", type=int, default=FIRST_DECISION, help="第一個決策日所在年份")
     parser.add_argument("--json", action="store_true", help="輸出網頁用 JSON（不寫檔、不畫圖）")
     parser.add_argument("--show", action="store_true")

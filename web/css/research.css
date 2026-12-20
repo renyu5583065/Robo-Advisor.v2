@@ -109,7 +109,32 @@
 .research-table td.note {
   color: var(--muted);
   font-size: 0.84rem;
-  min-width: 260px;
+  min-width: 220px;
+  white-space: normal;             /* 說明可換行，表格不必橫向捲動 */
+  line-height: 1.6;
+}
+
+/* 微調定案表：參數、定案值不換行，理由欄可以換行，表格不必橫向捲動 */
+.tuning-table td:last-child {
+  white-space: normal;
+  min-width: 280px;
+  line-height: 1.6;
+}
+
+/* 「每年產生的觀點」表：固定欄寬，觀點欄不再佔掉一半，數字欄有呼吸空間 */
+.views-table {
+  table-layout: fixed;
+  min-width: 560px;
+}
+
+.views-table__date { width: 22%; }
+.views-table__view { width: 38%; }
+.views-table__num  { width: 13%; }
+.views-table__dir  { width: 14%; }
+
+.compare-table.views-table th:last-child,
+.compare-table.views-table td:last-child {
+  text-align: center;
 }
 
 .research-details {
@@ -296,4 +321,212 @@
   border-radius: 50%;
   margin-right: 8px;
   vertical-align: 0;
+}
+
+/* ---------- 回測驗證：「為什麼選 ML 觀點」的圖表（12/20） ---------- */
+/* 全區共用的策略顏色記號（圓點＋名稱） */
+.strategy-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 4px 0 14px;
+  padding: 0;
+  font-size: 0.9rem;
+  color: var(--text-1);
+}
+
+.strategy-legend small {
+  color: var(--text-muted);
+}
+
+/* 每個問題下方的一句話結論（由資料算出） */
+.viz-takeaway {
+  margin: 2px 0 10px;
+  padding: 8px 12px;
+  border-radius: 0 10px 10px 0;
+  border-left: 3px solid var(--accent-strong);   /* 左側深玫瑰條：一眼看出這是結論 */
+  background: var(--brand-soft);
+  color: var(--text-1);
+}
+
+.chart-box--square {
+  height: 320px;
+}
+
+.chart-box--dumbbell {
+  height: 240px;
+}
+
+/* 整段績效表：MPT（基準）下方加一條較粗的分隔線 */
+.perf-table .perf-table__baseline td {
+  border-bottom: 2px solid var(--border-2);
+}
+
+.row-tag {
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+/* 圖表的數字表格：預設收起來，要看再展開（給要逐格核對的人、也是無障礙的替代內容） */
+.viz-table {
+  margin: 4px 0 14px;
+}
+
+.viz-table summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+/* bootstrap 抽樣分布：三張小圖上下排 */
+.boot-charts {
+  display: grid;
+  gap: 10px;
+}
+
+.boot-chart {
+  margin: 0;
+}
+
+.boot-chart figcaption {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-1);
+}
+
+.boot-chart figcaption .muted {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.boot-chart__plot {
+  position: relative;
+  height: 90px;
+}
+
+.boot-chart__stat {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* 圖表正下方的圖例：置中、和圖拉近 */
+.strategy-legend--chart {
+  justify-content: center;
+  margin: 6px 0 12px;
+}
+
+/* ---------- 方法驗證開頭：三個問題卡＋共同條件標籤 ---------- */
+.q-cards {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 4px 0 12px;
+  padding: 0;
+}
+
+.q-cards li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 10px;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+}
+
+.q-cards__no {
+  grid-row: span 2;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent-strong);
+  line-height: 1;
+}
+
+.q-cards strong {
+  font-size: 14.5px;
+  color: var(--text-1);
+}
+
+.q-cards li > span:last-child {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.cond-chips {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+.cond-chips li {
+  padding: 3px 9px;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--text-1);
+  background: var(--surface-1, #fff);
+}
+
+.cond-chips .cond-chips__label {
+  border: 0;
+  padding-left: 0;
+  background: none;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.cond-chips .cond-chips__key {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+  color: #fff;
+  font-weight: 600;
+  cursor: help;
+}
+
+@media (max-width: 700px) {
+  .q-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- ③ 穩健性檢查：三項上下排列 ---------- */
+.robust-stack {
+  display: grid;
+  gap: 28px;
+}
+
+.robust-block h4 {
+  margin-bottom: 8px;
+}
+
+/* bootstrap 說明卡：三欄（fact-grid 預設四欄，樣式在 theme-stockable.css） */
+.fact-grid.fact-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 700px) {
+  .fact-grid.fact-grid--3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 圖例裡的虛線記號（分段夏普值的 MPT 基準線） */
+.legend-dash {
+  display: inline-block;
+  width: 18px;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-top: 2px dashed var(--text-muted);
 }

@@ -12,9 +12,8 @@ compare.py
 3. 兩個模型用完全相同的最佳化與限制：
        max μᵀw   s.t.  √(wᵀΣw) ≤ target,  Σw = 1,  0 ≤ w ≤ 40%
    MPT 用 μ = μ_hist；BL 用 μ = 市場均衡 Π（+ 觀點，若 APPLY_VIEWS）。
-4. 觀點：由 views.py 的產生器（REFERENCE_VIEWS）自動產生。walk-forward 顯示目前的動能觀點沒有改善績效，
-   所以預設不採用（APPLY_VIEWS = False），只列出觀點與「若採用」的效果供參考；之後機器學習觀點在 walk-forward
-   勝過只用均衡時，再改成採用。
+4. 觀點：由 views.py 的產生器（REFERENCE_VIEWS = walk_forward.WEB_VIEWS，目前是 Ridge 的 ml 觀點）自動產生。
+   12/20 起正式採用（APPLY_VIEWS = True）：網頁主推的 BL 是「均衡＋ML 觀點」；另外回傳只用均衡的 BL（blPrior）當對照。
 
 執行方式：python portfolio/compare.py --score 55 [--json]
 """
@@ -28,8 +27,8 @@ import BL_Model as blm
 import Risk_Based_Allocation as rba
 import walk_forward as wf
 
-REFERENCE_VIEWS = "momentum"   # 觀點產生器（views.py）
-APPLY_VIEWS = False            # False：BL 只用市場均衡 Π；True：BL 採用觀點
+REFERENCE_VIEWS = wf.WEB_VIEWS  # 觀點產生器（views.py）；和 walk-forward 網頁版用同一個（目前 ml）
+APPLY_VIEWS = True             # True：BL 採用觀點（12/20 起，ML 觀點在回測驗證勝過只用均衡）；False：BL 只用市場均衡 Π
 
 
 def holdings(weights):
@@ -88,7 +87,7 @@ def compare_for_web(score):
         "views": views,
         "mpt": model_result(plan["weights"]["MPT"], mu_hist, cov),
         "bl": model_result(plan["weights"][bl_name], mu_bl, cov),
-        "blWithViews": model_result(plan["weights"][views_name], mu_views, cov),   # 若採用觀點（參考）
+        "blPrior": model_result(plan["weights"]["BL (prior only)"], mu_prior, cov),   # 只用均衡的 BL（對照組）
     }
 
 
@@ -110,8 +109,8 @@ def main():
           f"{result['estimationDays']} 天）\n")
     bl_label = "BL（採用觀點）" if result["viewsApplied"] else "BL（只用均衡）"
     rows = {"MPT": result["mpt"]["weights"], bl_label: result["bl"]["weights"]}
-    if not result["viewsApplied"]:
-        rows["BL（若採用觀點，參考）"] = result["blWithViews"]["weights"]
+    if result["viewsApplied"]:
+        rows["BL（只用均衡，對照）"] = result["blPrior"]["weights"]
     print(pd.DataFrame(rows).map(lambda x: f"{x:.1%}").to_string())
     print()
     for key, name in (("mpt", "MPT"), ("bl", bl_label)):

@@ -20,11 +20,12 @@ RoboAdvisor.portfolioView = (function () {
   // 每檔標的固定一個顏色（依後端回傳的資產順序），兩張圓環圖的同一檔顏色才會一致
   // 低飽和大地色系：乾燥玫瑰深、鼠尾草綠、赭黃、霧藍、灰紫、駝色、可可、暖灰
   const PALETTE = ["#A9524C", "#55654A", "#B8834A", "#6F8A93", "#9C7A8E", "#A38B6E", "#6E5A4C", "#B8AFA3"];
-  // walk-forward 四條線：MPT、BL（只用均衡）、BL（動能觀點）、策略基準
+  // walk-forward 四條線：MPT、BL（只用均衡）、BL（ML 觀點）、策略基準
+  // 顏色和 CSS 的 --model-* 一致（12/20 改成通過色盲檢查的一組）：建議的 BL（ML 觀點）用網站主色玫瑰、線最粗
   const WF_SERIES = [
-    { key: "mpt", label: "MPT", color: "#A9524C", dash: [] },
-    { key: "blPrior", label: "BL（只用均衡）", color: "#55654A", dash: [] },
-    { key: "blViews", label: "BL（動能觀點）", color: "#6F8A93", dash: [6, 3] },
+    { key: "mpt", label: "MPT", color: "#2A78C0", dash: [] },
+    { key: "blPrior", label: "BL（只用均衡）", color: "#C08A1A", dash: [] },
+    { key: "blViews", label: "BL（ML 觀點）", color: "#A9524C", dash: [] },
     { key: "benchmark", label: "策略基準", color: "#B8AFA3", dash: [2, 3] },
   ];
 
@@ -75,7 +76,7 @@ RoboAdvisor.portfolioView = (function () {
       views: result.views.map(({ diagnostics, ...v }) => v),
       mpt: summary(result.mpt),
       bl: summary(result.bl),
-      blWithViews: summary(result.blWithViews),
+      blPrior: summary(result.blPrior),   // 只用均衡的 BL（對照組）
       computedAt: new Date().toISOString(),
     };
     try {
@@ -238,20 +239,26 @@ RoboAdvisor.portfolioView = (function () {
   }
 
   // 4. 表格與卡片
-  /** 各標的對照表：權重差異大的排前面，讓使用者先看到兩個模型分歧最大的地方 */
+  /** 各標的對照表：依建議配置 BL（ML 觀點）的權重由大到小排；「觀點造成的調整」＝ BL（ML 觀點）− BL（只用均衡） */
   function renderAssetTable(result, colorOf) {
     const body = el("compareTableBody");
     body.innerHTML = "";
     const rows = result.assets
-      .map((a) => ({ ...a, mpt: result.mpt.weights[a.code] || 0, bl: result.bl.weights[a.code] || 0 }))
-      .sort((x, y) => Math.abs(y.bl - y.mpt) - Math.abs(x.bl - x.mpt));
+      .map((a) => ({
+        ...a,
+        mpt: result.mpt.weights[a.code] || 0,
+        prior: result.blPrior.weights[a.code] || 0,
+        bl: result.bl.weights[a.code] || 0,
+      }))
+      .sort((x, y) => y.bl - x.bl || y.mpt - x.mpt);
 
     rows.forEach((a) => {
-      const diff = a.bl - a.mpt;
+      const diff = a.bl - a.prior;
       const tr = document.createElement("tr");
       tr.innerHTML = `
         <td><span class="asset-cell"><span class="holding__dot" style="background:${colorOf(a.code)}"></span><span class="asset-cell__name"></span></span></td>
         <td class="num col-mpt">${a.mpt > 0 ? pct(a.mpt) : "—"}</td>
+        <td class="num muted">${a.prior > 0 ? pct(a.prior) : "—"}</td>
         <td class="num col-bl">${a.bl > 0 ? pct(a.bl) : "—"}</td>
         <td class="num">${Math.abs(diff) < 0.0005 ? "—" : signedPct(diff)}</td>
         <td class="num muted">${pct(a.historicalReturn)}</td>
@@ -264,6 +271,35 @@ RoboAdvisor.portfolioView = (function () {
       cls.textContent = a.assetClass;
       name.after(cls);
       body.appendChild(tr);
+    });
+  }
+
+  /**
+   * 這一期的 ML 觀點：每個觀點寫成白話（誰會贏誰、贏多少、信心）。
+   * 不逐一標「因此調整多少」：權重是所有觀點加上波動上限一起重新最佳化的結果，單看一個觀點會誤解方向。
+   */
+  function renderMlViews(result) {
+    const list = el("mlViewList");
+    list.innerHTML = "";
+    el("viewsAsOf").textContent = result.asOf;
+    const nameOf = Object.fromEntries(result.assets.map((a) => [a.code, `${a.name}（${a.code}）`]));
+    if (!result.views.length) {
+      const li = document.createElement("li");
+      li.className = "ml-view";
+      li.textContent = "這一期模型沒有足夠把握的觀點，BL 和只用均衡相同。";
+      list.appendChild(li);
+      return;
+    }
+    result.views.forEach((v) => {
+      const [strong, weak] = v.assets;
+      const li = document.createElement("li");
+      li.className = "ml-view";
+      // q 是年化的預期差距；觀點看的是下一季，所以也換算成一季（÷ 4）
+      li.innerHTML = `
+        <p class="ml-view__claim">預期 <strong>${escapeHtml(nameOf[strong] || strong)}</strong> 下一季會比
+          <strong>${escapeHtml(nameOf[weak] || weak)}</strong> 多漲約 <strong>${pct(v.q / 4)}</strong>（年化 ${pct(v.q)}）</p>
+        <p class="ml-view__meta">信心 ${pct(v.confidence)}</p>`;
+      list.appendChild(li);
     });
   }
 
@@ -317,7 +353,7 @@ RoboAdvisor.portfolioView = (function () {
 
   // 4-1. 交易紀錄（walk-forward）
   const HIGH_COST_RATE = 0.01; // 成本率超過 1% 時標示（多半是小額交易被最低手續費吃掉）
-  const TRADE_MODELS = { mpt: "MPT", blPrior: "BL（只用均衡）", blViews: "BL（動能觀點）" };
+  const TRADE_MODELS = { mpt: "MPT", blPrior: "BL（只用均衡）", blViews: "BL（ML 觀點）" };
   const TRADE_TYPE_CLASS = { 建倉: "init", 再平衡: "rebal", 重新估計: "reest" };
   let tradeModel = "mpt";
   let current = { score: null, result: null, wf: null };
@@ -484,7 +520,7 @@ RoboAdvisor.portfolioView = (function () {
           data: wf.strategies[s.key].metrics.nav.map((v) => Number(((v - 1) * 100).toFixed(2))),
           borderColor: s.color,
           backgroundColor: s.color,
-          borderWidth: s.key === "benchmark" ? 1.2 : 2,
+          borderWidth: s.key === "blViews" ? 2.6 : s.key === "benchmark" ? 1.2 : 1.8,
           borderDash: s.dash,
           pointRadius: 0,
           tension: 0.1,
@@ -544,7 +580,7 @@ RoboAdvisor.portfolioView = (function () {
       multiRow(body, year, values, pct, 1);
     });
     el("wfYearlyNote").textContent =
-      `${periods.length} 個持有期中，BL（只用均衡）勝過 MPT ${wins.blPrior} 次；BL（動能觀點）勝過 MPT ${wins.blViews} 次。` +
+      `${periods.length} 個持有期中，BL（只用均衡）勝過 MPT ${wins.blPrior} 次；BL（ML 觀點）勝過 MPT ${wins.blViews} 次。` +
       "每列底色為三個模型中報酬最高者。";
   }
 
@@ -573,7 +609,7 @@ RoboAdvisor.portfolioView = (function () {
                 <th scope="col">標的</th>
                 <th scope="col" class="num col-mpt">MPT</th>
                 <th scope="col" class="num col-bl">BL（只用均衡）</th>
-                <th scope="col" class="num col-blv">BL（動能觀點）</th>
+                <th scope="col" class="num col-blv">BL（ML 觀點）</th>
               </tr></thead>
               <tbody></tbody>
             </table>
@@ -587,13 +623,12 @@ RoboAdvisor.portfolioView = (function () {
         const title = v.type === "relative"
           ? `${nameOf(v.assets[0])}（${v.assets[0]}）報酬比 ${nameOf(v.assets[1])}（${v.assets[1]}）高 ${pct(v.q)}`
           : `${nameOf(v.assets[0])}（${v.assets[0]}）年報酬 ${pct(v.q)}`;
+        // 只留一行重點（觀點、信心、對錯）；模型怎麼算出這個觀點的細節放在「ML 觀點」分頁，這裡不重複
         li.innerHTML = `
           <p class="wf-view__title"><span class="wf-view__badge">${v.correct ? "✓ 方向正確" : "✗ 方向錯誤"}</span><span></span></p>
-          <p class="wf-view__meta">信心 ${pct(v.confidence, 0)}｜持有期實際差距 ${signedPct(v.realized)}</p>
-          <p class="wf-view__reason"></p>
+          <p class="wf-view__meta">信心 ${pct(v.confidence)}｜持有期實際差距 ${signedPct(v.realized)}</p>
         `;
         li.querySelector(".wf-view__title span:last-child").textContent = title;
-        li.querySelector(".wf-view__reason").textContent = v.reason;
         list.appendChild(li);
       });
       if (!d.views.length) list.remove();
@@ -650,10 +685,85 @@ RoboAdvisor.portfolioView = (function () {
   }
 
   /** 比較頁畫完後再載入 walk-forward（約需數秒），失敗時只影響這一區塊 */
+  /**
+   * 圓環圖卡片下方的三個數字：用 walk-forward 回測的實際年化報酬、波動、夏普值（扣成本後），
+   * 不用模型自己估的預期報酬——兩個模型的預期報酬算法不同，放在一起比會誤導。
+   * wf 為 null：計算中（顯示「…」）；wf 為 "error"：算不出來（顯示「—」）
+   */
+  function setCardStats(wf) {
+    const cards = { mpt: "mpt", bl: "blViews" };   // 卡片 → 回測策略（BL 卡片＝建議採用的 BL＋ML 觀點）
+    for (const [card, key] of Object.entries(cards)) {
+      const m = wf && wf !== "error" ? wf.strategies[key].metrics : null;
+      const blank = wf === "error" ? "—" : "…";
+      el(`${card}Return`).textContent = m ? pct(m.annualizedReturn) : blank;
+      el(`${card}Risk`).textContent = m ? pct(m.annualizedVolatility) : blank;
+      el(`${card}Sharpe`).textContent = m ? ratio(m.sharpe) : blank;
+    }
+    if (wf && wf !== "error") {
+      el("cardBacktestPeriod").textContent = `${wf.backtestPeriod[0].slice(0, 7)} ～ ${wf.backtestPeriod[1].slice(0, 7)}`;
+    }
+  }
+
+  /**
+   * 建議配置頁的「過去表現」：
+   *   1. 三張數字卡：建議配置（BL＋ML 觀點）的回測年化報酬、夏普值、最大跌幅（只放建議配置自己的數字）
+   *   2. 對照小表：四組策略各一列，欄位是 年化報酬（附短色條）｜夏普值｜最大跌幅｜較基準多賺
+   * MPT 等對照數字統一放進小表，數字卡下面就不必再塞小字，版面比較乾淨。
+   */
+  function renderWfSummary(wf) {
+    const m = (key) => wf.strategies[key].metrics;
+    const [start, end] = wf.backtestPeriod;
+    el("wfSummary").textContent =
+      `用同一套方法回到 ${start.slice(0, 7)} ～ ${end.slice(0, 7)}（每年重新估計、扣交易成本），建議配置 BL（ML 觀點）的表現：`;
+
+    const ml = m("blViews");
+    const tiles = [
+      ["回測年化報酬", pct(ml.annualizedReturn)],
+      ["回測夏普值", ratio(ml.sharpe)],
+      ["最大跌幅（從高點）", pct(ml.maxDrawdown)],
+    ];
+    el("historyStats").innerHTML = tiles.map(([label, value]) =>
+      `<div class="kpi"><span class="kpi__label">${label}</span><strong class="kpi__value">${value}</strong></div>`).join("");
+
+    // 對照表：依年化報酬由高到低；色條長度以最高的那組為滿格（萬一有負值就畫 0 長度）
+    const benchReturn = m("benchmark").annualizedReturn;
+    const rows = [
+      { key: "blViews", label: "BL（ML 觀點）", dot: "ml", hero: true },
+      { key: "blPrior", label: "BL（只用均衡）", dot: "blp" },
+      { key: "mpt", label: "MPT", dot: "mpt" },
+      { key: "benchmark", label: "策略基準", dot: "bench" },
+    ].map((r) => ({ ...r, ...m(r.key) })).sort((a, b) => b.annualizedReturn - a.annualizedReturn);
+    const top = Math.max(...rows.map((r) => r.annualizedReturn), 1e-9);
+    const body = rows.map((r) => `
+      <tr${r.hero ? ' class="is-hero"' : ""}>
+        <th scope="row"><span class="sdot sdot--${r.dot}"></span>${r.label}${r.hero ? "<small>建議</small>" : ""}</th>
+        <td class="history-table__return">
+          <span class="history-table__cell">
+            <span class="history-table__track"><span class="history-table__bar sdot--${r.dot}" style="width:${Math.max(0, r.annualizedReturn / top) * 100}%"></span></span>
+            <span class="history-table__num">${pct(r.annualizedReturn)}</span>
+          </span>
+        </td>
+        <td>${ratio(r.sharpe)}</td>
+        <td>${pct(r.maxDrawdown)}</td>
+        <td>${r.key === "benchmark" ? "—" : signedPct(r.annualizedReturn - benchReturn)}</td>
+      </tr>`).join("");
+    el("historyBars").innerHTML = `
+      <table class="history-table">
+        <caption>同期四組策略對照</caption>
+        <thead><tr><th scope="col">策略</th><th scope="col">年化報酬</th><th scope="col">夏普值</th><th scope="col">最大跌幅</th><th scope="col">較基準多賺</th></tr></thead>
+        <tbody>${body}</tbody>
+      </table>`;
+    el("historyStats").classList.remove("hidden");
+    el("historyBars").classList.remove("hidden");
+  }
+
   async function loadWalkForward(score, result, token, isMine) {
     const status = el("wfStatus");
     const content = el("wfContent");
     if (!status || !content) return;
+    el("wfSummary").textContent = "正在用同一套方法回測過去幾年的表現…";
+    el("historyStats").classList.add("hidden");
+    el("historyBars").classList.add("hidden");
     status.textContent = "正在計算 walk-forward 回測（每年重新估計，約需數秒）…";
     status.classList.remove("hidden", "portfolio-status--error");
     content.classList.add("hidden");
@@ -666,11 +776,15 @@ RoboAdvisor.portfolioView = (function () {
       console.error("取得 walk-forward 回測失敗", e);
       status.textContent = "暫時無法計算 walk-forward 回測，請稍後再試。";
       status.classList.add("portfolio-status--error");
+      el("wfSummary").textContent = "暫時無法計算過去表現，請稍後再試。";
+      setCardStats("error");
       return;
     }
     status.classList.add("hidden");
     content.classList.remove("hidden");   // 先顯示容器，Chart.js 才量得到尺寸
     el("wfBasis").textContent = basisText(wf.metricBasis);
+    renderWfSummary(wf);
+    setCardStats(wf);
     drawWfNav(wf);
     renderWfMetrics(wf);
     renderWfYearly(wf);
@@ -747,8 +861,10 @@ RoboAdvisor.portfolioView = (function () {
     const note = el("riskSwitchNote");
     let text = "";
     if (!choice.isMine) {
-      text = `目前看的是${TYPE_NAMES[selected]}的代表分數（取該類型分數區間的中點），` +
-        (hasMine ? "不是你的問卷結果，也不會存進你的評估報告。" : "你還沒做問卷，先看示範。");
+      const scoreText = Number.isInteger(choice.score) ? choice.score : choice.score.toFixed(1);
+      text = hasMine
+        ? `目前為${TYPE_NAMES[selected]}試算（採區間中點 ${scoreText} 分），僅供參考，不會影響你的評估報告。`
+        : `目前為${TYPE_NAMES[selected]}示範（採區間中點 ${scoreText} 分），完成問卷後會改依你的個人分數試算。`;
     }
     note.textContent = text;
     note.classList.toggle("hidden", !text);
@@ -797,24 +913,32 @@ RoboAdvisor.portfolioView = (function () {
     el("portfolioScoreLabel").textContent = choice.label;
     el("portfolioScore").textContent = Number.isInteger(score) ? score : score.toFixed(1);
     // 保守型（分數 < 33.5）後端另外限制股票類合計 ≤ 50%（Risk_Based_Allocation.py 的 CONSERVATIVE_STOCK_CAP）
-    el("portfolioClassCap").textContent = score < 33.5 ? "；保守型另限股票類合計不超過 50%" : "";
+    el("portfolioClassCap").textContent = score < 33.5 ? "、保守型股票類合計 ≤ 50%" : "";
     el("portfolioTarget").textContent = pct(result.targetVolatility);
     for (const key of ["mpt", "bl"]) {
-      const m = result[key];
-      el(`${key}Return`).textContent = pct(m.expectedReturn);
-      el(`${key}Risk`).textContent = pct(m.volatility);
-      el(`${key}Sharpe`).textContent = m.sharpe.toFixed(2);
-      drawDoughnut(`${key}Canvas`, m.holdings, colorOf);
+      drawDoughnut(`${key}Canvas`, result[key].holdings, colorOf);
     }
+    setCardStats(null);   // 卡片數字等 walk-forward 回測算完再填（loadWalkForward）
 
-    el("asOf").textContent = result.asOf;
-    el("estPeriod").textContent = `${result.estimationPeriod[0]} ~ ${result.estimationPeriod[1]}`;
-    el("blSub").textContent = result.viewsApplied ? "預期報酬＝市場均衡＋自動產生的觀點" : "預期報酬＝市場均衡（目前不採用觀點）";
+    if (el("asOf")) el("asOf").textContent = result.asOf;
+    el("estPeriod").textContent = `${result.estimationPeriod[0]} ～ ${result.estimationPeriod[1]}`;
+    el("blSub").textContent = result.viewsApplied ? "預期報酬＝市場均衡＋ML 觀點" : "預期報酬＝市場均衡（目前不採用觀點）";
 
+    renderMlViews(result);
+    el("wfScoreLabel").textContent = `${choice.label} ${el("portfolioScore").textContent} 分`;
     renderAssetTable(result, colorOf);
     if (choice.isMine) save(score, result);   // 只有自己的分數才存進評估報告
     loadWalkForward(score, result, token, choice.isMine);
     renderedScore = myScore; // 記住這次畫面對應的問卷分數，切回這個分頁時不用重算
+  }
+
+  /** 切到「歷史回測」分頁時呼叫：還沒算過就先算；已經算好就重畫累積報酬圖（在隱藏分頁裡畫的圖量不到尺寸） */
+  function showWalkForward() {
+    if (renderedScore === null || readEffectiveScore() !== renderedScore) {
+      renderIfChanged();
+    } else if (current && current.wf) {
+      drawWfNav(current.wf);
+    }
   }
 
   // 問卷分數；null 代表還沒畫過（或上次失敗）
@@ -831,6 +955,7 @@ RoboAdvisor.portfolioView = (function () {
   // 8. 頁面切換：「評估結果」與「建議配置」分屬兩個分頁，交給 app-tabs.js 切換
   el("toPortfolioBtn").addEventListener("click", () => RoboAdvisor.tabs.select("portfolio"));
   el("backToResultsBtn").addEventListener("click", () => RoboAdvisor.tabs.select("assess"));
+  el("toBacktestBtn").addEventListener("click", () => RoboAdvisor.tabs.select("backtest"));
 
-  return { render, renderIfChanged };
+  return { render, renderIfChanged, showWalkForward };
 })();

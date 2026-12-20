@@ -71,8 +71,14 @@
   --rose-pale: var(--surface-2);
   --teal: var(--surface-deep);
   --teal-dark: var(--text-2);
-  --model-mpt: #A9524C;   /* MPT：深玫瑰（同粉色版） */
-  --model-bl: #55654A;    /* BL：鼠尾草綠（同粉色版） */
+  /* 策略代表色（12/20 起；跑過 dataviz 的色盲／一般視覺檢查，三色任兩兩都分得開）：
+     建議的 BL（ML 觀點）＝網站主色玫瑰；MPT＝藍；BL（只用均衡）＝琥珀；落選的動能觀點與策略基準＝灰（只當背景對照） */
+  --model-mpt: #2A78C0;   /* MPT：藍 */
+  --model-bl: #A9524C;    /* 建議配置卡片上的 BL＝BL（ML 觀點）：玫瑰 */
+  --model-ml: #A9524C;    /* BL（ML 觀點）：玫瑰 */
+  --model-blp: #C08A1A;   /* BL（只用均衡）：琥珀（對底色只有 2.9:1，旁邊一定配文字標籤） */
+  --model-mom: #8C837B;   /* BL（動能觀點）：暖灰（落選，背景對照） */
+  --model-bench: #B8AFA3; /* 策略基準：淺暖灰（虛線） */
   --radius-lg: var(--radius-card);
   --radius-md: var(--radius-control);
   --radius-sm: 8px;
@@ -80,10 +86,10 @@
   --font-body: var(--font-sans);
 }
 
-/* body 14px、line-height 1.5；全站字都用 rem，根字級改 14px 整站一起變密 */
+/* body 15.5px、line-height 1.5；全站字都用 rem，根字級 15.5px（12/20 由 14px 放大，px 字級同步 ×1.1） */
 html,
 html:has(#panel-portfolio:not(.hidden)) {
-  font-size: 14px;
+  font-size: 15.5px;
 }
 
 html,
@@ -112,7 +118,7 @@ a,
 .risk-switch__label,
 .flow__title,
 .timeline__date {
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 500;
   letter-spacing: 0.02em;
   color: var(--text-muted) !important;
@@ -157,7 +163,7 @@ body:has(.page--split:not(.hidden)) .hero__inner {
   align-items: center;
   gap: 10px;
   margin: 0;
-  font-size: 16px;
+  font-size: 17.5px;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
@@ -181,7 +187,7 @@ body:has(.page--split:not(.hidden)) .hero__inner {
   padding-left: 12px;
   border-left: 1px solid var(--border-1);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--text-2);
 }
@@ -208,7 +214,7 @@ main {
 .footer {
   border-top: 1px solid rgb(235 211 204 / 0.8);
   background: rgb(255 250 248 / 0.92);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 
@@ -249,7 +255,7 @@ main {
   .main-tabs::before {
     content: "專案流程";
     padding: 6px 12px 6px;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--text-muted);
@@ -267,7 +273,7 @@ main {
     border: 0;
     border-radius: 14px;
     text-align: left;
-    font-size: 13.5px;
+    font-size: 15px;
     font-weight: 600;
     color: var(--text-1);
   }
@@ -432,7 +438,7 @@ main {
     margin-left: 34px;
     padding: 5px 10px;
     border-radius: 8px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 500;
     line-height: 1.4;
     color: var(--text-2);
@@ -466,7 +472,7 @@ main {
 
   .main-tabs .main-tab__desc {
     display: block;
-    font-size: 11.5px;
+    font-size: 12.5px;
     font-weight: 400;
     line-height: 1.45;
     color: var(--text-muted);
@@ -508,7 +514,7 @@ main {
   background: var(--surface-3);
   color: var(--text-2);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .main-tab.is-active .main-tab__num {
@@ -541,13 +547,13 @@ main {
   }
 
   .hero__title {
-    font-size: 14px;
+    font-size: 15.5px;
     gap: 8px;
   }
 
   .hero__stage {
     padding-left: 8px;
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 
@@ -567,7 +573,7 @@ main {
     top: auto;
     z-index: 30;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);   /* 手機底部分頁列：6 個分頁 */
     gap: 0;
     height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
     padding: 0 0 env(safe-area-inset-bottom);
@@ -584,7 +590,7 @@ main {
     gap: 2px;
     padding: 4px 0;
     border: 0;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
     color: var(--text-2);
     min-height: 44px;                   /* 觸控目標至少 44px */
@@ -614,7 +620,7 @@ main {
 
 /* 卡片（Panel）：18px 圓角＋髮絲線，沒有大陰影、沒有 24px 以上留白 */
 .card,
-#portfolioPage {
+:is(#portfolioPage, #wfPage) {
   border-radius: var(--radius-card);
   border: 1px solid var(--border-1);
   background: var(--surface-1);
@@ -637,20 +643,29 @@ main {
 
 .results__title,
 .research-title {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--text-1);
   margin: 0 0 12px;
 }
 
+/* 子標題：比內文（14px）大一級，一眼看得出段落層次 */
 .research-card h3,
-#portfolioPage .results__breakdown h3,
+.results__breakdown h3,
+:is(#portfolioPage, #wfPage) .results__breakdown h3,
 .results__block h3 {
-  font-size: 13px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-1);
+  margin: 20px 0 8px;
+}
+
+/* 小節標題（h4）：介於子標題與內文之間 */
+.research-card h4 {
+  font-size: 16.5px;
   font-weight: 600;
   color: var(--text-1);
-  margin: 18px 0 6px;
 }
 
 .results__description,
@@ -680,7 +695,7 @@ main {
 .kpi__value,
 .score-readout__number {
   font-family: var(--font-mono);
-  font-size: 28px;
+  font-size: 31px;
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
@@ -689,7 +704,7 @@ main {
 }
 
 .kpi__sub {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 
@@ -698,7 +713,7 @@ main {
 /* 按鈕：主要＝曜石黑膠囊、次要＝玻璃、ghost＝細框 */
 .btn {
   border-radius: var(--radius-pill);
-  font-size: 13px;
+  font-size: 14.5px;
   font-weight: 600;
   padding: 8px 16px;
 }
@@ -753,14 +768,14 @@ main {
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
-  font-size: 13px;
+  font-size: 14.5px;
   font-weight: 500;
   color: var(--text-2);
 }
 
 .risk-switch__btn small {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 
@@ -790,7 +805,7 @@ main {
 }
 
 .risk-switch__note {
-  font-size: 12px;
+  font-size: 13px;
 }
 
 @media (max-width: 560px) {
@@ -821,7 +836,7 @@ main {
   border-radius: var(--radius-control);
   border: 1px solid var(--border-2);
   padding: 10px 14px;
-  font-size: 14px;
+  font-size: 15.5px;
 }
 
 .option:hover {
@@ -852,7 +867,7 @@ main {
   border-radius: var(--radius-control);
   border: 1px solid var(--border-2);
   padding: 10px 12px;
-  font-size: 14px;
+  font-size: 15.5px;
 }
 
 .wizard__textarea:focus-visible,
@@ -921,27 +936,27 @@ main {
 }
 
 .compare-col__title {
-  font-size: 15px;
+  font-size: 18.5px;
   color: var(--text-1);
 }
 
 .compare-stats dd,
-#portfolioPage .compare-stats dd {
+:is(#portfolioPage, #wfPage) .compare-stats dd {
   font-family: var(--font-mono);
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 700;
   color: var(--text-1);
 }
 
 /* 表格：12–13px、表頭 11px 灰字、列之間淡髮絲線、hover 淡底 */
 .compare-table,
-#portfolioPage .compare-table {
-  font-size: 12.5px;
+:is(#portfolioPage, #wfPage) .compare-table {
+  font-size: 14px;
 }
 
 .compare-table th,
-#portfolioPage .compare-table th {
-  font-size: 11px;
+:is(#portfolioPage, #wfPage) .compare-table th {
+  font-size: 12px;
   font-weight: 500;
   color: var(--text-muted);
   background: transparent;
@@ -950,8 +965,8 @@ main {
 
 .compare-table th,
 .compare-table td,
-#portfolioPage .compare-table th,
-#portfolioPage .compare-table td {
+:is(#portfolioPage, #wfPage) .compare-table th,
+:is(#portfolioPage, #wfPage) .compare-table td {
   padding: 8px 10px;
 }
 
@@ -974,15 +989,18 @@ main {
 }
 
 /* 發現／重點框：B 層「Insight 橫幅」風格 */
+/* 白底＋細框＋左側深玫瑰條：粉底太搶眼、字不清楚，改成低調的卡片 */
 .finding {
-  border-radius: 16px;
-  border: 1px solid #F0D0C6;
-  background: var(--brand-soft);
+  border-radius: 0 12px 12px 0;
+  border: 1px solid var(--border-1);
+  border-left: 3px solid var(--accent-strong);
+  background: #FFFFFF;
   color: var(--text-1);
+  line-height: 1.7;
 }
 
 .finding strong {
-  color: var(--brand-ink);
+  color: var(--accent-strong);
 }
 
 /* 狀態膠囊（Chip）：每個 chip 陳述一件事實 */
@@ -990,7 +1008,7 @@ main {
 .trade-event__type,
 .wf-view__badge {
   border-radius: var(--radius-pill);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .status--filled,
@@ -1049,12 +1067,12 @@ main {
   border-radius: var(--radius-card);
   background: var(--surface-2);
   border: 1px solid var(--border-1);
-  font-size: 13px;
+  font-size: 14.5px;
 }
 
-/* 模型輸出（ML 觀點）：左邊 2px 紫色 rail，標明「這是模型算的」 */
+/* 模型輸出（ML 觀點）：左邊 2px 深玫瑰 rail（accent-strong），標明「這是模型算的」 */
 #panel-ml .research-card {
-  box-shadow: inset 2px 0 0 var(--accent-ai);
+  box-shadow: inset 2px 0 0 var(--accent-strong);
 }
 
 /* 類型徽章與頂部雙欄結論摘要卡（評估結果） */
@@ -1073,24 +1091,75 @@ main {
 }
 
 .summary-card__eyebrow {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--text-muted);
 }
 
 .summary-card__number {
   font-family: "Manrope", var(--font-sans);
-  font-size: 28px;
+  font-size: 31px;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 .summary-card--risk .summary-card__number {
-  font-size: 32px;
+  font-size: 35px;
 }
 
 .results__split .results__breakdown h3 {
   margin-top: 0;
+}
+
+/* 建議配置條件規格列：精簡單行資訊條，寬度依內容自適應 */
+/* 建議配置的前提（風險預算／配置限制／建模資料）：橫向三等分，每格上面是標籤、下面是內容，格與格之間一條直線；
+   字級只比內文（15.5px）小一級；窄螢幕（< 900px）改成一列一項 */
+.portfolio-specs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));   /* 三格平均分配整列寬度 */
+  align-items: start;                                 /* 三格都從上緣對齊（內容行數不同也不會上下錯開） */
+  gap: 0;
+  padding: 10px 0;
+  background: var(--surface-2);
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-control);
+  margin: 0 0 16px;
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+.portfolio-specs__item {
+  display: block;
+  padding: 0 16px;
+}
+
+.portfolio-specs__item + .portfolio-specs__item {
+  padding-left: 16px;
+  border-left: 1px solid var(--border-1);
+}
+
+.portfolio-specs__item dt {
+  display: block;                  /* 標籤自己一行，內容在下面；欄寬窄時也不會被內容擠成參差的換行 */
+  margin-bottom: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.portfolio-specs__item dd {
+  font-size: 14.5px;
+  color: var(--text-1);
+}
+
+@media (max-width: 900px) {
+  .portfolio-specs {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .portfolio-specs__item + .portfolio-specs__item {
+    border-left: 0;
+  }
 }
 
 /* 研究分頁的時間軸、管線：等寬日期 */
@@ -1126,3 +1195,472 @@ main {
   }
 }
 
+
+/* 建議配置：主推模型的「建議採用」小標籤 */
+.compare-col__badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--brand);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+/* 建議配置：這一期的 ML 觀點（每個觀點一張小卡，淺粉底＋左側玫瑰色條，和網站主色一致） */
+.ml-view-list {
+  list-style: none;
+  margin: 10px 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.ml-view {
+  padding: 10px 14px;
+  border-radius: var(--radius-control);
+  background: var(--brand-soft);
+  box-shadow: inset 3px 0 0 var(--brand-line);
+}
+
+.ml-view__claim {
+  margin: 0;
+  color: var(--text-1);
+}
+
+.ml-view__meta {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* 建議配置：各標的權重表（7 欄）。表頭用 <br> 分兩行、標的名稱可換行，1024px 寬也不用橫向捲動 */
+.weights-table th {
+  white-space: nowrap;   /* 只在 <br> 換行，不會把「權重」拆成兩行 */
+  vertical-align: bottom;
+  line-height: 1.3;
+}
+
+.weights-table th small {
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.weights-table td:first-child {
+  white-space: normal;
+  min-width: 150px;
+}
+
+
+/* ---------- 策略顏色記號：全站同一套圓點，表頭、圖例、表格列都用它 ---------- */
+/* 文字一律用文字色（不用策略色），策略色只放在旁邊的圓點上 */
+.compare-table .col-mpt,
+.compare-table .col-bl,
+.compare-table .col-blv {
+  color: var(--text-1);
+}
+
+.sdot,
+.compare-table th.col-mpt::before,
+.compare-table th.col-bl::before,
+.compare-table th.col-blv::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: 1px;
+  background: var(--dot, var(--text-muted));
+}
+
+.sdot--mpt, .compare-table th.col-mpt::before { --dot: var(--model-mpt); }
+.sdot--blp, .compare-table th.col-bl::before { --dot: var(--model-blp); }   /* 回測表格的 col-bl＝BL（只用均衡） */
+.sdot--ml, .compare-table th.col-blv::before { --dot: var(--model-ml); }    /* 回測表格的 col-blv＝BL（ML 觀點） */
+.sdot--mom { --dot: var(--model-mom); }
+.sdot--bench { --dot: var(--model-bench); }
+
+/* 交易紀錄的模型頁籤：選中時一律深玫瑰（accent-strong），模型靠色點區分 */
+.trade-tab.is-active[data-model] { background: var(--accent-strong); color: #fff; }
+/* 頁籤裡的策略色點：選中時加白圈，在深玫瑰底上也看得到 */
+.trade-tab .sdot { margin-right: 6px; }
+.trade-tab.is-active .sdot { box-shadow: 0 0 0 2px #fff; }
+
+/* ---------- 建議配置：過去表現（數字卡＋同期年化報酬橫條） ---------- */
+.history-stats {
+  margin: 8px 0 14px;
+}
+
+.history-bars {
+  margin: 0 0 16px;
+  overflow-x: auto;                /* 手機太窄時表格可橫向捲動，不擠壞欄位 */
+}
+
+/* 對照小表：沒有直線框，只留很淡的列分隔線；數字欄右對齊、等寬字 */
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+  color: var(--text-1);
+}
+
+.history-table caption {
+  margin-bottom: 4px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.history-table th,
+.history-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.history-table thead th {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.history-table thead th:first-child,
+.history-table tbody th {
+  text-align: left;
+  padding-left: 0;
+}
+
+.history-table tbody th {
+  font-weight: 500;
+}
+
+.history-table tbody th small {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background: var(--brand-soft);
+  color: var(--model-ml);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.history-table td {
+  text-align: right;
+  font-family: var(--font-mono);
+}
+
+.history-table tbody tr:last-child th,
+.history-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* 年化報酬欄：左邊一段色條軌道（長度依報酬，最高者滿格），右邊是數字 */
+.history-table__return {
+  width: 36%;
+}
+
+.history-table__cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.history-table__track {
+  flex: 1;
+  min-width: 60px;
+}
+
+.history-table__bar {
+  display: block;
+  height: 8px;
+  border-radius: 0 4px 4px 0;
+  background: var(--dot);          /* 顏色來自 .sdot--*，和全站策略色一致 */
+}
+
+.history-table__num {
+  min-width: 48px;
+}
+
+/* 建議那一列：字加粗、底色淡粉，色條稍粗 */
+.history-table tr.is-hero th,
+.history-table tr.is-hero td {
+  font-weight: 700;
+  background: var(--brand-soft);
+}
+
+.history-table tr.is-hero .history-table__bar {
+  height: 11px;
+}
+
+/* 按鈕列：按鈕和一句提醒並排、垂直置中，和下方的免責聲明之間留距離 */
+.history-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 4px 0 20px;
+}
+
+.history-actions__note {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* ---------- 歷史回測開頭：做法流程（四步橫排）＋比較組色點 ---------- */
+.wf-flow {
+  list-style: none;
+  counter-reset: wfstep;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;                       /* 留位置給步驟之間的箭頭 */
+  margin: 4px 0 14px;
+  padding: 0;
+}
+
+.wf-flow li {
+  position: relative;
+  counter-increment: wfstep;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.wf-flow li strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 14.5px;
+  color: var(--text-1);
+}
+
+/* 步驟編號：深玫瑰小圓 */
+.wf-flow li strong::before {
+  content: counter(wfstep);
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent-strong);
+  color: #fff;
+  font-size: 12px;
+}
+
+/* 步驟之間的箭頭 */
+.wf-flow li + li::before {
+  content: "→";
+  position: absolute;
+  left: -16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--brand-line);
+  font-weight: 700;
+}
+
+.wf-compare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 0 0 16px;
+}
+
+.wf-compare__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.wf-compare__list {
+  margin: 0;
+}
+
+.wf-compare__hint {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 900px) {
+  .wf-flow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wf-flow li:nth-child(3)::before {
+    display: none;                 /* 換行後第 3 步在新的一列開頭，不需要箭頭 */
+  }
+  .wf-compare__hint {
+    margin-left: 0;
+  }
+}
+
+/* ---------- 歷史回測「交易紀錄」：說明卡（取代長段文字） ---------- */
+.fact-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 4px 0 16px;
+}
+
+/* 說明卡用白底＋細框（不用粉底），頁面上的粉色只留給結論句，避免整片粉、字看不清 */
+.fact-grid__item {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1px solid var(--border-1);
+}
+
+.fact-grid__item dt {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+
+.fact-grid__item dd {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--text-1);
+}
+
+.trade-xlsx-hint {
+  margin: -4px 0 10px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 900px) {
+  .fact-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- 實際下單：四天下單流程（日期節點連線＋當天步驟＋買齊進度） ---------- */
+.sj-flow {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0 8px;
+  padding: 0;
+}
+
+.sj-flow__day {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* 日期列：圓點節點，節點右邊一條線連到下一天 */
+.sj-flow__date {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0 0 2px;
+  padding-left: 22px;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-1);
+}
+
+.sj-flow__date small {
+  font-family: var(--font-body, inherit);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent-strong);
+}
+
+.sj-flow__node {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  background: #fff;
+  border: 3px solid var(--accent-strong);
+}
+
+.sj-flow__node--done {
+  background: var(--accent-strong);
+}
+
+/* 連到下一天的線：接在日期文字後面（flex 撐滿剩下的寬度），一路延伸到下一欄的節點 */
+.sj-flow__day:not(:last-child) .sj-flow__date::after {
+  content: "";
+  flex: 1;
+  align-self: center;
+  margin: 0 -12px 0 6px;
+  border-top: 2px solid var(--brand-line);
+}
+
+.sj-flow__step {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid var(--border-1);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-1);
+}
+
+.sj-flow__step strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 14px;
+  color: var(--text-1);
+}
+
+/* 進度：底部固定，長度 = 已買齊檔數 / 7 */
+.sj-flow__progress {
+  margin-top: auto;
+  display: grid;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.sj-flow__progress b {
+  color: var(--accent-strong);
+  font-size: 14px;
+}
+
+.sj-flow__bar {
+  display: block;
+  height: 8px;
+  border-radius: 9999px;
+  background:
+    linear-gradient(var(--accent-strong), var(--accent-strong)) 0 0 / calc(var(--done) / 7 * 100%) 100% no-repeat,
+    var(--surface-3);
+}
+
+@media (max-width: 900px) {
+  .sj-flow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 18px;
+  }
+  .sj-flow__day:nth-child(2) .sj-flow__date::after {
+    display: none;                 /* 換行處不畫連線 */
+  }
+}
+
+@media (max-width: 560px) {
+  .sj-flow {
+    grid-template-columns: 1fr;
+  }
+  .sj-flow__date::after {
+    display: none;
+  }
+}
