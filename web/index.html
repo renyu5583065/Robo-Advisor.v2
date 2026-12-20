@@ -1075,10 +1075,14 @@
         <div class="research-grid">
           <div>
             <h3 id="sj-weights" class="section-anchor">目標權重 vs 實際權重</h3>
+            <p class="results__description">零股只能買整數股，實際買到的比例會和建議配置有一點落差。同一檔的兩根長條越接近，代表越照建議買到。</p>
+            <p id="weightTakeaway" class="viz-takeaway"></p>
             <div class="chart-box"><canvas id="weightChart" role="img" aria-label="各檔目標與實際權重"></canvas></div>
           </div>
           <div>
             <h3>實施差額拆解（bps，正數 = 成本）</h3>
+            <p class="results__description">實施差額是「實際買進的成本」比「決策當天收盤價全部買到」多花多少，單位 bps（1 bps＝0.01%）。拆成四個原因，看成本出在哪一步。</p>
+            <p id="isTakeaway" class="viz-takeaway"></p>
             <div class="chart-box"><canvas id="isChart" role="img" aria-label="實施差額四個組成"></canvas></div>
             <p class="results__note">決策價 = 2026-11-30 收盤價。<strong>延遲</strong>：決策到第一次下單的漲跌；
               <strong>補單</strong>：第一天沒買到、隔天買更貴；<strong>執行</strong>：成交價 − 下單當下賣價；

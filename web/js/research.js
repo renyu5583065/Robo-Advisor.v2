@@ -437,10 +437,22 @@
       },
     });
 
+    // 權重的一句話結論：最大落差是哪一檔、差幾個百分點
+    const gaps = ex.map((r) => ({ code: r.code, gap: (r.actual_weight - r.target_weight) * 100 }));
+    const worst = gaps.reduce((a, b) => (Math.abs(b.gap) > Math.abs(a.gap) ? b : a));
+    el("weightTakeaway").innerHTML =
+      `${ex.length} 檔的實際權重和目標最多只差 <strong>${Math.abs(worst.gap).toFixed(1)} 個百分點</strong>（${worst.code}，${worst.gap > 0 ? "多買" : "少買"}），整體配置和建議幾乎一樣。`;
+
     // 實施差額四個組成，換成 bps（除以「決策價全部買齊」的金額）
     const paper = ex.reduce((t, r) => t + r.target_shares * r.decision_price, 0);
     const parts = [["延遲", "delay_cost"], ["補單", "missed_fill_cost"], ["執行", "execution_cost"], ["機會", "opportunity_cost"]];
     const bps = parts.map(([, k]) => ex.reduce((t, r) => t + r[k], 0) / paper * 1e4);
+    // 實施差額的一句話結論：最大的組成是哪一項、佔合計幾成
+    const isTotal = bps.reduce((a, b) => a + b, 0);
+    const top = bps.indexOf(Math.max(...bps));
+    el("isTakeaway").innerHTML =
+      `合計 <strong>${isTotal.toFixed(0)} bps</strong>（約 ${(isTotal / 100).toFixed(1)}%），其中「${parts[top][0]}」就佔 ${bps[top].toFixed(0)} bps。` +
+      (parts[top][0] === "補單" ? `成本主要不是價差，而是第一天沒買到、隔天價格已經漲上去。` : "");
     chart("isChart", {
       type: "bar",
       data: {
