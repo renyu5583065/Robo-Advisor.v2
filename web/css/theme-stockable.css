@@ -71,8 +71,14 @@
   --rose-pale: var(--surface-2);
   --teal: var(--surface-deep);
   --teal-dark: var(--text-2);
-  --model-mpt: #A9524C;   /* MPT：深玫瑰（同粉色版） */
-  --model-bl: #55654A;    /* BL：鼠尾草綠（同粉色版） */
+  /* 策略代表色（12/20 起；跑過 dataviz 的色盲／一般視覺檢查，三色任兩兩都分得開）：
+     建議的 BL（ML 觀點）＝網站主色玫瑰；MPT＝藍；BL（只用均衡）＝琥珀；落選的動能觀點與策略基準＝灰（只當背景對照） */
+  --model-mpt: #2A78C0;   /* MPT：藍 */
+  --model-bl: #A9524C;    /* 建議配置卡片上的 BL＝BL（ML 觀點）：玫瑰 */
+  --model-ml: #A9524C;    /* BL（ML 觀點）：玫瑰 */
+  --model-blp: #C08A1A;   /* BL（只用均衡）：琥珀（對底色只有 2.9:1，旁邊一定配文字標籤） */
+  --model-mom: #8C837B;   /* BL（動能觀點）：暖灰（落選，背景對照） */
+  --model-bench: #B8AFA3; /* 策略基準：淺暖灰（虛線） */
   --radius-lg: var(--radius-card);
   --radius-md: var(--radius-control);
   --radius-sm: 8px;
@@ -567,7 +573,7 @@ main {
     top: auto;
     z-index: 30;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);   /* 手機底部分頁列：6 個分頁 */
     gap: 0;
     height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
     padding: 0 0 env(safe-area-inset-bottom);
@@ -614,7 +620,7 @@ main {
 
 /* 卡片（Panel）：18px 圓角＋髮絲線，沒有大陰影、沒有 24px 以上留白 */
 .card,
-#portfolioPage {
+:is(#portfolioPage, #wfPage) {
   border-radius: var(--radius-card);
   border: 1px solid var(--border-1);
   background: var(--surface-1);
@@ -647,7 +653,7 @@ main {
 /* 子標題：比內文（14px）大一級，一眼看得出段落層次 */
 .research-card h3,
 .results__breakdown h3,
-#portfolioPage .results__breakdown h3,
+:is(#portfolioPage, #wfPage) .results__breakdown h3,
 .results__block h3 {
   font-size: 18px;
   font-weight: 700;
@@ -935,7 +941,7 @@ main {
 }
 
 .compare-stats dd,
-#portfolioPage .compare-stats dd {
+:is(#portfolioPage, #wfPage) .compare-stats dd {
   font-family: var(--font-mono);
   font-size: 22px;
   font-weight: 700;
@@ -944,12 +950,12 @@ main {
 
 /* 表格：12–13px、表頭 11px 灰字、列之間淡髮絲線、hover 淡底 */
 .compare-table,
-#portfolioPage .compare-table {
+:is(#portfolioPage, #wfPage) .compare-table {
   font-size: 14px;
 }
 
 .compare-table th,
-#portfolioPage .compare-table th {
+:is(#portfolioPage, #wfPage) .compare-table th {
   font-size: 12px;
   font-weight: 500;
   color: var(--text-muted);
@@ -959,8 +965,8 @@ main {
 
 .compare-table th,
 .compare-table td,
-#portfolioPage .compare-table th,
-#portfolioPage .compare-table td {
+:is(#portfolioPage, #wfPage) .compare-table th,
+:is(#portfolioPage, #wfPage) .compare-table td {
   padding: 8px 10px;
 }
 
@@ -1135,3 +1141,94 @@ main {
   }
 }
 
+
+/* 建議配置：主推模型的「建議採用」小標籤 */
+.compare-col__badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--brand);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+/* 建議配置：這一期的 ML 觀點（每個觀點一張小卡，淺粉底＋左側玫瑰色條，和網站主色一致） */
+.ml-view-list {
+  list-style: none;
+  margin: 10px 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.ml-view {
+  padding: 10px 14px;
+  border-radius: var(--radius-control);
+  background: var(--brand-soft);
+  box-shadow: inset 3px 0 0 var(--brand-line);
+}
+
+.ml-view__claim {
+  margin: 0;
+  color: var(--text-1);
+}
+
+.ml-view__meta {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* 建議配置：各標的權重表（7 欄）。表頭用 <br> 分兩行、標的名稱可換行，1024px 寬也不用橫向捲動 */
+.weights-table th {
+  white-space: nowrap;   /* 只在 <br> 換行，不會把「權重」拆成兩行 */
+  vertical-align: bottom;
+  line-height: 1.3;
+}
+
+.weights-table th small {
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.weights-table td:first-child {
+  white-space: normal;
+  min-width: 150px;
+}
+
+
+/* ---------- 策略顏色記號：全站同一套圓點，表頭、圖例、表格列都用它 ---------- */
+/* 文字一律用文字色（不用策略色），策略色只放在旁邊的圓點上 */
+.compare-table .col-mpt,
+.compare-table .col-bl,
+.compare-table .col-blv {
+  color: var(--text-1);
+}
+
+.sdot,
+.compare-table th.col-mpt::before,
+.compare-table th.col-bl::before,
+.compare-table th.col-blv::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: 1px;
+  background: var(--dot, var(--text-muted));
+}
+
+.sdot--mpt, .compare-table th.col-mpt::before { --dot: var(--model-mpt); }
+.sdot--blp, .compare-table th.col-bl::before { --dot: var(--model-blp); }   /* 回測表格的 col-bl＝BL（只用均衡） */
+.sdot--ml, .compare-table th.col-blv::before { --dot: var(--model-ml); }    /* 回測表格的 col-blv＝BL（ML 觀點） */
+.sdot--mom { --dot: var(--model-mom); }
+.sdot--bench { --dot: var(--model-bench); }
+
+/* 交易紀錄的模型頁籤：選中時用該模型的顏色（琥珀太淺，配深色字） */
+.trade-tab.is-active[data-model="mpt"] { background: var(--model-mpt); color: #fff; }
+.trade-tab.is-active[data-model="blPrior"] { background: var(--model-blp); color: #2B1E08; }
+.trade-tab.is-active[data-model="blViews"] { background: var(--model-ml); color: #fff; }

@@ -1581,99 +1581,99 @@ body:has(.page--wide:not(.hidden)) .hero__inner {
 }
 
 /* 字級：原本這一頁會隨視窗放大到 20px，一個畫面看到的內容太少，改成全站統一（見第 12 節） */
-#portfolioPage {
+:is(#portfolioPage, #wfPage) {
   padding: clamp(20px, 2vw, 32px);
 }
 
-#portfolioPage .results__breakdown h3 {
+:is(#portfolioPage, #wfPage) .results__breakdown h3 {
   font-size: 1.15rem;
   margin-top: 8px;
 }
 
 /* 兩個模型的圓環圖與指標放大 */
-#portfolioPage .compare-grid {
+:is(#portfolioPage, #wfPage) .compare-grid {
   gap: 24px;
 }
 
-#portfolioPage .compare-col {
+:is(#portfolioPage, #wfPage) .compare-col {
   padding: 22px 24px 20px;
 }
 
-#portfolioPage .compare-col__title {
+:is(#portfolioPage, #wfPage) .compare-col__title {
   font-size: 1.3rem;
 }
 
 /* 圓環圖左右要放名稱標籤，容器改成橫長方形 */
-#portfolioPage .compare-col__chart {
+:is(#portfolioPage, #wfPage) .compare-col__chart {
   max-width: 560px;
   aspect-ratio: 16 / 10;
   margin-bottom: 14px;
 }
 
-#portfolioPage .compare-stats dt {
+:is(#portfolioPage, #wfPage) .compare-stats dt {
   font-size: 0.8rem;
 }
 
-#portfolioPage .compare-stats dd {
+:is(#portfolioPage, #wfPage) .compare-stats dd {
   font-size: 1.35rem;
 }
 
 /* 表格字級與間距放大 */
-#portfolioPage .compare-table {
+:is(#portfolioPage, #wfPage) .compare-table {
   font-size: 0.95rem;
 }
 
-#portfolioPage .compare-table th {
+:is(#portfolioPage, #wfPage) .compare-table th {
   font-size: 0.84rem;
 }
 
-#portfolioPage .compare-table th,
-#portfolioPage .compare-table td {
+:is(#portfolioPage, #wfPage) .compare-table th,
+:is(#portfolioPage, #wfPage) .compare-table td {
   padding: 10px 12px;
 }
 
-#portfolioPage .compare-table--defs-inline .metric-def-toggle {
+:is(#portfolioPage, #wfPage) .compare-table--defs-inline .metric-def-toggle {
   max-width: 320px;
 }
 
 /* 交易紀錄明細欄位多，間距收小一點，筆電寬度也不必橫向捲動 */
-#portfolioPage .trade-table th,
-#portfolioPage .trade-table td {
+:is(#portfolioPage, #wfPage) .trade-table th,
+:is(#portfolioPage, #wfPage) .trade-table td {
   padding: 8px 8px;
 }
 
 /* 回測走勢圖放大，高度隨螢幕寬度調整 */
-#portfolioPage .nav-chart {
+:is(#portfolioPage, #wfPage) .nav-chart {
   height: clamp(280px, 32vw, 560px);
   margin-bottom: 20px;
 }
 
 @media (max-width: 960px) {
-  #portfolioPage {
+  :is(#portfolioPage, #wfPage) {
     padding: 32px;
   }
 }
 
 @media (max-width: 560px) {
-  #portfolioPage {
+  :is(#portfolioPage, #wfPage) {
     padding: 24px 18px;
   }
 
-  #portfolioPage .compare-col__chart {
+  :is(#portfolioPage, #wfPage) .compare-col__chart {
     max-width: 240px;
     aspect-ratio: 1 / 1;               /* 手機放不下旁邊的標籤，圓環圖維持正方形，名稱改看下方清單 */
   }
 
-  #portfolioPage .compare-table {
+  :is(#portfolioPage, #wfPage) .compare-table {
     font-size: 0.88rem;
   }
 
-  #portfolioPage .compare-table th,
-  #portfolioPage .compare-table td {
+  :is(#portfolioPage, #wfPage) .compare-table th,
+  :is(#portfolioPage, #wfPage) .compare-table td {
     padding: 8px;
   }
 
-  #portfolioPage .compare-table--defs-inline .metric-def-toggle {
+  :is(#portfolioPage, #wfPage) .compare-table--defs-inline .metric-def-toggle {
     max-width: 36vw;
   }
 }

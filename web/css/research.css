@@ -297,3 +297,95 @@
   margin-right: 8px;
   vertical-align: 0;
 }
+
+/* ---------- 回測驗證：「為什麼選 ML 觀點」的圖表（12/20） ---------- */
+/* 全區共用的策略顏色記號（圓點＋名稱） */
+.strategy-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 4px 0 14px;
+  padding: 0;
+  font-size: 0.9rem;
+  color: var(--text-1);
+}
+
+.strategy-legend small {
+  color: var(--text-muted);
+}
+
+/* 每個問題下方的一句話結論（由資料算出） */
+.viz-takeaway {
+  margin: 2px 0 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--brand-soft);
+  color: var(--text-1);
+}
+
+.chart-box--square {
+  height: 320px;
+}
+
+.chart-box--dumbbell {
+  height: 240px;
+}
+
+/* 整段績效表：MPT（基準）下方加一條較粗的分隔線 */
+.perf-table .perf-table__baseline td {
+  border-bottom: 2px solid var(--border-2);
+}
+
+.row-tag {
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+/* 圖表的數字表格：預設收起來，要看再展開（給要逐格核對的人、也是無障礙的替代內容） */
+.viz-table {
+  margin: 4px 0 14px;
+}
+
+.viz-table summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+/* bootstrap 抽樣分布：三張小圖上下排 */
+.boot-charts {
+  display: grid;
+  gap: 10px;
+}
+
+.boot-chart {
+  margin: 0;
+}
+
+.boot-chart figcaption {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-1);
+}
+
+.boot-chart figcaption .muted {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.boot-chart__plot {
+  position: relative;
+  height: 90px;
+}
+
+.boot-chart__stat {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}

@@ -13,7 +13,7 @@
     href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
-  <!-- 研究成果（ML 觀點、回測驗證、實際下單）三個分頁的樣式 -->
+  <!-- 研究成果（ML 觀點、歷史回測、方法驗證、實際下單）分頁的樣式 -->
   <link rel="stylesheet" href="css/research.css">
   <!-- 試驗版主題：依 stockable 設計規格重新呈現；拿掉這一行就回到原本的粉色版 -->
   <link rel="stylesheet" href="css/theme-stockable.css">
@@ -33,7 +33,7 @@
 
   <!-- 分頁標籤：五個分頁依專案流程排列，捲動時固定在畫面上方（app-tabs.js 負責切換）。
        每個分頁附一行說明（.main-tab__desc）：試驗版主題在寬螢幕把這排改成左側「專案流程」導覽時才顯示；
-       「建議配置」「ML 觀點」「回測驗證」「實際下單」下方附可收合的頁面區塊清單，點選可快速跳到對應標題區塊（app-tabs.js 依 .main-tab-group 自動處理） -->
+       「建議配置」「ML 觀點」「歷史回測」「方法驗證」「實際下單」下方附可收合的頁面區塊清單，點選可快速跳到對應標題區塊（app-tabs.js 依 .main-tab-group 自動處理） -->
   <nav class="main-tabs" role="tablist" aria-label="專案內容">
     <button type="button" class="main-tab" role="tab" data-tab="assess" aria-controls="panel-assess"><span
         class="main-tab__num">1</span><span class="main-tab__text"><span class="main-tab__label">風險評估</span><span
@@ -53,16 +53,13 @@
       </div>
       <div id="portfolioSubnav" class="main-tab-sub is-collapsed">
         <ul class="main-tab-sub__list" aria-label="建議配置頁面區塊">
-          <li><a class="main-tab-sub__link" href="#portfolio-compare" data-section="portfolio-compare">兩種模型的建議配置</a>
+          <li><a class="main-tab-sub__link" href="#portfolio-compare" data-section="portfolio-compare">你的建議配置</a>
+          </li>
+          <li><a class="main-tab-sub__link" href="#portfolio-views" data-section="portfolio-views">這一期的 ML 觀點</a>
           </li>
           <li><a class="main-tab-sub__link" href="#portfolio-weights" data-section="portfolio-weights">各標的權重與預期報酬</a>
           </li>
-          <li><a class="main-tab-sub__link" href="#portfolio-wf" data-section="portfolio-wf">Walk-forward 回測</a></li>
-          <li><a class="main-tab-sub__link" href="#portfolio-yearly" data-section="portfolio-yearly">各年度報酬</a></li>
-          <li><a class="main-tab-sub__link" href="#portfolio-cost" data-section="portfolio-cost">交易成本</a></li>
-          <li><a class="main-tab-sub__link" href="#portfolio-decisions"
-              data-section="portfolio-decisions">每年的決策：權重與觀點</a></li>
-          <li><a class="main-tab-sub__link" href="#portfolio-trades" data-section="portfolio-trades">交易紀錄</a></li>
+          <li><a class="main-tab-sub__link" href="#portfolio-history" data-section="portfolio-history">過去表現</a></li>
         </ul>
       </div>
     </div>
@@ -93,10 +90,10 @@
     <div class="main-tab-group" data-tab-group="backtest" role="none">
       <div class="main-tab-head" role="none">
         <button type="button" class="main-tab" role="tab" data-tab="backtest" aria-controls="panel-backtest"><span
-            class="main-tab__num">4</span><span class="main-tab__text"><span class="main-tab__label">回測驗證</span><span
-              class="main-tab__desc">用過去幾年的資料模擬，檢查這套方法是不是真的有用</span></span></button>
+            class="main-tab__num">4</span><span class="main-tab__text"><span class="main-tab__label">歷史回測</span><span
+              class="main-tab__desc">用你的風險分數回到過去，看建議配置實際會賺賠多少</span></span></button>
         <button type="button" class="main-tab__toggle" data-toggle-sub="backtestSubnav" aria-expanded="false"
-          aria-controls="backtestSubnav" aria-label="展開或收合回測驗證區塊清單" title="展開／收合區塊清單">
+          aria-controls="backtestSubnav" aria-label="展開或收合歷史回測區塊清單" title="展開／收合區塊清單">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
             <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
               stroke-linejoin="round" />
@@ -104,11 +101,34 @@
         </button>
       </div>
       <div id="backtestSubnav" class="main-tab-sub is-collapsed">
-        <ul class="main-tab-sub__list" aria-label="回測驗證頁面區塊">
-          <li><a class="main-tab-sub__link" href="#bt-overview" data-section="bt-overview">做法與重點數字</a></li>
-          <li><a class="main-tab-sub__link" href="#bt-nav" data-section="bt-nav">累積報酬走勢</a></li>
-          <li><a class="main-tab-sub__link" href="#bt-perf" data-section="bt-perf">整段與各年度績效</a></li>
-          <li><a class="main-tab-sub__link" href="#bt-robust" data-section="bt-robust">穩健性檢查</a></li>
+        <ul class="main-tab-sub__list" aria-label="歷史回測頁面區塊">
+          <li><a class="main-tab-sub__link" href="#bt-wf" data-section="bt-wf">用你的分數回測</a></li>
+          <li><a class="main-tab-sub__link" href="#bt-yearly" data-section="bt-yearly">各年度報酬</a></li>
+          <li><a class="main-tab-sub__link" href="#bt-cost" data-section="bt-cost">交易成本</a></li>
+          <li><a class="main-tab-sub__link" href="#bt-decisions" data-section="bt-decisions">每年的決策：權重與觀點</a></li>
+          <li><a class="main-tab-sub__link" href="#bt-trades" data-section="bt-trades">交易紀錄</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="main-tab-group" data-tab-group="method" role="none">
+      <div class="main-tab-head" role="none">
+        <button type="button" class="main-tab" role="tab" data-tab="method" aria-controls="panel-method"><span
+            class="main-tab__num">5</span><span class="main-tab__text"><span class="main-tab__label">方法驗證</span><span
+              class="main-tab__desc">比較 BL 該用哪種觀點，並檢查好成績是不是運氣</span></span></button>
+        <button type="button" class="main-tab__toggle" data-toggle-sub="methodSubnav" aria-expanded="false"
+          aria-controls="methodSubnav" aria-label="展開或收合方法驗證區塊清單" title="展開／收合區塊清單">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+      <div id="methodSubnav" class="main-tab-sub is-collapsed">
+        <ul class="main-tab-sub__list" aria-label="方法驗證頁面區塊">
+          <li><a class="main-tab-sub__link" href="#bt-overview" data-section="bt-overview">為什麼選 ML 觀點</a></li>
+          <li><a class="main-tab-sub__link" href="#bt-perf" data-section="bt-perf">① 哪一種觀點最好</a></li>
+          <li><a class="main-tab-sub__link" href="#bt-yearly55" data-section="bt-yearly55">② 每年都比較好嗎</a></li>
+          <li><a class="main-tab-sub__link" href="#bt-robust" data-section="bt-robust">③ 會不會只是運氣</a></li>
           <li><a class="main-tab-sub__link" href="#bt-limits" data-section="bt-limits">限制</a></li>
         </ul>
       </div>
@@ -116,7 +136,7 @@
     <div class="main-tab-group" data-tab-group="shioaji" role="none">
       <div class="main-tab-head" role="none">
         <button type="button" class="main-tab" role="tab" data-tab="shioaji" aria-controls="panel-shioaji"><span
-            class="main-tab__num">5</span><span class="main-tab__text"><span class="main-tab__label">實際下單</span><span
+            class="main-tab__num">6</span><span class="main-tab__text"><span class="main-tab__label">實際下單</span><span
               class="main-tab__desc">透過券商 API，在模擬帳號裡真的把股票買進來</span></span></button>
         <button type="button" class="main-tab__toggle" data-toggle-sub="shioajiSubnav" aria-expanded="false"
           aria-controls="shioajiSubnav" aria-label="展開或收合實際下單區塊清單" title="展開／收合區塊清單">
@@ -175,8 +195,14 @@
           </li>
           <li class="flow__item">
             <a href="#backtest">
-              <strong>回測驗證</strong>
-              <span>Walk-forward、扣交易成本、bootstrap 檢定</span>
+              <strong>歷史回測</strong>
+              <span>用你的分數 walk-forward、扣交易成本</span>
+            </a>
+          </li>
+          <li class="flow__item">
+            <a href="#method">
+              <strong>方法驗證</strong>
+              <span>比較觀點來源、bootstrap 檢定</span>
             </a>
           </li>
           <li class="flow__item">
@@ -378,10 +404,10 @@
 
       <section id="portfolioPage" class="card results" aria-live="polite">
 
-        <p class="card__stage">建議投資組合・MPT vs Black–Litterman</p>
+        <p class="card__stage">建議投資組合・Black–Litterman（ML 觀點）</p>
 
         <div id="portfolioBlock" class="results__block">
-          <h2 id="portfolio-compare" class="results__title section-anchor">兩種模型的建議配置</h2>
+          <h2 id="portfolio-compare" class="results__title section-anchor">你的建議配置</h2>
 
           <!-- 風險類型切換：用三種類型的代表分數（區間中點）重算配置，看不同風險承受度的差別 -->
           <div class="risk-switch" role="group" aria-labelledby="riskSwitchLabel">
@@ -409,7 +435,8 @@
               依<span id="portfolioScoreLabel">你的風險分數</span> <strong id="portfolioScore"></strong>，
               兩種模型都把年化波動控制在 <strong id="portfolioTarget"></strong> 以內（個股不超過 10%、ETF 不超過 40%、不放空<span
                 id="portfolioClassCap"></span>），
-              只差在<strong>怎麼估計未來報酬</strong>：MPT 直接用過去的平均報酬，Black–Litterman 從市場均衡出發，可再加入投資觀點。</p>
+              只差在<strong>怎麼估計未來報酬</strong>：MPT 直接用過去的平均報酬；Black–Litterman 從市場均衡出發，再加入 ML 模型預測的觀點。
+              「方法驗證」中 BL（ML 觀點）的夏普值最高，所以<strong>建議採用右邊的 BL 配置</strong>，MPT 留作比較。</p>
 
             <!-- 兩欄並排：MPT / BL 各自的圓環圖與三項指標 -->
             <div class="compare-grid">
@@ -422,22 +449,22 @@
                 <ul id="mptLegend" class="donut-legend" aria-hidden="true" hidden></ul>
                 <dl class="compare-stats">
                   <div>
-                    <dt>預期年化報酬</dt>
+                    <dt>回測年化報酬</dt>
                     <dd id="mptReturn"></dd>
                   </div>
                   <div>
-                    <dt>年化波動</dt>
+                    <dt>回測年化波動</dt>
                     <dd id="mptRisk"></dd>
                   </div>
                   <div>
-                    <dt>夏普值</dt>
+                    <dt>回測夏普值</dt>
                     <dd id="mptSharpe"></dd>
                   </div>
                 </dl>
               </div>
               <div class="compare-col compare-col--bl">
-                <h3 class="compare-col__title">Black–Litterman</h3>
-                <p id="blSub" class="compare-col__sub">預期報酬＝市場均衡</p>
+                <h3 class="compare-col__title">Black–Litterman <span class="compare-col__badge">建議採用</span></h3>
+                <p id="blSub" class="compare-col__sub">預期報酬＝市場均衡＋ML 觀點</p>
                 <div class="compare-col__chart">
                   <canvas id="blCanvas" width="240" height="240" role="img"
                     aria-label="Black–Litterman 配置的權重圓環圖"></canvas>
@@ -445,36 +472,48 @@
                 <ul id="blLegend" class="donut-legend" aria-hidden="true" hidden></ul>
                 <dl class="compare-stats">
                   <div>
-                    <dt>預期年化報酬</dt>
+                    <dt>回測年化報酬</dt>
                     <dd id="blReturn"></dd>
                   </div>
                   <div>
-                    <dt>年化波動</dt>
+                    <dt>回測年化波動</dt>
                     <dd id="blRisk"></dd>
                   </div>
                   <div>
-                    <dt>夏普值</dt>
+                    <dt>回測夏普值</dt>
                     <dd id="blSharpe"></dd>
                   </div>
                 </dl>
               </div>
             </div>
-            <p class="results__note compare-note">兩邊的預期報酬是各自模型「自己估的」，不能直接比大小：
-              MPT 的數字來自過去幾年的實際漲幅，通常偏樂觀；兩種方法過去實際表現如何，請看下方的 walk-forward 歷史驗證。</p>
+            <p class="results__note compare-note">卡片上的三個數字是<strong>用同一套方法回測</strong>的實際表現（<span id="cardBacktestPeriod">2022～2026</span>，每年重新估計、扣交易成本），兩邊可以直接比較；
+              下方表格的「歷史平均報酬」「BL 預期報酬」則是兩個模型各自對未來的估計。完整回測在「歷史回測」分頁。</p>
+
+            <!-- 這一期的 ML 觀點：BL 和只用均衡相比，權重為什麼會不一樣 -->
+            <div class="results__breakdown">
+              <h3 id="portfolio-views" class="section-anchor">這一期的 ML 觀點</h3>
+              <p class="results__description">ML 模型（Ridge 迴歸）用到 <span id="viewsAsOf"></span> 為止的資料，預測 8 檔標的下一季（63 個交易日）誰會比較強，
+                挑出最有把握的兩組「A 會贏 B」交給 BL。BL 依觀點的信心，把權重從「只用均衡」往觀點的方向調整。</p>
+              <ul id="mlViewList" class="ml-view-list"></ul>
+              <p class="results__note">信心是用模型過去一年的預測誤差換算的，目前只有個位數百分比，所以權重只會小幅調整。
+                BL 會把所有觀點和波動上限放在一起重新配置，個別標的不一定照單一觀點的方向變動；每檔實際調了多少，看下表「觀點造成的調整」。
+                觀點怎麼產生、過去準不準，請看「ML 觀點」分頁。</p>
+            </div>
 
             <!-- 每檔標的的權重與預期報酬對照 -->
             <div class="results__breakdown">
               <h3 id="portfolio-weights" class="section-anchor">各標的權重與預期報酬</h3>
               <div class="table-scroll">
-                <table class="compare-table">
+                <table class="compare-table weights-table">
                   <thead>
                     <tr>
                       <th scope="col">標的</th>
-                      <th scope="col" class="num">MPT 權重</th>
-                      <th scope="col" class="num">BL 權重</th>
-                      <th scope="col" class="num">差異</th>
-                      <th scope="col" class="num">歷史平均報酬</th>
-                      <th scope="col" class="num">BL 預期報酬</th>
+                      <th scope="col" class="num"><span class="sdot sdot--mpt"></span>MPT<br>權重</th>
+                      <th scope="col" class="num"><span class="sdot sdot--blp"></span>BL 權重<br><small>只用均衡</small></th>
+                      <th scope="col" class="num"><span class="sdot sdot--ml"></span>BL 權重<br><small>ML 觀點（建議）</small></th>
+                      <th scope="col" class="num">觀點造成<br>的調整</th>
+                      <th scope="col" class="num">歷史平均<br>報酬</th>
+                      <th scope="col" class="num">BL 預期<br>報酬</th>
                     </tr>
                   </thead>
                   <tbody id="compareTableBody"></tbody>
@@ -482,95 +521,11 @@
               </div>
             </div>
 
-            <!-- 歷史驗證：Walk-forward 回測（每年底重新估計） -->
-            <div class="results__breakdown wf">
-              <h3 id="portfolio-wf" class="section-anchor">歷史驗證：Walk-forward 回測（每年重新估計）</h3>
-              <p class="results__description">上面的建議用到最新的資料，無法直接驗證。這裡用<strong>同一套方法</strong>回到過去：
-                每年底只用當時以前的資料重新估計（估計期從 2018 年起逐年拉長），隔年照新權重持有、每季再平衡，連續檢驗多年，
-                並扣除交易成本。BL 分兩種：只用市場均衡（目前採用），以及加上自動產生的動能觀點（參考）。</p>
-              <p id="wfStatus" class="portfolio-status">正在計算 walk-forward 回測…</p>
-              <div id="wfContent" class="hidden">
-                <div class="nav-chart">
-                  <canvas id="wfNavCanvas" role="img" aria-label="Walk-forward 回測各策略累積報酬"></canvas>
-                </div>
-                <p id="wfBasis" class="metric-basis"></p>
-                <div class="table-scroll">
-                  <table class="compare-table compare-table--metrics compare-table--defs compare-table--defs-inline">
-                    <thead>
-                      <tr>
-                        <th scope="col">整段績效<br><small>點指標看計算標準</small></th>
-                        <th scope="col" class="num col-mpt">MPT</th>
-                        <th scope="col" class="num col-bl">BL（只用均衡）</th>
-                        <th scope="col" class="num col-blv">BL（動能觀點）</th>
-                        <th scope="col" class="num">策略基準</th>
-                      </tr>
-                    </thead>
-                    <tbody id="wfMetricsBody"></tbody>
-                  </table>
-                </div>
-
-                <h3 id="portfolio-yearly" class="section-anchor">各年度報酬（扣成本後）</h3>
-                <div class="table-scroll">
-                  <table class="compare-table compare-table--metrics">
-                    <thead>
-                      <tr>
-                        <th scope="col">持有期</th>
-                        <th scope="col" class="num col-mpt">MPT</th>
-                        <th scope="col" class="num col-bl">BL（只用均衡）</th>
-                        <th scope="col" class="num col-blv">BL（動能觀點）</th>
-                        <th scope="col" class="num">策略基準</th>
-                      </tr>
-                    </thead>
-                    <tbody id="wfYearlyBody"></tbody>
-                  </table>
-                </div>
-                <p id="wfYearlyNote" class="trade-summary"></p>
-
-                <h3 id="portfolio-cost" class="section-anchor">交易成本</h3>
-                <div class="table-scroll">
-                  <table class="compare-table compare-table--metrics">
-                    <thead>
-                      <tr>
-                        <th scope="col">成本明細</th>
-                        <th scope="col" class="num col-mpt">MPT</th>
-                        <th scope="col" class="num col-bl">BL（只用均衡）</th>
-                        <th scope="col" class="num col-blv">BL（動能觀點）</th>
-                        <th scope="col" class="num">策略基準</th>
-                      </tr>
-                    </thead>
-                    <tbody id="costBody"></tbody>
-                  </table>
-                </div>
-                <p id="costAssumptions" class="results__description cost-assumptions"></p>
-
-                <h3 id="portfolio-decisions" class="section-anchor">每年的決策：權重與觀點</h3>
-                <p class="results__description">點年份展開：當年用來建模的資料期間、目標波動度、三個模型的權重，
-                  以及動能訊號產生的觀點（預期差距 Q、信心）和持有期結束後的實際結果。觀點的信心決定 BL 的不確定性 Ω，信心 0 等於不採用。</p>
-                <div id="wfDecisions" class="trade-log"></div>
-
-                <h3 id="portfolio-trades" class="section-anchor">交易紀錄</h3>
-                <p class="results__description">建倉、每季再平衡與每年重新估計的逐檔買賣（扣成本後，成本 1 倍），點日期展開明細。
-                  成交價為<strong>當日開盤價</strong>（年底收盤後決策、隔天開盤成交；還原價，和當時實際成交價不同）；
-                  <strong>股數</strong>為零股整數股（1 股為單位），買不到的零頭留成現金（不計息）。
-                  下載的 Excel 檔內含三個模型，各放在一個工作表；「下載持股明細」可取得每次交易後各檔的股數、市值與現金。成本率超過 1% 的列會標示出來，多半是小額交易被最低手續費吃掉。
-                </p>
-                <div class="trade-toolbar">
-                  <div class="trade-tabs" role="tablist" aria-label="選擇模型">
-                    <button type="button" class="trade-tab is-active" role="tab" aria-selected="true"
-                      data-model="mpt">MPT</button>
-                    <button type="button" class="trade-tab" role="tab" aria-selected="false"
-                      data-model="blPrior">BL（只用均衡）</button>
-                    <button type="button" class="trade-tab" role="tab" aria-selected="false"
-                      data-model="blViews">BL（動能觀點）</button>
-                  </div>
-                  <button id="tradeXlsxBtn" type="button" class="btn btn--ghost btn--small" title="三個模型各一個工作表">下載交易紀錄
-                    Excel</button>
-                  <button id="holdingsXlsxBtn" type="button" class="btn btn--ghost btn--small" title="三個模型各一個工作表">下載持股明細
-                    Excel</button>
-                </div>
-                <p id="tradeSummary" class="trade-summary"></p>
-                <div id="tradeLog" class="trade-log"></div>
-              </div>
+            <!-- 過去表現摘要：完整的 walk-forward 回測在「歷史回測」分頁 -->
+            <div class="results__breakdown">
+              <h3 id="portfolio-history" class="section-anchor">過去表現</h3>
+              <p id="wfSummary" class="results__description">正在用同一套方法回測過去幾年的表現…</p>
+              <button id="toBacktestBtn" type="button" class="btn btn--secondary">看完整回測 →</button>
             </div>
 
             <p class="results__description">此為教學用模型結果，不代表未來表現，也不是個人化投資建議。</p>
@@ -586,7 +541,7 @@
 
     </div>
 
-    <!-- 分頁 3～5 的內容由 research.js 從 data/research.json 填入；不用先填問卷就能看 -->
+    <!-- 分頁 3～6 的內容（歷史回測除外，它是即時計算）由 research.js 從 data/research.json 填入；不用先填問卷就能看 -->
 
     <!-- ===================== 分頁 3：ML 觀點 ===================== -->
     <div id="panel-ml" class="tab-panel page page--wide research-page hidden" role="tabpanel" aria-label="ML 觀點">
@@ -718,13 +673,116 @@
       </section>
     </div>
 
-    <!-- ===================== 分頁 4：回測驗證 ===================== -->
-    <div id="panel-backtest" class="tab-panel page page--wide research-page hidden" role="tabpanel" aria-label="回測驗證">
-      <section id="backtest" class="card research-card">
-        <p class="card__stage">B・回測驗證</p>
-        <h2 id="bt-overview" class="research-title section-anchor">加上 ML 觀點後，扣掉交易成本仍然勝過不下觀點的 BL 和 MPT</h2>
-        <p class="results__description">Walk-forward：每年底只用當時以前的資料重新估計，隔年照新權重持有、每季再平衡，
-          扣除手續費、證交稅與買賣價差（2022-01 ～ 2026-11，風險分數 55）。</p>
+    <!-- ===================== 分頁 4：歷史回測（用使用者的風險分數即時計算） ===================== -->
+    <div id="panel-backtest" class="tab-panel page page--wide research-page hidden" role="tabpanel" aria-label="歷史回測">
+      <!-- 上半部：用使用者的風險分數即時計算（app-portfolio.js 填入） -->
+      <section id="wfPage" class="card results" aria-live="polite">
+        <p class="card__stage">歷史回測・用你的分數</p>
+        <h2 id="bt-wf" class="results__title section-anchor">用<span id="wfScoreLabel">你的風險分數</span>回測三種配置</h2>
+        <p class="results__description">建議配置用到最新的資料，無法直接驗證。這裡用<strong>同一套方法</strong>回到過去：
+          每年底只用當時以前的資料重新估計（估計期從 2018 年起逐年拉長），隔年照新權重持有、每季再平衡，連續檢驗多年，並扣除交易成本。
+          三種配置：MPT、BL（只用均衡），以及<strong>建議採用的 BL（ML 觀點）</strong>。要換風險類型，請到「建議配置」分頁切換。</p>
+        <div class="results__breakdown wf">
+          <p id="wfStatus" class="portfolio-status">正在計算 walk-forward 回測…</p>
+          <div id="wfContent" class="hidden">
+            <div class="nav-chart">
+              <canvas id="wfNavCanvas" role="img" aria-label="Walk-forward 回測各策略累積報酬"></canvas>
+            </div>
+            <p id="wfBasis" class="metric-basis"></p>
+            <div class="table-scroll">
+              <table class="compare-table compare-table--metrics compare-table--defs compare-table--defs-inline">
+                <thead>
+                  <tr>
+                    <th scope="col">整段績效<br><small>點指標看計算標準</small></th>
+                    <th scope="col" class="num col-mpt">MPT</th>
+                    <th scope="col" class="num col-bl">BL（只用均衡）</th>
+                    <th scope="col" class="num col-blv">BL（ML 觀點）</th>
+                    <th scope="col" class="num">策略基準</th>
+                  </tr>
+                </thead>
+                <tbody id="wfMetricsBody"></tbody>
+              </table>
+            </div>
+
+            <h3 id="bt-yearly" class="section-anchor">各年度報酬（扣成本後）</h3>
+            <div class="table-scroll">
+              <table class="compare-table compare-table--metrics">
+                <thead>
+                  <tr>
+                    <th scope="col">持有期</th>
+                    <th scope="col" class="num col-mpt">MPT</th>
+                    <th scope="col" class="num col-bl">BL（只用均衡）</th>
+                    <th scope="col" class="num col-blv">BL（ML 觀點）</th>
+                    <th scope="col" class="num">策略基準</th>
+                  </tr>
+                </thead>
+                <tbody id="wfYearlyBody"></tbody>
+              </table>
+            </div>
+            <p id="wfYearlyNote" class="trade-summary"></p>
+
+            <h3 id="bt-cost" class="section-anchor">交易成本</h3>
+            <div class="table-scroll">
+              <table class="compare-table compare-table--metrics">
+                <thead>
+                  <tr>
+                    <th scope="col">成本明細</th>
+                    <th scope="col" class="num col-mpt">MPT</th>
+                    <th scope="col" class="num col-bl">BL（只用均衡）</th>
+                    <th scope="col" class="num col-blv">BL（ML 觀點）</th>
+                    <th scope="col" class="num">策略基準</th>
+                  </tr>
+                </thead>
+                <tbody id="costBody"></tbody>
+              </table>
+            </div>
+            <p id="costAssumptions" class="results__description cost-assumptions"></p>
+
+            <h3 id="bt-decisions" class="section-anchor">每年的決策：權重與觀點</h3>
+            <p class="results__description">點年份展開：當年用來建模的資料期間、目標波動度、三個模型的權重，
+              以及當年 ML 觀點的方向事後對不對。觀點怎麼產生、每一年的逐筆檢驗，請看「ML 觀點」分頁的「觀點事後對了嗎」。</p>
+            <div id="wfDecisions" class="trade-log"></div>
+
+            <h3 id="bt-trades" class="section-anchor">交易紀錄</h3>
+            <p class="results__description">建倉、每季再平衡與每年重新估計的逐檔買賣（扣成本後，成本 1 倍），點日期展開明細。
+              成交價為<strong>當日開盤價</strong>（年底收盤後決策、隔天開盤成交；還原價，和當時實際成交價不同）；
+              <strong>股數</strong>為零股整數股（1 股為單位），買不到的零頭留成現金（不計息）。
+              下載的 Excel 檔內含三個模型，各放在一個工作表；「下載持股明細」可取得每次交易後各檔的股數、市值與現金。成本率超過 1% 的列會標示出來，多半是小額交易被最低手續費吃掉。
+            </p>
+            <div class="trade-toolbar">
+              <div class="trade-tabs" role="tablist" aria-label="選擇模型">
+                <button type="button" class="trade-tab is-active" role="tab" aria-selected="true"
+                  data-model="mpt">MPT</button>
+                <button type="button" class="trade-tab" role="tab" aria-selected="false"
+                  data-model="blPrior">BL（只用均衡）</button>
+                <button type="button" class="trade-tab" role="tab" aria-selected="false"
+                  data-model="blViews">BL（ML 觀點）</button>
+              </div>
+              <button id="tradeXlsxBtn" type="button" class="btn btn--ghost btn--small" title="三個模型各一個工作表">下載交易紀錄
+                Excel</button>
+              <button id="holdingsXlsxBtn" type="button" class="btn btn--ghost btn--small" title="三個模型各一個工作表">下載持股明細
+                Excel</button>
+            </div>
+            <p id="tradeSummary" class="trade-summary"></p>
+            <div id="tradeLog" class="trade-log"></div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ===================== 分頁 5：方法驗證（固定風險分數 55，research.js 從 research.json 填入） ===================== -->
+    <div id="panel-method" class="tab-panel page page--wide research-page hidden" role="tabpanel" aria-label="方法驗證">
+      <section id="methodCard" class="card research-card">
+        <p class="card__stage">方法驗證・固定風險分數 55</p>
+        <h2 id="bt-overview" class="research-title section-anchor">為什麼建議的 BL 要加上 ML 觀點？</h2>
+        <p class="results__description">「歷史回測」分頁用你的分數回測了建議配置。這裡往回一步，回答三個問題：
+          <strong>BL 用哪一種觀點最好</strong>、<strong>是不是每年都比較好</strong>、<strong>會不會只是運氣</strong>。
+          四組策略用同一套 walk-forward（每年底重新估計、每季再平衡、扣交易成本，2022-01 ～ 2026-11）；
+          因為要重抽樣 5,000 次，<strong>固定用風險分數 55 預先算好</strong>，不會隨你的分數改變。</p>
+
+        <!-- 全頁共用的策略顏色記號（research.js 填入） -->
+        <ul id="btLegend" class="strategy-legend" aria-label="策略顏色"></ul>
 
         <!-- 重點數字（research.js 填入） -->
         <div class="kpi-row">
@@ -734,17 +792,21 @@
               id="kpiP">—</strong><span class="kpi__sub">bootstrap 單尾 p 值</span></div>
         </div>
 
-        <div id="bt-nav" class="chart-box section-anchor"><canvas id="navChart" role="img"
-            aria-label="各策略累積報酬"></canvas></div>
-
+        <!-- ① 整段績效：報酬–波動散點圖＋表格 -->
+        <h3 id="bt-perf" class="section-anchor">① 哪一種觀點最好？四組策略的整段績效</h3>
+        <p id="perfTakeaway" class="viz-takeaway"></p>
         <div class="research-grid">
           <div>
-            <h3 id="bt-perf" class="section-anchor">整段績效（扣成本後）</h3>
+            <div class="chart-box chart-box--square"><canvas id="riskReturnChart" role="img"
+                aria-label="四組策略的年化波動與年化報酬散點圖"></canvas></div>
+            <p class="results__note">越往<strong>左上</strong>越好：波動一樣時報酬越高越好。</p>
+          </div>
+          <div>
             <div class="table-scroll">
-              <table class="compare-table compare-table--metrics research-table">
+              <table class="compare-table compare-table--metrics research-table perf-table">
                 <thead>
                   <tr>
-                    <th scope="col">策略</th>
+                    <th scope="col">策略（扣成本後）</th>
                     <th scope="col" class="num">年化報酬</th>
                     <th scope="col" class="num">年化波動</th>
                     <th scope="col" class="num">夏普值</th>
@@ -754,45 +816,47 @@
                 <tbody id="perfBody"></tbody>
               </table>
             </div>
-          </div>
-          <div>
-            <h3>各年度報酬</h3>
-            <div class="table-scroll">
-              <table class="compare-table compare-table--metrics research-table">
-                <thead id="yearlyHead"></thead>
-                <tbody id="yearlyBody"></tbody>
-              </table>
-            </div>
+            <p class="results__note">MPT 是比較的基準；下面三列是同一個 BL 模型換不同觀點。每欄最好的值加粗。</p>
           </div>
         </div>
 
-        <h3 id="bt-robust" class="section-anchor">是實力還是運氣？穩健性檢查</h3>
+        <!-- ② 各年度報酬：分組長條圖＋可展開的表格 -->
+        <h3 id="bt-yearly55" class="section-anchor">② 是不是每年都比較好？各年度報酬</h3>
+        <p id="yearlyTakeaway" class="viz-takeaway"></p>
+        <div class="chart-box"><canvas id="yearlyChart" role="img" aria-label="四組策略各年度報酬分組長條圖"></canvas></div>
+        <details class="viz-table">
+          <summary>看數字表格</summary>
+          <div class="table-scroll">
+            <table class="compare-table compare-table--metrics research-table">
+              <thead id="yearlyHead"></thead>
+              <tbody id="yearlyBody"></tbody>
+            </table>
+          </div>
+        </details>
+
+        <!-- ③ 穩健性：bootstrap 抽樣分布、分段夏普啞鈴圖、Ω 敏感度 -->
+        <h3 id="bt-robust" class="section-anchor">③ 會不會只是運氣？穩健性檢查</h3>
         <div class="research-grid research-grid--3">
           <div>
             <h4>bootstrap 檢定（夏普值差距）</h4>
-            <p class="results__description">把報酬重新抽樣上千次，看差距有多少比例是運氣。p 值小於 0.05 才算顯著。</p>
-            <div class="table-scroll">
-              <table class="compare-table research-table">
-                <thead>
-                  <tr>
-                    <th scope="col">比較</th>
-                    <th scope="col" class="num">差距</th>
-                    <th scope="col" class="num">p 值</th>
-                  </tr>
-                </thead>
-                <tbody id="bootBody"></tbody>
-              </table>
-            </div>
+            <p class="results__description">把報酬每次抽 21 天一段、重新組合 5,000 次，看差距的分布。
+              灰色是「差距 ≤ 0」的部分，它佔的比例就是 p 值；p 小於 0.05 才算顯著。</p>
+            <div id="bootCharts" class="boot-charts"></div>
           </div>
           <div>
             <h4>分段夏普值</h4>
-            <p class="results__description">2022 空頭時 ML 沒下觀點，和 BL 一樣；之後的上漲期與高波動日 ML 都比較好。</p>
-            <div class="table-scroll">
-              <table class="compare-table research-table">
-                <thead id="segHead"></thead>
-                <tbody id="segBody"></tbody>
-              </table>
-            </div>
+            <p class="results__description">每一列是一段期間，虛線是 MPT；點在虛線右邊代表那種 BL 的夏普值比 MPT 高，離越遠差越多。</p>
+            <div class="chart-box chart-box--dumbbell"><canvas id="segChart" role="img"
+                aria-label="四個區段中四組策略的夏普值啞鈴圖"></canvas></div>
+            <details class="viz-table">
+              <summary>看數字表格</summary>
+              <div class="table-scroll">
+                <table class="compare-table research-table">
+                  <thead id="segHead"></thead>
+                  <tbody id="segBody"></tbody>
+                </table>
+              </div>
+            </details>
           </div>
           <div>
             <h4>Ω 敏感度</h4>
@@ -824,7 +888,7 @@
       </section>
     </div>
 
-    <!-- ===================== 分頁 5：Shioaji 實際下單（影子交易） ===================== -->
+    <!-- ===================== 分頁 6：Shioaji 實際下單（影子交易） ===================== -->
     <div id="panel-shioaji" class="tab-panel page page--wide research-page hidden" role="tabpanel" aria-label="實際下單">
       <section id="shioaji" class="card research-card research-card--highlight">
         <p class="card__stage">C・Shioaji 實際下單（影子交易）</p>
@@ -972,7 +1036,7 @@
   <script src="js/xlsx-writer.js"></script>
   <script src="js/app-portfolio.js"></script>
   <script src="js/app-phase2.js"></script>
-  <!-- 研究成果資料（分頁 3～5 與頁首重點數字） -->
+  <!-- 研究成果資料（分頁 3～6 與頁首重點數字） -->
   <script src="js/research.js"></script>
   <!-- 分頁標籤與步驟條：放最後，其他模組都載入後才開始切換 -->
   <script src="js/app-tabs.js"></script>

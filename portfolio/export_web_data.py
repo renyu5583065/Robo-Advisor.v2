@@ -8,7 +8,7 @@ export_web_data.py
   B. backtest ：walk-forward 淨值曲線（含 BL ML 觀點）、整段績效、各年報酬、bootstrap、分段、Ω 敏感度
   C. shioaji  ：影子交易委託、目標 vs 實際持倉、實施差額、價差「假設 vs 實際」
 
-輸入：output/ 底下的 CSV（先跑過 tuning.py、robustness.py、views_compare.py、broker/sj_shadow_report.py）
+輸入：output/ 底下的 CSV（先跑過 tuning.py、robustness.py、bootstrap_hist.py、views_compare.py、broker/sj_shadow_report.py）
 輸出：../web/data/research.json
 重跑時機：價差資料累積更多、或影子交易有新成交後，再跑一次即可更新網頁。
 """
@@ -95,6 +95,7 @@ def backtest_section(run):
         "performance": records(perf.reset_index(names="strategy")),
         "yearly": records(yearly.reset_index(names="period")),
         "bootstrap": records(read(paths.OUTPUT_WF / "robust_bootstrap.csv")),
+        "bootstrapHist": records(read(paths.OUTPUT_WF / "robust_bootstrap_hist.csv")),   # 12/20：抽樣分布直方圖（bootstrap_hist.py）
         "segments": records(seg),
         "omega": records(omega[["omega_scale", "annual_return", "sharpe"]]),
     }
