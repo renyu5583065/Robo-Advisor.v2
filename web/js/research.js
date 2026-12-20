@@ -74,7 +74,7 @@
       type: "bar",
       data: {
         labels: ml.models.map((m) => m.name),
-        datasets: [{ data: ml.models.map((m) => m.ic), backgroundColor: ["#B8AFA3", "#B8834A", "#6F8A93"] }],
+        datasets: [{ data: ml.models.map((m) => m.ic), backgroundColor: ["#E8C3B9", "#A9524C", "#D9867C"] /* 只記平均＝淺粉（對照）、Ridge＝深玫瑰、LightGBM＝玫瑰 */ }],
       },
       options: {
         indexAxis: "y",
@@ -87,8 +87,8 @@
       data: {
         labels: ml.folds.map((f) => f.year),
         datasets: [
-          { label: "Ridge", data: ml.folds.map((f) => f.ridge), backgroundColor: "#B8834A" },
-          { label: "LightGBM", data: ml.folds.map((f) => f.lgbm), backgroundColor: "#6F8A93" },
+          { label: "Ridge", data: ml.folds.map((f) => f.ridge), backgroundColor: "#A9524C" },
+          { label: "LightGBM", data: ml.folds.map((f) => f.lgbm), backgroundColor: "#D9867C" },
         ],
       },
       options: { scales: { y: { title: { display: true, text: "IC" } } } },
@@ -130,6 +130,9 @@
   /** 全頁共用的顏色記號：四組策略的圓點＋名稱，放在區塊最上面 */
   function renderLegend() {
     el("btLegend").innerHTML = ORDER.map((k) => `<li>${dot(k)}${label(k)}${k === "BL (ml views)" ? "<small>（建議）</small>" : ""}</li>`).join("");
+    // 分段夏普值的圖例：MPT 是虛線（差距 0），其餘三組是點
+    el("segLegend").innerHTML = ORDER.filter((k) => k !== "MPT").map((k) => `<li>${dot(k)}${label(k)}</li>`).join("")
+      + `<li><span class="legend-dash" aria-hidden="true"></span>MPT（虛線＝0）</li>`;
   }
 
   /** 散點圖上直接標策略名稱（不用另外的圖例）：標在點的右邊，太靠右就改標左邊 */
@@ -234,7 +237,7 @@
           y: axis("", (v) => `${v}%`),
         },
         plugins: {
-          legend: { display: false },     // 用區塊上方共用的顏色記號
+          legend: { display: false },     // 圖例用圖下方的 #btLegend（HTML，和全站色點一致）
           tooltip: { callbacks: { label: (c) => `${c.dataset.label}：${c.parsed.y > 0 ? "+" : ""}${c.parsed.y.toFixed(1)}%` } },
         },
       },
@@ -265,7 +268,7 @@
       const fig = document.createElement("figure");
       fig.className = "boot-chart";
       fig.innerHTML = `
-        <figcaption>${dot(r.A)}${label(r.A)} <span class="muted">vs</span> ${dot(r.B)}${label(r.B)}</figcaption>
+        <figcaption>${label(r.A)} <span class="muted">vs</span> ${label(r.B)}</figcaption>
         <div class="boot-chart__plot"><canvas id="bootChart${i}" role="img" aria-label="${label(r.A)} 減 ${label(r.B)} 夏普差距的抽樣分布"></canvas></div>
         <p class="boot-chart__stat">差距 <strong>${signed(r.diff, 3)}</strong>（95% 區間 ${signed(r.ci_low, 3)} ～ ${signed(r.ci_high, 3)}）・
           ${sig ? `<span class="tag-ok">p = ${r.p_one_sided.toFixed(2)} 顯著</span>` : `p = ${r.p_one_sided.toFixed(2)} 不顯著`}</p>`;
@@ -351,7 +354,7 @@
       },
       options: {
         scales: {
-          x: axis("夏普值和 MPT 的差距（MPT＝0，右邊＝比 MPT 好）", (v) => `${v > 0 ? "+" : ""}${v.toFixed(1)}`),
+          x: axis("夏普值和 MPT 的差距（MPT＝0，右邊＝比 MPT 好）", (v) => `${v > 0 ? "+" : ""}${v.toFixed(2)}`),
           y: { reverse: true, min: -0.6, max: segs.length - 0.4, grid: { display: false }, border: { display: false },
                afterBuildTicks: (sc) => { sc.ticks = segs.map((_, i) => ({ value: i })); },
                ticks: { color: INK, callback: (v) => segs[v] ?? "" } },
@@ -379,6 +382,26 @@
     renderYearly(b.yearly);
     renderBootstrap(b.bootstrap, b.bootstrapHist || []);
     renderSegments(b.segments);
+    // 分段夏普值的一句話結論：ML 觀點在幾段贏 MPT；哪幾段和只用均衡完全一樣（沒下觀點）
+    const segNames = [...new Set(b.segments.map((r) => r.segment))];
+    const segSharpe = (seg, k) => b.segments.find((r) => r.segment === seg && r.strategy === k).sharpe;
+    const mlWins = segNames.filter((g) => segSharpe(g, "BL (ml views)") > segSharpe(g, "MPT"));
+    const same = segNames.filter((g) => Math.abs(segSharpe(g, "BL (ml views)") - segSharpe(g, "BL (none views)")) < 1e-9);
+    el("segTakeaway").innerHTML =
+      `BL（ML 觀點）在 ${segNames.length} 段中有 <strong>${mlWins.length} 段</strong>夏普值高於 MPT` +
+      `${mlWins.length < segNames.length ? `（輸的是：${segNames.filter((g) => !mlWins.includes(g)).join("、")}）` : ""}，` +
+      `不是只靠某一段撐起來。` +
+      (same.length ? `${same.join("、")}沒有下觀點，所以和只用均衡完全一樣。` : "");
+    // Ω 敏感度的一句話結論：由資料算出夏普值範圍，和「只用均衡」比較
+    const oSharpe = b.omega.map((o) => o.sharpe);
+    const oLo = Math.min(...oSharpe), oHi = Math.max(...oSharpe);
+    const priorSharpe = b.performance.find((p) => p.strategy === "BL (none views)")["Sharpe Ratio"];
+    const oScales = b.omega.map((o) => o.omega_scale);
+    const best = b.omega.find((o) => o.sharpe === oHi).omega_scale;
+    el("omegaTakeaway").innerHTML =
+      `Ω 從 ${Math.min(...oScales)} 倍調到 ${Math.max(...oScales)} 倍，夏普值都在 <strong>${num(oLo, 3)}～${num(oHi, 3)}</strong>，` +
+      `${oLo > priorSharpe ? `全部高於只用均衡的 ${num(priorSharpe, 3)}` : `只用均衡是 ${num(priorSharpe, 3)}`}。` +
+      `越相信觀點（Ω 越小）成績越好，但定案仍用 1 倍，沒有改成表現最好的 ${best} 倍：那樣等於用回測挑參數。`;
     const ob = el("omegaBody");
     b.omega.forEach((o) => addRow(ob, [o.omega_scale === 1 ? `<strong>${o.omega_scale}（定案）</strong>` : o.omega_scale, pct(o.annual_return), num(o.sharpe, 3)],
       ["", "num", "num"]));

@@ -989,15 +989,18 @@ main {
 }
 
 /* 發現／重點框：B 層「Insight 橫幅」風格 */
+/* 白底＋細框＋左側深玫瑰條：粉底太搶眼、字不清楚，改成低調的卡片 */
 .finding {
-  border-radius: 16px;
-  border: 1px solid #F0D0C6;
-  background: var(--brand-soft);
+  border-radius: 0 12px 12px 0;
+  border: 1px solid var(--border-1);
+  border-left: 3px solid var(--accent-strong);
+  background: #FFFFFF;
   color: var(--text-1);
+  line-height: 1.7;
 }
 
 .finding strong {
-  color: var(--brand-ink);
+  color: var(--accent-strong);
 }
 
 /* 狀態膠囊（Chip）：每個 chip 陳述一件事實 */
@@ -1067,9 +1070,9 @@ main {
   font-size: 14.5px;
 }
 
-/* 模型輸出（ML 觀點）：左邊 2px 紫色 rail，標明「這是模型算的」 */
+/* 模型輸出（ML 觀點）：左邊 2px 深玫瑰 rail（accent-strong），標明「這是模型算的」 */
 #panel-ml .research-card {
-  box-shadow: inset 2px 0 0 var(--accent-ai);
+  box-shadow: inset 2px 0 0 var(--accent-strong);
 }
 
 /* 類型徽章與頂部雙欄結論摘要卡（評估結果） */
@@ -1279,10 +1282,11 @@ main {
 .sdot--mom { --dot: var(--model-mom); }
 .sdot--bench { --dot: var(--model-bench); }
 
-/* 交易紀錄的模型頁籤：選中時用該模型的顏色（琥珀太淺，配深色字） */
-.trade-tab.is-active[data-model="mpt"] { background: var(--model-mpt); color: #fff; }
-.trade-tab.is-active[data-model="blPrior"] { background: var(--model-blp); color: #2B1E08; }
-.trade-tab.is-active[data-model="blViews"] { background: var(--model-ml); color: #fff; }
+/* 交易紀錄的模型頁籤：選中時一律深玫瑰（accent-strong），模型靠色點區分 */
+.trade-tab.is-active[data-model] { background: var(--accent-strong); color: #fff; }
+/* 頁籤裡的策略色點：選中時加白圈，在深玫瑰底上也看得到 */
+.trade-tab .sdot { margin-right: 6px; }
+.trade-tab.is-active .sdot { box-shadow: 0 0 0 2px #fff; }
 
 /* ---------- 建議配置：過去表現（數字卡＋同期年化報酬橫條） ---------- */
 .history-stats {
@@ -1406,3 +1410,257 @@ main {
   color: var(--text-muted);
 }
 
+/* ---------- 歷史回測開頭：做法流程（四步橫排）＋比較組色點 ---------- */
+.wf-flow {
+  list-style: none;
+  counter-reset: wfstep;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;                       /* 留位置給步驟之間的箭頭 */
+  margin: 4px 0 14px;
+  padding: 0;
+}
+
+.wf-flow li {
+  position: relative;
+  counter-increment: wfstep;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.wf-flow li strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 14.5px;
+  color: var(--text-1);
+}
+
+/* 步驟編號：深玫瑰小圓 */
+.wf-flow li strong::before {
+  content: counter(wfstep);
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent-strong);
+  color: #fff;
+  font-size: 12px;
+}
+
+/* 步驟之間的箭頭 */
+.wf-flow li + li::before {
+  content: "→";
+  position: absolute;
+  left: -16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--brand-line);
+  font-weight: 700;
+}
+
+.wf-compare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 0 0 16px;
+}
+
+.wf-compare__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.wf-compare__list {
+  margin: 0;
+}
+
+.wf-compare__hint {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 900px) {
+  .wf-flow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wf-flow li:nth-child(3)::before {
+    display: none;                 /* 換行後第 3 步在新的一列開頭，不需要箭頭 */
+  }
+  .wf-compare__hint {
+    margin-left: 0;
+  }
+}
+
+/* ---------- 歷史回測「交易紀錄」：說明卡（取代長段文字） ---------- */
+.fact-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 4px 0 16px;
+}
+
+/* 說明卡用白底＋細框（不用粉底），頁面上的粉色只留給結論句，避免整片粉、字看不清 */
+.fact-grid__item {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1px solid var(--border-1);
+}
+
+.fact-grid__item dt {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+
+.fact-grid__item dd {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--text-1);
+}
+
+.trade-xlsx-hint {
+  margin: -4px 0 10px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 900px) {
+  .fact-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- 實際下單：四天下單流程（日期節點連線＋當天步驟＋買齊進度） ---------- */
+.sj-flow {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0 8px;
+  padding: 0;
+}
+
+.sj-flow__day {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* 日期列：圓點節點，節點右邊一條線連到下一天 */
+.sj-flow__date {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0 0 2px;
+  padding-left: 22px;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-1);
+}
+
+.sj-flow__date small {
+  font-family: var(--font-body, inherit);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent-strong);
+}
+
+.sj-flow__node {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  background: #fff;
+  border: 3px solid var(--accent-strong);
+}
+
+.sj-flow__node--done {
+  background: var(--accent-strong);
+}
+
+/* 連到下一天的線：接在日期文字後面（flex 撐滿剩下的寬度），一路延伸到下一欄的節點 */
+.sj-flow__day:not(:last-child) .sj-flow__date::after {
+  content: "";
+  flex: 1;
+  align-self: center;
+  margin: 0 -12px 0 6px;
+  border-top: 2px solid var(--brand-line);
+}
+
+.sj-flow__step {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid var(--border-1);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-1);
+}
+
+.sj-flow__step strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 14px;
+  color: var(--text-1);
+}
+
+/* 進度：底部固定，長度 = 已買齊檔數 / 7 */
+.sj-flow__progress {
+  margin-top: auto;
+  display: grid;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.sj-flow__progress b {
+  color: var(--accent-strong);
+  font-size: 14px;
+}
+
+.sj-flow__bar {
+  display: block;
+  height: 8px;
+  border-radius: 9999px;
+  background:
+    linear-gradient(var(--accent-strong), var(--accent-strong)) 0 0 / calc(var(--done) / 7 * 100%) 100% no-repeat,
+    var(--surface-3);
+}
+
+@media (max-width: 900px) {
+  .sj-flow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 18px;
+  }
+  .sj-flow__day:nth-child(2) .sj-flow__date::after {
+    display: none;                 /* 換行處不畫連線 */
+  }
+}
+
+@media (max-width: 560px) {
+  .sj-flow {
+    grid-template-columns: 1fr;
+  }
+  .sj-flow__date::after {
+    display: none;
+  }
+}

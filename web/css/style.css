@@ -1343,9 +1343,16 @@ button {
   background: var(--surface);
 }
 
+/* 交易成本表下方的假設說明：和回測圖下方的 .metric-basis 一樣，用淺粉底小框 */
 .cost-assumptions {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  margin: 10px 0 18px;
+  line-height: 1.7;
 }
 
 /* 績效表：共同前提（表頭上方一行）＋每列的「計算標準與前提假設」 */
