@@ -125,10 +125,10 @@ down("llm", "res", "指標分數")
 
 # ---------- ② 建議配置與回測 ----------
 box("api_c", 1, TOP, 9, "POST /api/compare {score}",
-    ["server.js 驗證 0–100、限流", "execFile 呼叫（不經 shell）", "compare.py --score S --json", "逾時 30 秒"])
+    ["server.js 驗證 0–100、限流", "execFile 呼叫（不經 shell）", "compare.py --score S --json", "逾時 90 秒"])
 box("est", 1, TOP - 12.5, 13.5, "walk_forward.estimate_at()",
     ["估計期：資料第一天 ～ 最後一天", "μ_hist、Σ（年化 ×252）", "σ*＝σ_MVP＋S/100×(σ_max−σ_MVP)",
-     "BL 先驗 Π＝δΣw_基準", "（δ＝2.5、τ＝0.025）", "ml_views → 2 組相對觀點 → μ_BL",
+     "BL 先驗 Π＝δΣw_基準", "（δ＝2.5、τ＝0.025）", "ml_views（讀快取）→ 2 組觀點 → μ_BL",
      "今年考試 IC ≤ 0 就不下觀點"])
 box("opt", 1, TOP - 29.5, 10, "SLSQP 最佳化（三組同限制）",
     ["max μᵀw　s.t. √(wᵀΣw) ≤ σ*、Σw＝1", "個股 ≤10%、ETF ≤40%", "保守型（S<33.5）股票類 ≤50%",

@@ -195,7 +195,7 @@ const PYTHON_BIN = process.env.PYTHON_BIN || (process.platform === "win32" ? "py
 const PORTFOLIO_SCRIPT = path.join(ROOT, "portfolio", "Risk_Based_Allocation.py");
 const COMPARE_SCRIPT = path.join(ROOT, "portfolio", "compare.py");
 const WALKFORWARD_SCRIPT = path.join(ROOT, "portfolio", "walk_forward.py");
-const PORTFOLIO_TIMEOUT_MS = 30_000;
+const PORTFOLIO_TIMEOUT_MS = 90_000;  // Render 免費方案 CPU 很慢，walk-forward 曾要 30 秒；留足餘裕，超過才放棄
 
 function runPortfolio(score, script = PORTFOLIO_SCRIPT) {
   return new Promise((resolve, reject) => {
