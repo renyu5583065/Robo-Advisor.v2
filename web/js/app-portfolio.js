@@ -706,9 +706,9 @@ RoboAdvisor.portfolioView = (function () {
 
   /**
    * 建議配置頁的「過去表現」：
-   *   1. 三張數字卡：建議配置（BL＋ML 觀點）的回測年化報酬、夏普值、最大跌幅，每張下面附 MPT 的數字對照
-   *   2. 橫條：同期四組策略的年化報酬，長度依報酬大小，建議的那一列加粗
-   * 只有文字時容易被略過，改成數字卡＋橫條，一眼看出建議配置排在哪裡。
+   *   1. 三張數字卡：建議配置（BL＋ML 觀點）的回測年化報酬、夏普值、最大跌幅（只放建議配置自己的數字）
+   *   2. 對照小表：四組策略各一列，欄位是 年化報酬（附短色條）｜夏普值｜最大跌幅｜較基準多賺
+   * MPT 等對照數字統一放進小表，數字卡下面就不必再塞小字，版面比較乾淨。
    */
   function renderWfSummary(wf) {
     const m = (key) => wf.strategies[key].metrics;
@@ -716,29 +716,43 @@ RoboAdvisor.portfolioView = (function () {
     el("wfSummary").textContent =
       `用同一套方法回到 ${start.slice(0, 7)} ～ ${end.slice(0, 7)}（每年重新估計、扣交易成本），建議配置 BL（ML 觀點）的表現：`;
 
-    const ml = m("blViews"), mpt = m("mpt");
+    const ml = m("blViews");
     const tiles = [
-      ["回測年化報酬", pct(ml.annualizedReturn), `MPT ${pct(mpt.annualizedReturn)}`],
-      ["回測夏普值", ratio(ml.sharpe), `MPT ${ratio(mpt.sharpe)}`],
-      ["最大跌幅（從高點）", pct(ml.maxDrawdown), `MPT ${pct(mpt.maxDrawdown)}`],
+      ["回測年化報酬", pct(ml.annualizedReturn)],
+      ["回測夏普值", ratio(ml.sharpe)],
+      ["最大跌幅（從高點）", pct(ml.maxDrawdown)],
     ];
-    el("historyStats").innerHTML = tiles.map(([label, value, sub]) =>
-      `<div class="kpi"><span class="kpi__label">${label}</span><strong class="kpi__value">${value}</strong><span class="kpi__sub">${sub}</span></div>`).join("");
+    el("historyStats").innerHTML = tiles.map(([label, value]) =>
+      `<div class="kpi"><span class="kpi__label">${label}</span><strong class="kpi__value">${value}</strong></div>`).join("");
 
-    // 橫條：依年化報酬由高到低；長度以最高的那組為滿格（報酬都是正的；萬一有負值就畫 0 長度）
+    // 對照表：依年化報酬由高到低；色條長度以最高的那組為滿格（萬一有負值就畫 0 長度）
+    const benchReturn = m("benchmark").annualizedReturn;
     const rows = [
       { key: "blViews", label: "BL（ML 觀點）", dot: "ml", hero: true },
       { key: "blPrior", label: "BL（只用均衡）", dot: "blp" },
       { key: "mpt", label: "MPT", dot: "mpt" },
       { key: "benchmark", label: "策略基準", dot: "bench" },
-    ].map((r) => ({ ...r, value: m(r.key).annualizedReturn })).sort((a, b) => b.value - a.value);
-    const top = Math.max(...rows.map((r) => r.value), 1e-9);
-    el("historyBars").innerHTML = `<p class="history-bars__title">同期年化報酬</p>` + rows.map((r) => `
-      <div class="history-bar${r.hero ? " history-bar--hero" : ""}">
-        <span class="history-bar__name"><span class="sdot sdot--${r.dot}"></span>${r.label}${r.hero ? "<small>（建議）</small>" : ""}</span>
-        <span class="history-bar__track"><span class="history-bar__fill sdot--${r.dot}" style="width:${Math.max(0, r.value / top) * 100}%"></span></span>
-        <span class="history-bar__value">${pct(r.value)}</span>
-      </div>`).join("");
+    ].map((r) => ({ ...r, ...m(r.key) })).sort((a, b) => b.annualizedReturn - a.annualizedReturn);
+    const top = Math.max(...rows.map((r) => r.annualizedReturn), 1e-9);
+    const body = rows.map((r) => `
+      <tr${r.hero ? ' class="is-hero"' : ""}>
+        <th scope="row"><span class="sdot sdot--${r.dot}"></span>${r.label}${r.hero ? "<small>建議</small>" : ""}</th>
+        <td class="history-table__return">
+          <span class="history-table__cell">
+            <span class="history-table__track"><span class="history-table__bar sdot--${r.dot}" style="width:${Math.max(0, r.annualizedReturn / top) * 100}%"></span></span>
+            <span class="history-table__num">${pct(r.annualizedReturn)}</span>
+          </span>
+        </td>
+        <td>${ratio(r.sharpe)}</td>
+        <td>${pct(r.maxDrawdown)}</td>
+        <td>${r.key === "benchmark" ? "—" : signedPct(r.annualizedReturn - benchReturn)}</td>
+      </tr>`).join("");
+    el("historyBars").innerHTML = `
+      <table class="history-table">
+        <caption>同期四組策略對照</caption>
+        <thead><tr><th scope="col">策略</th><th scope="col">年化報酬</th><th scope="col">夏普值</th><th scope="col">最大跌幅</th><th scope="col">較基準多賺</th></tr></thead>
+        <tbody>${body}</tbody>
+      </table>`;
     el("historyStats").classList.remove("hidden");
     el("historyBars").classList.remove("hidden");
   }
