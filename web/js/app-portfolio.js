@@ -668,6 +668,9 @@ RoboAdvisor.portfolioView = (function () {
     }
   }
 
+  // 伺服器回 429（同一個 IP 一分鐘內請求太多次）時顯示的訊息：等一下就會恢復，不是程式壞掉
+  const BUSY_MESSAGE = "操作太頻繁，請稍等約一分鐘再試。";
+
   // 每個分數算過一次就記住，切換風險類型再切回來時不用重算
   const wfCache = new Map();
 
@@ -678,7 +681,7 @@ RoboAdvisor.portfolioView = (function () {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ score }),
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });   // 留下狀態碼，429 要顯示不同訊息
     const result = await res.json();
     wfCache.set(score, result);
     return result;
@@ -774,7 +777,7 @@ RoboAdvisor.portfolioView = (function () {
     } catch (e) {
       if (token !== renderToken) return;
       console.error("取得 walk-forward 回測失敗", e);
-      status.textContent = "暫時無法計算 walk-forward 回測，請稍後再試。";
+      status.textContent = e.status === 429 ? BUSY_MESSAGE : "暫時無法計算 walk-forward 回測，請稍後再試。";
       status.classList.add("portfolio-status--error");
       el("wfSummary").textContent = "暫時無法計算過去表現，請稍後再試。";
       setCardStats("error");
@@ -805,7 +808,7 @@ RoboAdvisor.portfolioView = (function () {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ score }),
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });   // 留下狀態碼，429 要顯示不同訊息
     const result = await res.json();
     cache.set(score, result);
     return result;
@@ -901,7 +904,7 @@ RoboAdvisor.portfolioView = (function () {
     } catch (e) {
       if (token !== renderToken) return;
       console.error("取得投資組合比較失敗", e);
-      setStatus("暫時無法計算建議投資組合，請稍後再試。", true);
+      setStatus(e.status === 429 ? BUSY_MESSAGE : "暫時無法計算建議投資組合，請稍後再試。", true);
       return;
     }
     if (token !== renderToken) return;   // 等待中又切換了，不畫這份過時的結果
